@@ -137,13 +137,13 @@ void main() {
       database: r'C:\u\publicos.sqlite',
       log: r'C:\u\update\update.log',
     );
-    expect(script, contains('PID eq 4242'));
+    expect(script, contains('Get-Process -Id 4242'));
     expect(script, contains(r'robocopy "C:\u\update\staged\app" "C:\apps\PublicOS" /E'));
     expect(script, isNot(contains('/MIR')));
     expect(script, contains('publicos.sqlite.before-update'));
   });
 
-  test('the hand-over script stops waiting and ends the old app', () {
+  test('the hand-over script waits on the process, with no pipe', () {
     final script = AppUpdate.helperScript(
       pid: 4242,
       build: 202611151800,
@@ -153,11 +153,74 @@ void main() {
       database: r'C:\u\publicos.sqlite',
       log: r'C:\u\update\update.log',
     );
-    expect(script, contains('if %WAITED% GEQ ${AppUpdate.waitSeconds}'));
-    expect(script, contains('taskkill /F /PID 4242'));
-    // The copy comes after the wait ends, on either way out of it.
-    expect(script.indexOf(':gone'), lessThan(script.indexOf('robocopy')));
+    expect(script, contains("ProcessName -eq 'publicos_desktop'"));
+    expect(script, contains('WaitForExit(${AppUpdate.waitSeconds * 1000})'));
+    expect(script, contains(r'$p.Kill()'));
+    // A script without a console cannot pipe or redirect what it runs, so
+    // the wait must not depend on either.
+    expect(script, isNot(contains('tasklist')));
+    expect(script, isNot(contains('| find')));
+    expect(script.indexOf('WaitForExit'), lessThan(script.indexOf('robocopy')));
   });
+
+  // Runs the real wait line against a real process, under both ways the
+  // script can be started. [lives] is how long the stand-in app runs.
+  Future<({Duration took, bool ended, String log})> runWait({
+    required bool detached,
+    required int lives,
+    required int limit,
+  }) async {
+    final dir = Directory.systemTemp.createTempSync('upd wait ');
+    final log = File('${dir.path}\\update.log');
+    final marker = File('${dir.path}\\after.txt');
+    final app = await Process.start('ping.exe', ['-n', '${lives + 1}', '127.0.0.1']);
+    final script = File('${dir.path}\\wait.cmd')
+      ..writeAsStringSync([
+        '@echo off',
+        'set "LOG=${log.path}"',
+        AppUpdate.waitLine(pid: app.pid, processName: 'PING', seconds: limit),
+        'echo after >> "${marker.path}"',
+        '',
+      ].join('\r\n'));
+    final clock = Stopwatch()..start();
+    if (detached) {
+      await Process.start('cmd.exe', ['/c', script.path],
+          mode: ProcessStartMode.detached);
+    } else {
+      await AppUpdate.launchHidden(script.path);
+    }
+    for (var i = 0; i < 160 && !marker.existsSync(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+    }
+    final took = clock.elapsed;
+    final ended = marker.existsSync();
+    final text = log.existsSync() ? log.readAsStringSync() : '';
+    app.kill();
+    try {
+      dir.deleteSync(recursive: true);
+    } catch (_) {}
+    return (took: took, ended: ended, log: text);
+  }
+
+  for (final detached in [false, true]) {
+    final how = detached ? 'detached' : 'hidden';
+    test('the wait ends when the old app exits ($how start)', () async {
+      if (!Platform.isWindows) return;
+      final r = await runWait(detached: detached, lives: 4, limit: 30);
+      expect(r.ended, isTrue);
+      expect(r.took.inMilliseconds, greaterThan(2500));
+      expect(r.took.inSeconds, lessThan(15));
+      expect(r.log, isEmpty);
+    }, timeout: const Timeout(Duration(seconds: 60)));
+
+    test('the wait ends an app that does not exit ($how start)', () async {
+      if (!Platform.isWindows) return;
+      final r = await runWait(detached: detached, lives: 60, limit: 3);
+      expect(r.ended, isTrue);
+      expect(r.took.inSeconds, lessThan(20));
+      expect(r.log, contains('did not exit after 3 seconds'));
+    }, timeout: const Timeout(Duration(seconds: 60)));
+  }
 
   test('the hidden start runs a script, in a folder with a space', () async {
     if (!Platform.isWindows) return;

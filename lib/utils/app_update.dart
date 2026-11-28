@@ -333,13 +333,14 @@ class AppUpdate {
 
   /// Starts the hand-over script with a hidden console of its own.
   ///
-  /// Started detached, `cmd` has no console, so every console program the
-  /// script runs (`tasklist`, `find`, `ping`, once a second while it waits)
-  /// opened a window of its own: windows that kept reappearing while
-  /// the update waited. `Start-Process -WindowStyle Hidden` gives `cmd`
-  /// one hidden console that its children share. If PowerShell cannot do it,
-  /// the old detached start is the fallback: an update with windows is better
-  /// than no update.
+  /// The script must have a console. Started detached, `cmd` has none, and
+  /// then every console program it runs is given a new console of its own
+  /// and reads and writes that console: the script's pipes and redirections
+  /// are ignored for it, and a window opens per command.
+  /// `Start-Process -WindowStyle Hidden` gives `cmd` one hidden console that
+  /// its children share. If PowerShell cannot do it, the detached start is
+  /// the fallback; the script is written so that it still completes there
+  /// (its wait uses no redirection), with windows and a thinner log.
   @visibleForTesting
   static Future<void> launchHidden(String scriptPath) async {
     try {
@@ -361,15 +362,38 @@ class AppUpdate {
     );
   }
 
-  /// The hand-over script. `robocopy /E`, never `/MIR`: someone may have
-  /// unzipped the app next to their own files. robocopy answers below 8 on
-  /// success. `ping` is the wait: `timeout` refuses to run without a console.
-  /// The wait for the old app is bounded: after [waitSeconds] checks (one to
-  /// two seconds each) the script ends
-  /// that process itself, so an app that did not exit cannot hold the update
-  /// forever.
+  /// How long the hand-over waits for the old app to exit before ending it.
   static const waitSeconds = 30;
 
+  /// The wait for the old app, as one line of the hand-over script.
+  ///
+  /// It waits on the process itself: it returns the moment the app exits and
+  /// needs no pipe, no file and no polling, so it works with or without a
+  /// console. After [seconds] it writes a line to the log and ends the
+  /// process, so an app that did not exit cannot hold the update forever.
+  /// The name check keeps a reused process id from being waited on or ended.
+  /// It answers 0 when the old app is gone.
+  @visibleForTesting
+  static String waitLine({
+    required int pid,
+    required String processName,
+    int seconds = waitSeconds,
+  }) {
+    final ps = [
+      '\$p = Get-Process -Id $pid -ErrorAction SilentlyContinue;',
+      "if (\$p -and \$p.ProcessName -eq '$processName') {",
+      'if (-not \$p.WaitForExit(${seconds * 1000})) {',
+      'Add-Content -LiteralPath \$env:LOG',
+      "-Value 'the old app did not exit after $seconds seconds, ending it';",
+      '\$p.Kill(); [void]\$p.WaitForExit(5000) } }',
+    ].join(' ');
+    return 'powershell.exe -NoProfile -NonInteractive -Command "$ps"';
+  }
+
+  /// The hand-over script. `robocopy /E`, never `/MIR`: someone may have
+  /// unzipped the app next to their own files. robocopy answers below 8 on
+  /// success, and retries a file the old app still holds. If the wait could
+  /// not run at all, `ping` gives the old app a few seconds to exit.
   @visibleForTesting
   static String helperScript({
     required int pid,
@@ -385,20 +409,8 @@ class AppUpdate {
       'setlocal',
       'set "LOG=$log"',
       'echo ==== %DATE% %TIME% update to build $build >> "%LOG%"',
-      'set /a WAITED=0',
-      ':wait',
-      'tasklist /FI "PID eq $pid" /FO CSV /NH 2>nul | find /I "$exeName" >nul',
-      'if errorlevel 1 goto gone',
-      'if %WAITED% GEQ $waitSeconds (',
-      '  echo the old app did not exit after $waitSeconds checks, ending it >> "%LOG%"',
-      '  taskkill /F /PID $pid >> "%LOG%" 2>&1',
-      '  ping -n 2 127.0.0.1 >nul',
-      '  goto gone',
-      ')',
-      'ping -n 2 127.0.0.1 >nul',
-      'set /a WAITED+=1',
-      'goto wait',
-      ':gone',
+      waitLine(pid: pid, processName: exeName.replaceAll('.exe', '')),
+      'if errorlevel 1 ping -n 6 127.0.0.1 >nul',
       'if exist "$database" copy /Y "$database" "$database.before-update" >> "%LOG%" 2>&1',
       'robocopy "$source" "$appDir" /E /R:10 /W:1 /NFL /NDL /NJH /NP >> "%LOG%" 2>&1',
       'if errorlevel 8 (',
