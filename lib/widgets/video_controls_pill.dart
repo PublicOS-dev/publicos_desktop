@@ -517,8 +517,7 @@ class _VideoControlsPillState extends State<VideoControlsPill> {
                     timeText,
                     _iconButton(
                       icon: Icons.repeat,
-                      // Same icon for both states, color signals on/off —
-                      // matches the user's "toggle on a single icon" ask.
+                      // Same icon for both states, color signals on/off.
                       color: value.isLooping
                           ? Colors.white
                           : Colors.white54,

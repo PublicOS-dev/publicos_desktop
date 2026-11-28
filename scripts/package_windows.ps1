@@ -60,7 +60,9 @@ if (-not $SkipBuild) {
   $defines = @("--dart-define=PUBLICOS_BUILD=$build", "--dart-define=PUBLICOS_VERSION=$pubVer")
   if ($UpdateBase) { $defines += "--dart-define=PUBLICOS_UPDATE_BASE=$UpdateBase" }
   Write-Host "== flutter build windows --release (build $build)"
-  flutter build windows --release @defines
+  # Profile records carry icons picked by their owner (a code point read from
+  # the chain), so the icon font cannot be cut down to the icons named in code.
+  flutter build windows --release --no-tree-shake-icons @defines
   if ($LASTEXITCODE -ne 0) { throw 'flutter build failed' }
 }
 if (-not (Test-Path (Join-Path $rel 'publicos_desktop.exe'))) { throw "No release exe at $rel" }

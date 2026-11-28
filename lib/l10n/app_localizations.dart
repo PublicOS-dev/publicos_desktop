@@ -1444,7 +1444,7 @@ abstract class AppLocalizations {
   /// **'CONTINUE'**
   String get onbContinue;
 
-  /// Onboarding bottom bar: the link above CONTINUE that re-opens the citizenship claim sheet for an eligible private who dismissed it (2026-10-16).
+  /// Onboarding bottom bar: the link above CONTINUE that re-opens the citizenship claim sheet for an eligible private who dismissed it.
   ///
   /// In en, this message translates to:
   /// **'CLAIM CITIZENSHIP'**
@@ -21333,7 +21333,7 @@ abstract class AppLocalizations {
   /// **'Each service expires on its own clock, independent of your domain. Renew before the paid-until date.'**
   String get treasuryPageCadenceServicesBody;
 
-  /// Services page: body of the card that opens the node directory (Nodes moved inside Services, 2026-09-16).
+  /// Services page: body of the card that opens the node directory.
   ///
   /// In en, this message translates to:
   /// **'The public directory of the nodes that run the network: who operates each one.'**
