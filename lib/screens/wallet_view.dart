@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:publicos_desktop/utils/own_wallets.dart';
 import 'package:publicos_core/publicos_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -278,9 +279,16 @@ class WalletViewState extends State<WalletView> {
   /// read "Received from · [icon] Juan" instead of a bare hex string.
   ///
   /// Best-effort and cosmetic: a failed lookup just leaves the row showing the
-  /// address, exactly as it does today. Deliberately does NOT `fetchContact`
-  /// (4-7 chain calls) — the account -> Contact hop reads the local store only,
-  /// so an unknown-but-real account simply renders unnamed until it's a contact.
+  /// address.
+  ///
+  /// **The device answers first** (the user,: "that's a local
+  /// first"). A stored contact carries its MainSafe, which IS the wallet in the
+  /// transfer, so anyone the user knows is named with no request. Only the
+  /// addresses no contact matches ask the chain (wallet -> account), all at
+  /// once, and each name shows as its own answer lands. An account that is not
+  /// a contact yet is read once and kept, as the notifications screen does
+  /// (the user: "we do resolve them… the ones they don't have are going to be
+  /// really few").
   Future<void> _resolveCounterparties(
     EthereumAddress me,
     List<TokenTransfer> txs,
@@ -293,26 +301,64 @@ class WalletViewState extends State<WalletView> {
     }
     if (others.isEmpty) return;
 
-    // account (lowercase) -> Contact, read once from the local store.
-    final stored = <String, Contact>{};
+    // 1. On the device, no request: by the contact's stored MainSafe.
+    final byAccount = <String, Contact>{};
+    final local = <String, Contact>{};
     for (final c in await PublicOSContacts.getStoredContacts()) {
       final a = c.publicosAddress?.eip55With0x.toLowerCase();
-      if (a != null) stored[a] = c;
+      if (a != null) byAccount[a] = c;
+      final safe = c.mainSafe?.toLowerCase();
+      if (safe != null && others.containsKey(safe)) local[safe] = c;
     }
+    if (local.isNotEmpty) _nameCounterparties(local);
+    others.removeWhere((k, _) => local.containsKey(k));
+    if (others.isEmpty) return;
 
-    final resolved = <String, Contact>{};
-    for (final entry in others.entries) {
-      final account = await PublicOSWalletActivity.ownerAccountOf(
-        entry.value,
-        _cpOwnerCache,
-      );
-      if (account == null) continue; // no account => no icon, by design
-      final c = stored[account.toLowerCase()];
-      if (c != null) resolved[entry.key] = c;
+    // 2. The rest ask the chain, together.
+    await Future.wait(others.entries.map((entry) async {
+      try {
+        final account = await PublicOSWalletActivity.ownerAccountOf(
+          entry.value,
+          _cpOwnerCache,
+        );
+        if (account == null) return; // no account => no icon, by design
+        final accountAddr = EthereumAddress.fromHex(account);
+        final c = byAccount[account.toLowerCase()] ??
+            await (_cpFetching[account.toLowerCase()] ??=
+                _fetchCounterparty(accountAddr));
+        if (c == null) return;
+        _nameCounterparties({entry.key: c});
+        // Keep the MainSafe on the contact, so the next visit is step 1.
+        PublicOSContacts.mainSafeOf(accountAddr).ignore();
+      } catch (_) {
+        // The row keeps its address.
+      }
+    }));
+  }
+
+  /// One read per account not stored yet, shared by every row that waits on
+  /// it. Kept, so the next visit finds it on the device.
+  final Map<String, Future<Contact?>> _cpFetching = {};
+
+  Future<Contact?> _fetchCounterparty(EthereumAddress account) async {
+    try {
+      final fresh =
+          await PublicOSContacts.fetchContact(account, requireRecords: true);
+      await PublicOSContacts.saveContact(fresh);
+      return fresh;
+    } catch (_) {
+      _cpFetching.remove(account.eip55With0x.toLowerCase());
+      return null;
     }
-    if (resolved.isNotEmpty && mounted) {
-      setState(() => _cpByWallet.addAll(resolved));
-    }
+  }
+
+  /// Bumped whenever a name lands, so an open history sheet redraws its rows.
+  final ValueNotifier<int> _cpChanged = ValueNotifier<int>(0);
+
+  void _nameCounterparties(Map<String, Contact> found) {
+    if (!mounted) return;
+    setState(() => _cpByWallet.addAll(found));
+    _cpChanged.value++;
   }
 
   /// Load the account's linked wallets from the WalletDirectory's stored set
@@ -1780,9 +1826,8 @@ class WalletViewState extends State<WalletView> {
                     ),
                     SizedBox(height: showBalance ? 14 : 8),
                     // Balance + activity stack on the left, actions pinned to
-                    // the BOTTOM RIGHT of the whole block (buttons always
-                    // bottom-right, with or without activity).
-                    // `CrossAxisAlignment.end` is what does
+                    // the BOTTOM RIGHT of the whole block, with or
+                    // without activity. `CrossAxisAlignment.end` is what does
                     // it: the actions bottom-align against whatever the left
                     // column turns out to be, so they sit level with the
                     // balance on a quiet wallet and drop to the last activity
@@ -1832,7 +1877,20 @@ class WalletViewState extends State<WalletView> {
                                 ),
                               // Activity under the balance. Draws NOTHING while
                               // loading and NOTHING when the wallet is quiet.
-                              ..._activityBelowBalance(address),
+                              ..._activityBelowBalance(
+                                address,
+                                // This card, as the detail view names our side.
+                                OwnWallet(
+                                  name: name,
+                                  address: address,
+                                  isGroup: isGroup,
+                                  contact: isGroup ? groupContact : null,
+                                  emoji: customIcon ??
+                                      (isKeychain ? emoji : null),
+                                  colorValue:
+                                      isKeychain ? color.toARGB32() : null,
+                                ),
+                              ),
                             ],
                           ),
                         ),
@@ -2012,9 +2070,10 @@ class WalletViewState extends State<WalletView> {
   /// The lines come from the device, so a landing normally
   /// has them (or knows there are none) on its first frame. The exception is
   /// a wallet's first-ever read on this device: its height is RESERVED, two
-  /// invisible lines, so the card does not grow when they arrive. A wallet that turns out quiet
+  /// invisible lines, so the card does not grow when they arrive.
+  /// A wallet that turns out quiet
   /// gives the space back, that one time.
-  List<Widget> _activityBelowBalance(String address) {
+  List<Widget> _activityBelowBalance(String address, OwnWallet own) {
     if (_txLoadingFor(address)) {
       final zero =
           EthereumAddress.fromHex('0x0000000000000000000000000000000000000000');
@@ -2051,7 +2110,7 @@ class WalletViewState extends State<WalletView> {
       const SizedBox(height: 10),
       GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => _showTransactionHistorySheet(address),
+        onTap: () => _showTransactionHistorySheet(address, own),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -2098,7 +2157,7 @@ class WalletViewState extends State<WalletView> {
     );
   }
 
-  void _showTransactionHistorySheet(String address) {
+  void _showTransactionHistorySheet(String address, OwnWallet own) {
     final key = address.toLowerCase();
     showGlassSheetDialog(
       context: context,
@@ -2108,6 +2167,8 @@ class WalletViewState extends State<WalletView> {
         transfers: _txByAddress[key] ?? const [],
         loading: _txLoading.contains(key),
         counterparties: _cpByWallet,
+        counterpartiesChanged: _cpChanged,
+        ownWallet: own,
         pageSize: _txPage,
         // Older pages come from the device, never the chain. The names for
         // the new rows are resolved before the page is handed back (the map

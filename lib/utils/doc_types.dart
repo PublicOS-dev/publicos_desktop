@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// How a shared document looks: a family glyph on a tinted tile.
 ///
-/// THE ONE fixed list, never a fall-through: every
+/// THE ONE fixed list: every
 /// extension maps to exactly one family below, and anything not listed gets
 /// the generic file icon. It is never hidden. Used by the conversation
 /// settings sheet's Docs tab and the chat's document chip.

@@ -9,8 +9,6 @@ import 'l10n/app_localizations.dart';
 /// same way: [bootPhaseLabel] takes the `AppLocalizations` the caller already
 /// has and resolves the code against the generated `boot*` getters.
 ///
-/// ⚠ It must not return the client's English `app_en.arb` copy verbatim:
-/// desktop is localized, and a Spanish UI would show English boot captions.
 ///
 /// The enum is kept complete even though `select_account_screen` only emits
 /// `restoringSession` onward: the first three belong to the pre-login

@@ -36,10 +36,41 @@ Future<FeedList?> showEditListSheet(
   );
 }
 
+/// The same editor for a BOOKMARK list (name + emoji): create when
+/// [existing] is null, else rename / change the emoji. Returns the saved
+/// list, null on cancel.
+Future<BookmarkList?> showEditBookmarkListSheet(
+  BuildContext context, {
+  BookmarkList? existing,
+}) {
+  return showDialog<BookmarkList?>(
+    context: context,
+    barrierColor: Colors.black54,
+    builder: (_) => Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 40, vertical: 48),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: DialogWidth.m),
+        child: _EditListSheet(forBookmarks: true, bookmarkList: existing),
+      ),
+    ),
+  );
+}
+
 class _EditListSheet extends StatefulWidget {
   final FeedList? existing;
   final String? defaultName;
-  const _EditListSheet({this.existing, this.defaultName});
+
+  /// Bookmark-list mode: [bookmarkList] is the list being edited (null =
+  /// create), and the dialog pops a [BookmarkList].
+  final bool forBookmarks;
+  final BookmarkList? bookmarkList;
+  const _EditListSheet({
+    this.existing,
+    this.defaultName,
+    this.forBookmarks = false,
+    this.bookmarkList,
+  });
 
   @override
   State<_EditListSheet> createState() => _EditListSheetState();
@@ -55,15 +86,18 @@ class _EditListSheetState extends State<_EditListSheet> {
   late String _icon;
   bool _isSaving = false;
   String? _errorText;
-  bool get _isEdit => widget.existing != null;
+  bool get _isEdit => widget.existing != null || widget.bookmarkList != null;
 
   @override
   void initState() {
     super.initState();
-    final initialName =
-        widget.existing?.name ?? widget.defaultName ?? '';
+    final initialName = widget.existing?.name ??
+        widget.bookmarkList?.name ??
+        widget.defaultName ??
+        '';
     _nameCtrl = TextEditingController(text: initialName);
     _icon = widget.existing?.icon ??
+        widget.bookmarkList?.icon ??
         _defaultEmojis[math.Random().nextInt(_defaultEmojis.length)];
     _nameCtrl.addListener(() => setState(() {}));
   }
@@ -92,6 +126,30 @@ class _EditListSheetState extends State<_EditListSheet> {
       _isSaving = true;
       _errorText = null;
     });
+    if (widget.forBookmarks) {
+      BookmarkList? saved;
+      final old = widget.bookmarkList;
+      if (old == null) {
+        saved = await PublicOSFeedLists.createBookmarkList(name, icon: _icon);
+      } else if (await PublicOSFeedLists.updateBookmarkList(old.id,
+          name: name, icon: _icon)) {
+        saved = (await PublicOSFeedLists.getBookmarkLists())
+            .where((l) => l.id == old.id)
+            .firstOrNull;
+      }
+      if (!mounted) return;
+      if (saved == null) {
+        setState(() {
+          _isSaving = false;
+          _errorText = _isEdit
+              ? l10n.editListSheetFailedUpdate
+              : l10n.editListSheetFailedCreate;
+        });
+        return;
+      }
+      Navigator.pop(context, saved);
+      return;
+    }
     final FeedList? result = _isEdit
         ? await PublicOSFeedLists.updateList(
             widget.existing!.id,

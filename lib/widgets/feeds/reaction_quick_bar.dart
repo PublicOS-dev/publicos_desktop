@@ -52,9 +52,9 @@ class ReactionPrefs {
   }
 }
 
-/// A non-emoji button at the end of the pill, after a hairline (desktop's
-/// right-click adds share and bookmark). Runs after the pill has closed,
-/// like a pick.
+/// A non-emoji button at the end of the pill, after a hairline (
+/// desktop's right-click). Runs after
+/// the pill has closed, like a pick.
 class QuickBarAction {
   final IconData icon;
   final Color? color;
@@ -62,8 +62,7 @@ class QuickBarAction {
   const QuickBarAction({required this.icon, required this.onTap, this.color});
 }
 
-/// The reaction quick bar: an intermediate step, so a reaction does not load
-/// the full emoji picker. Tapping a react heart grows a glass pill out
+/// The reaction quick bar. Tapping a react heart grows a glass pill out
 /// of it, to the right, holding the reader's four most-used emojis and a `+`:
 /// an emoji adds that reaction, `+` opens the full picker, any pointer down
 /// outside collapses the pill back into the heart. Add-only by design;
@@ -447,7 +446,8 @@ class _QuickBarOverlayState extends State<_QuickBarOverlay>
       child: SizedBox(
         width: _cell,
         height: _height,
-        // A bare glyph, the emojis' size, with no disc around it.
+        // A bare glyph, the emojis' size; it was a 28 px disc
+        // around an 18 px icon.
         // DESKTOP DELTA: grows on hover like the emojis.
         child: HoverGrow(
           size: 22,

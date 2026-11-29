@@ -78,16 +78,15 @@ Future<bool> openPostFromUrl(BuildContext context, String url) async {
 }
 
 /// Open [post] in the Feeds pane's reading column, bringing Feeds up first
-/// when another pane is showing (a notification's post opens in the feed
-/// reader, not over the whole window). Feeds registers
+/// when another pane is showing. Feeds registers
 /// [AppNav.onOpenPost] when it mounts, so this waits a few frames for it.
 /// No context: the caller may already have closed the dialog it came from.
 /// False when Feeds never came up.
 ///
 /// The post opens over ITS OWN feed (the "Go to feed" path, `onOpenFeedUrl`),
 /// so the header names its channel and ← returns to what was being read; on
-/// top of whatever was selected it would keep that header (e.g. "Latest
-/// posts"). [permalink] is the URL it was fetched from, the feed's source
+/// top of whatever was selected it kept that header ("Latest posts").
+/// [permalink] is the URL it was fetched from, the feed's source
 /// when the post carries no feed URL.
 ///
 /// [shared] is a post opened from a share link:

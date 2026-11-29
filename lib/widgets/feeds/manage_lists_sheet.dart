@@ -5,7 +5,7 @@ import 'package:publicos_desktop/widgets/feeds/add_custom_feed_sheet.dart';
 import 'package:publicos_desktop/widgets/dashed_add_button.dart';
 import 'package:publicos_desktop/widgets/feeds/edit_list_sheet.dart';
 import 'package:publicos_desktop/widgets/feeds/feed_favicon.dart';
-// channelStubFromFeedUrl comes from feed_source.dart.
+// channelStubFromFeedUrl relocated here from private_feed_locked_widget.
 import 'package:publicos_desktop/widgets/feeds/feed_source.dart';
 import 'package:publicos_desktop/widgets/feeds/private_feed_locked_widget.dart';
 import 'package:publicos_desktop/widgets/glass_contact_icon.dart';

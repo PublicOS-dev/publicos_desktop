@@ -3,10 +3,10 @@
 // One widget for every surface that shows a stream of posts. It receives
 // posts and callbacks and owns what is about posts ON SCREEN: the scroll
 // viewport, one-video-at-a-time playback (DESKTOP DELTA: no snap physics —
-// snapping is mobile only), the PostCard layout, the "New posts" chip, the
-// tail loader and the empty content. It knows nothing about where posts come
-// from — no fetch, no DB, no gate. Whole-view screens (loader, gated, gone,
-// error) belong to PostSurface, horizontal to this widget, never inside it.
+// snapping is mobile only), the PostCard layout, the "New posts" chip, the tail loader and
+// the empty content. It knows nothing about where posts come from — no fetch,
+// no DB, no gate. Whole-view screens (loader, gated, gone, error) belong to
+// PostSurface, horizontal to this widget, never inside it.
 //
 // Snapping (mobile) and playback are the same measurement with two
 // consumers: where each post sits in the viewport right now. That is why
@@ -207,10 +207,10 @@ class PostListView extends StatefulWidget {
 }
 
 class _PostListViewState extends State<PostListView> {
-  // The "N new" chip's dock. With a host that docks it
-  // ([PostListView.onHeldDocked]) the floating chip shows for [_kFloatFor],
-  // then fades and the host shows the compact chip in its header; with none
-  // (bookmarks, a browser tab, the feed reader) it keeps floating.
+  // The "N new" chip's dock. With a host that docks it ([PostListView.onHeldDocked]) the
+  // floating chip shows for [_kFloatFor], then fades and the host shows the
+  // compact chip in its header; with none (bookmarks, a browser tab, the
+  // feed reader) it floats as before.
   static const Duration _kFloatFor = Duration(seconds: 2);
   Timer? _dockTimer;
   bool _docked = false;
@@ -371,7 +371,7 @@ class _PostListViewState extends State<PostListView> {
   Widget _buildScrollView(ThemeData theme, GlassTokens tokens) {
     // An empty list still renders the scroll view, so the leading chrome and
     // the pinned bar stay on screen and the "no posts" message sits under
-    // them, never a blank screen.
+    // them.
     final posts = _visiblePosts;
     final pinned = widget.pinned;
 
@@ -394,9 +394,9 @@ class _PostListViewState extends State<PostListView> {
               PinnedHeaderSliver(
                 // The bar is transparent by design; when pinned it floats over
                 // posts, so back it with the app background the top and bottom
-                // bars use (not surfaceDeep, a darker black that breaks the
-                // look) plus a hairline so it reads as a header edge once
-                // stuck.
+                // bars use (was surfaceDeep, a darker black that broke the look)
+                // plus a hairline so it reads as a header edge
+                // once stuck.
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: tokens.background.withValues(alpha: 0.95),

@@ -23,7 +23,8 @@ import 'package:publicos_desktop/widgets/error/write_error_dispatcher.dart';
 /// the Safe has no allowance yet, then `subscribe(plan, beneficiary: account,
 /// periods, token)`. The second is the "pay for": `beneficiary` is the PublicOS
 /// account, so every device of that identity reads what was paid for once.
-/// Both calls sit behind ONE Confirm, and the button says both.
+/// Decided: no contract
+/// change, both calls behind ONE Confirm, and the button says both.
 ///
 /// **Why two calls.** `subscribe()`'s ERC-20 leg is a standard pull
 /// (`safeTransferFrom(msg.sender → payout)`), which the token refuses without

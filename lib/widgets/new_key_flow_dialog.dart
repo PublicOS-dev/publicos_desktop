@@ -16,11 +16,13 @@ import 'package:publicos_desktop/widgets/error/error_l10n.dart';
 /// What the new key is for: joining an existing account, or a new account.
 enum NewKeyIntent { addDevice, newAccount }
 
-/// Port of publicos_client's `components/new_key_flow_dialog.dart`. Same
-/// flow, same Core calls, same strings; the only desktop deltas are the
-/// protocol agreement as a dialog (`showProtocolAgreementDialog`, the desktop
-/// shell of the client's sheet) and the words step,
-/// [showRecoveryWordsDialog] below, standing in for the client's
+/// Port of publicos_client's `components/new_key_flow_dialog.dart`.
+/// Same flow, same Core calls,
+/// same strings; the only desktop deltas are the protocol agreement as a
+/// dialog (`showProtocolAgreementDialog`, the desktop shell of the client's
+/// sheet) and the words step, [showRecoveryWordsDialog] below, which is the
+/// desktop words dialog that used to live in `select_account_screen`
+/// (`_showMnemonicDialog`) standing in for the client's
 /// `showSecretRevealDialog`.
 ///
 /// The select-account screen's new-key flow:

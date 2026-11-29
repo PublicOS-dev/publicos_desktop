@@ -3,9 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:publicos_core/publicos_core.dart';
 
-// The content card: the one card a person makes by hand. It merges two legacy
-// kinds, the text card and the image card. A background colour or gradient, an
-// optional image, a title, a body text and a link, all on one record.
+// The content card: the one card a person makes by hand. It merges what used to
+// be two kinds, the text card and the image card. A background colour or
+// gradient, an optional image, a title, a
+// body text and a link, all on one record.
 //
 // SHARED VERBATIM between publicos_client (lib/components/profile/) and
 // publicos_desktop (lib/widgets/profile/). It imports packages only, so the
@@ -65,8 +66,8 @@ class CardGradient {
 }
 
 /// The card's tip action, stored as `metadata.tip = {to, chainId, token}`.
-/// Tapping the card opens the send sheet locked to exactly this wallet, chain
-/// and token, at amount 0. There is deliberately no amount.
+/// Tapping the card opens the send sheet locked to exactly
+/// this wallet, chain and token, at amount 0. There is deliberately no amount.
 ///
 /// `token` is `"OX"` on chain 4489 (OX's contract address changes with the
 /// chain, so it is never stored), `"native"` for another chain's own coin, or

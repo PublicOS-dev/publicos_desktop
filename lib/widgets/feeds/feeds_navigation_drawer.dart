@@ -28,39 +28,7 @@ IconData exploreIcon(FeedsView v) => switch (v) {
       _ => Icons.local_fire_department_rounded,
     };
 
-/// Whether the drawer's EXPLORE section is open: open for a new user, then
-/// whatever they last chose, on this device. Sync reads come from
-/// a cache [warm] fills (the `ReactionPrefs` shape).
-class ExploreSectionPrefs {
-  ExploreSectionPrefs._();
-
-  static const String kKey = 'feeds_drawer_explore_open';
-  static bool? _cache;
-
-  static bool get openSync => _cache ?? true;
-
-  static Future<void> warm() async {
-    if (_cache != null) return;
-    try {
-      final v = (await PublicOSSettings.getSetting(kKey))?.value;
-      _cache = v == null || v.isEmpty ? true : v == 'true';
-    } catch (_) {
-      _cache = true;
-    }
-  }
-
-  static Future<void> setOpen(bool open) async {
-    _cache = open;
-    try {
-      await PublicOSSettings.setSetting(
-        kKey,
-        Record.asSettings(key: kKey, value: '$open', isSystem: true),
-      );
-    } catch (_) {}
-  }
-}
-
-/// The reader's own arrangement of the Feeds drawer, on this device:
+/// The reader's own arrangement of the Feeds drawer, on this device
 /// the order of the LISTS rows (hold a row and drag) and
 /// the view the tab lands on (Reading settings → Landing). Read fresh each
 /// time, never cached: list ids belong to one session.
@@ -172,7 +140,18 @@ class FeedsNavigationDrawer extends StatelessWidget {
   final Object? selected;
   final ValueChanged<FeedList> onListSelected;
   final ValueChanged<Channel> onChannelSelected;
-  final VoidCallback onBookmarksSelected;
+
+  /// The BOOKMARKS section: the session's bookmark lists, the one on screen
+  /// (null = all bookmarks), and its three actions.
+  final List<BookmarkList> bookmarkLists;
+  final int? selectedBookmarkListId;
+  final ValueChanged<BookmarkList> onBookmarkListSelected;
+
+  /// The section's first row, "All bookmarks" (the same choice the Bookmarks
+  /// view's own sheet offers). Null hides the row.
+  final VoidCallback? onAllBookmarksSelected;
+  final ValueChanged<BookmarkList>? onEditBookmarkList;
+  final VoidCallback? onCreateBookmarkList;
 
   /// Open the Discover catalogue body. Sits above the LISTS section.
   final VoidCallback onDiscoverSelected;
@@ -223,7 +202,12 @@ class FeedsNavigationDrawer extends StatelessWidget {
     this.selected,
     required this.onListSelected,
     required this.onChannelSelected,
-    required this.onBookmarksSelected,
+    this.bookmarkLists = const [],
+    this.selectedBookmarkListId,
+    required this.onBookmarkListSelected,
+    this.onAllBookmarksSelected,
+    this.onEditBookmarkList,
+    this.onCreateBookmarkList,
     required this.onDiscoverSelected,
     required this.onExploreSelected,
     required this.onManageLists,
@@ -247,6 +231,14 @@ class FeedsNavigationDrawer extends StatelessWidget {
     // Local copy so the `is` checks below promote — `selected` is a public
     // field and public fields aren't promotable.
     final sel = selected;
+    // What is on screen, as one value: when it changes, every section that
+    // does not hold it folds (_FoldSection).
+    final selToken = switch (sel) {
+      FeedList l => 'list:${l.id}',
+      Channel c => 'channel:${c.id}',
+      FeedsView.bookmarks => 'bookmarks:$selectedBookmarkListId',
+      _ => '$sel',
+    };
     // Single "My Channels" section. Feeds first, then forums, preserving
     // server order within each group. Forum channels get a small glyph
     // badge inside the row instead of a separate section. Forum = the
@@ -285,79 +277,93 @@ class FeedsNavigationDrawer extends StatelessWidget {
                   // const SizedBox(height: 6),
                   _ExploreSection(
                     selected: sel,
+                    selToken: selToken,
                     onSelected: onExploreSelected,
                   ),
-                  _SectionHeader(
+                  // LISTS and MY CHANNELS fold like EXPLORE and BOOKMARKS.
+                  _FoldSection(
                     label: context.l10n.feedsNavigationDrawerSectionLists,
-                    trailing: _HeaderIconButton(
+                    holdsSelection: sel is FeedList,
+                    selToken: selToken,
+                    action: _HeaderIconButton(
                       icon: Icons.tune_rounded,
                       tooltip:
                           context.l10n.feedsNavigationDrawerManageListsTooltip,
                       onTap: onManageLists,
                     ),
-                  ),
-                  if (lists.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
-                      child: Text(
-                        context.l10n.feedsNavigationDrawerNoListsYet,
-                        style: TextStyle(
-                          color: tokens.textDim,
-                          fontSize: 12,
-                          height: 1.4,
+                    children: [
+                      if (lists.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 2, 20, 10),
+                          child: Text(
+                            context.l10n.feedsNavigationDrawerNoListsYet,
+                            style: TextStyle(
+                              color: tokens.textDim,
+                              fontSize: 12,
+                              height: 1.4,
+                            ),
+                          ),
+                        )
+                      else
+                        _ListsSection(
+                          lists: lists,
+                          selected: sel,
+                          singleFeedByListId: singleFeedByListId,
+                          resolvedContacts: resolvedContacts,
+                          onListSelected: onListSelected,
+                          onEditList: onEditList,
+                          onReordered: onListsReordered,
                         ),
-                      ),
-                    )
-                  else
-                    _ListsSection(
-                      lists: lists,
-                      selected: sel,
-                      singleFeedByListId: singleFeedByListId,
-                      resolvedContacts: resolvedContacts,
-                      onListSelected: onListSelected,
-                      onEditList: onEditList,
-                      onReordered: onListsReordered,
-                    ),
-                  const SizedBox(height: 14),
-                  _SectionHeader(
+                    ],
+                  ),
+                  _FoldSection(
                     label: context.l10n.feedsNavigationDrawerSectionMyChannels,
-                  ),
-                  ...sortedChannels.map((ch) {
-                    final url = _channelJsonUrl(ch);
-                    final isInTabs = url != null && tabUrls.contains(url);
-                    return _ChannelRow(
-                      channel: ch,
-                      selected: sel is Channel && sel.id == ch.id,
-                      onTap: () => onChannelSelected(ch),
-                      onManage: onManageChannel == null
-                          ? null
-                          : () => onManageChannel!(ch),
-                      canToggleTab: url != null,
-                      isInTabs: isInTabs,
-                      onAddAsTab: onAddAsTab,
-                      onRemoveFromTab: onRemoveFromTab,
-                    );
-                  }),
-                  if (onCreateChannel != null)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
-                      child: DashedAddButton(
-                        label: context.l10n.feedsNavigationDrawerCreateChannel,
-                        onTap: onCreateChannel!,
+                    holdsSelection: sel is Channel,
+                    selToken: selToken,
+                    children: [
+                      ...sortedChannels.map(
+                        (ch) {
+                          final url = _channelJsonUrl(ch);
+                          final isInTabs =
+                              url != null && tabUrls.contains(url);
+                          return _ChannelRow(
+                            channel: ch,
+                            selected: sel is Channel && sel.id == ch.id,
+                            onTap: () => onChannelSelected(ch),
+                            onManage: onManageChannel == null
+                                ? null
+                                : () => onManageChannel!(ch),
+                            canToggleTab: url != null,
+                            isInTabs: isInTabs,
+                            onAddAsTab: onAddAsTab,
+                            onRemoveFromTab: onRemoveFromTab,
+                          );
+                        },
                       ),
-                    ),
-                  const SizedBox(height: 14),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Divider(color: tokens.borderSubtle, height: 1),
+                      if (onCreateChannel != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                          child: DashedAddButton(
+                            label:
+                                context.l10n.feedsNavigationDrawerCreateChannel,
+                            onTap: onCreateChannel!,
+                          ),
+                        ),
+                    ],
                   ),
-                  const SizedBox(height: 6),
-                  _ListRow(
-                    icon: Icons.bookmark_rounded,
-                    iconColor: tokens.connectedAccent,
-                    label: context.l10n.feedsNavigationDrawerBookmarks,
-                    selected: sel == FeedsView.bookmarks,
-                    onTap: onBookmarksSelected,
+                  _BookmarksSection(
+                    lists: bookmarkLists,
+                    selectedListId: sel == FeedsView.bookmarks
+                        ? selectedBookmarkListId
+                        : null,
+                    viewing: sel == FeedsView.bookmarks,
+                    selToken: selToken,
+                    onSelected: onBookmarkListSelected,
+                    allSelected: sel == FeedsView.bookmarks &&
+                        selectedBookmarkListId == null,
+                    onAll: onAllBookmarksSelected,
+                    onEdit: onEditBookmarkList,
+                    onCreate: onCreateBookmarkList,
                   ),
                 ],
               ),
@@ -418,35 +424,17 @@ class _DrawerHeader extends StatelessWidget {
   }
 }
 
-/// EXPLORE: a header that folds the three rows away; remembered on the
-/// device.
-class _ExploreSection extends StatefulWidget {
+/// EXPLORE: a header that folds the three rows away; remembered on the device.
+class _ExploreSection extends StatelessWidget {
   final Object? selected;
+  final String selToken;
   final ValueChanged<FeedsView> onSelected;
 
-  const _ExploreSection({required this.selected, required this.onSelected});
-
-  @override
-  State<_ExploreSection> createState() => _ExploreSectionState();
-}
-
-class _ExploreSectionState extends State<_ExploreSection> {
-  bool _open = ExploreSectionPrefs.openSync;
-
-  @override
-  void initState() {
-    super.initState();
-    ExploreSectionPrefs.warm().then((_) {
-      if (mounted && _open != ExploreSectionPrefs.openSync) {
-        setState(() => _open = ExploreSectionPrefs.openSync);
-      }
-    });
-  }
-
-  void _toggle() {
-    setState(() => _open = !_open);
-    ExploreSectionPrefs.setOpen(_open);
-  }
+  const _ExploreSection({
+    required this.selected,
+    required this.selToken,
+    required this.onSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -457,21 +445,166 @@ class _ExploreSectionState extends State<_ExploreSection> {
       (FeedsView.hotFeeds, exploreIcon(FeedsView.hotFeeds), l10n.exploreHotFeeds),
       (FeedsView.latest, exploreIcon(FeedsView.latest), l10n.exploreLatestPosts),
     ];
+    return _FoldSection(
+      label: l10n.feedsNavigationDrawerSectionExplore,
+      holdsSelection: exploreViews.contains(selected),
+      selToken: selToken,
+      children: [
+        for (final (view, icon, label) in rows)
+          _ListRow(
+            icon: icon,
+            iconColor: tokens.connectedAccent,
+            label: label,
+            selected: selected == view,
+            onTap: () => onSelected(view),
+          ),
+      ],
+    );
+  }
+}
+
+/// BOOKMARKS: the bookmark lists, one row each (tap shows the list, hold
+/// edits its name and emoji), then the "new list" button. Folds like EXPLORE.
+class _BookmarksSection extends StatelessWidget {
+  final List<BookmarkList> lists;
+
+  /// The list on screen, when the Bookmarks view is the selection.
+  final int? selectedListId;
+  final ValueChanged<BookmarkList> onSelected;
+
+  /// The Bookmarks view is on screen (a list of it, or all of them).
+  final bool viewing;
+  final String selToken;
+
+  /// "All bookmarks": on screen now, and what its row does.
+  final bool allSelected;
+  final VoidCallback? onAll;
+  final ValueChanged<BookmarkList>? onEdit;
+  final VoidCallback? onCreate;
+
+  const _BookmarksSection({
+    required this.lists,
+    required this.selectedListId,
+    required this.onSelected,
+    this.viewing = false,
+    required this.selToken,
+    this.allSelected = false,
+    this.onAll,
+    this.onEdit,
+    this.onCreate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = GlassTokens.of(context);
+    final l10n = context.l10n;
+    return _FoldSection(
+      label: l10n.feedsNavigationDrawerBookmarks.toUpperCase(),
+      holdsSelection: viewing,
+      selToken: selToken,
+      children: [
+        // The same first choice as the Bookmarks view's own sheet.
+        if (onAll != null)
+          _ListRow(
+            icon: Icons.bookmark_rounded,
+            iconColor: tokens.starkWhite,
+            label: l10n.bookmarkListsAll,
+            selected: allSelected,
+            onTap: onAll,
+          ),
+        for (final list in lists)
+          _ListRow(
+            icon: Icons.bookmark_rounded,
+            // White, like the mark on a post: no accent on a bookmark.
+            iconColor: tokens.starkWhite,
+            emoji: list.icon,
+            label: list.name,
+            selected: selectedListId == list.id,
+            onTap: () => onSelected(list),
+            onLongPress: onEdit == null ? null : () => onEdit!(list),
+          ),
+        if (onCreate != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+            child: DashedAddButton(
+              label: l10n.editListSheetTitleNew,
+              onTap: onCreate!,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// A drawer section whose header folds its rows away; open or closed is
+/// starts folded unless it holds the view on screen.
+class _FoldSection extends StatefulWidget {
+  final String label;
+
+  /// The view on screen is one of this section's rows. Such a section starts
+  /// open; every other one starts folded.
+  final bool holdsSelection;
+
+  /// The view on screen, as one value. When it changes, the section goes back
+  /// to its rule: open if it holds that view, folded if not.
+  final String selToken;
+
+  /// An action of the section, shown left of the fold arrow (LISTS: manage).
+  final Widget? action;
+  final List<Widget> children;
+
+  const _FoldSection({
+    required this.label,
+    required this.holdsSelection,
+    required this.selToken,
+    required this.children,
+    this.action,
+  });
+
+  @override
+  State<_FoldSection> createState() => _FoldSectionState();
+}
+
+class _FoldSectionState extends State<_FoldSection> {
+  // Every section starts folded, except the one that holds what is on screen.
+  // A tap opens or folds it for as long as this drawer lives; nothing is
+  // remembered between openings.
+  late bool _open = widget.holdsSelection;
+
+  @override
+  void didUpdateWidget(covariant _FoldSection old) {
+    super.didUpdateWidget(old);
+    // Something was selected: the section that holds it is open and every
+    // other one folds, whatever was opened by hand.
+    if (widget.selToken != old.selToken) _open = widget.holdsSelection;
+  }
+
+  void _toggle() => setState(() => _open = !_open);
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = GlassTokens.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         InkWell(
           onTap: _toggle,
           child: _SectionHeader(
-            label: l10n.feedsNavigationDrawerSectionExplore,
-            trailing: Padding(
-              padding: const EdgeInsets.only(right: 4),
-              child: AnimatedRotation(
-                turns: _open ? 0 : -0.25,
-                duration: const Duration(milliseconds: 180),
-                child: Icon(Icons.expand_more_rounded,
-                    size: 20, color: tokens.textDim),
-              ),
+            label: widget.label,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.action != null) widget.action!,
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, right: 4),
+                  child: AnimatedRotation(
+                    turns: _open ? 0 : -0.25,
+                    duration: const Duration(milliseconds: 180),
+                    child: Icon(Icons.expand_more_rounded,
+                        size: 20, color: tokens.textDim),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -482,16 +615,7 @@ class _ExploreSectionState extends State<_ExploreSection> {
           child: _open
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final (view, icon, label) in rows)
-                      _ListRow(
-                        icon: icon,
-                        iconColor: tokens.connectedAccent,
-                        label: label,
-                        selected: widget.selected == view,
-                        onTap: () => widget.onSelected(view),
-                      ),
-                  ],
+                  children: widget.children,
                 )
               : const SizedBox(width: double.infinity),
         ),
@@ -712,7 +836,8 @@ class _ListRow extends StatelessWidget {
             child: Row(
               children: [
                 // Same 36 px slot as the feed favicon + ChannelIcon rows, so
-                // every title in the drawer starts on one line.
+                // every title in the drawer starts on one line (was 28 →
+                // titles sat 8 px left of the feed/channel rows).
                 SizedBox(
                   width: 36,
                   child: Center(

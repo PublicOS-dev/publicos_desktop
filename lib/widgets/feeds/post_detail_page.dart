@@ -259,8 +259,8 @@ class _PostDetailPageState extends State<PostDetailPage> {
   /// The post's own counts and the reader's facts, fetched anew. The object
   /// the feed hands over carries the feed's counts from its last fetch, and a
   /// reaction made on the card (the double-tap heart) lives only in the
-  /// card's optimistic state, so without this the page would show no heart
-  /// until the whole feed reloaded. Runs on open and on
+  /// card's optimistic state, so this page would show no heart until the
+  /// whole feed reloaded. Runs on open and on
   /// pull-to-refresh; one interactions call, no document fetch.
   Future<void> _refreshPost() async {
     final p = _post;

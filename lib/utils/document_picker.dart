@@ -35,14 +35,15 @@ Future<PickedDocument?> pickDocument({
 }) async {
   // DELTA(desktop): client rides file_picker ^11 (static API); desktop pins
   // ^8, where picks go through the platform instance.
-  final result = await FilePicker.platform.pickFiles(
+  final one = await FilePicker.pickFile(
     type: FileType.any,
     // Read from the path ourselves so we can size-gate before pulling bytes.
-    withData: false,
   );
-  if (!context.mounted || result == null || result.files.isEmpty) return null;
+  final result = [?one];
+  if (!context.mounted || result.isEmpty) return null;
 
-  final picked = result.files.first;
+  final picked = result.first;
+  final pickedSize = picked.lengthSync() ?? await picked.length() ?? 0;
   final filename = picked.name;
   // The system file picker can't exclude images/videos. We don't reject them —
   // the caller (handleDocument) detects an image/video MIME and routes it
@@ -52,8 +53,8 @@ Future<PickedDocument?> pickDocument({
 
   // Size gate (PlatformFile.size is bytes, available without reading data).
   final maxBytes = (maxMb * 1024 * 1024).round();
-  if (picked.size > maxBytes) {
-    final sizeMb = (picked.size / 1024 / 1024).toStringAsFixed(1);
+  if (pickedSize > maxBytes) {
+    final sizeMb = (pickedSize / 1024 / 1024).toStringAsFixed(1);
     _toast(
       context,
       context.l10n.documentPickerTooLarge(sizeMb, maxMb.toStringAsFixed(0)),
@@ -62,7 +63,7 @@ Future<PickedDocument?> pickDocument({
   }
 
   // Read bytes — prefer in-memory (web), else the file path.
-  Uint8List? bytes = picked.bytes;
+  Uint8List? bytes = picked.path == null ? await picked.readAsBytes() : null;
   if (bytes == null && picked.path != null) {
     try {
       bytes = await File(picked.path!).readAsBytes();

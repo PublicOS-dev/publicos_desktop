@@ -10,7 +10,7 @@ import 'package:ffi/ffi.dart';
 ///
 /// Why not `flutter_secure_storage`: on Windows it keeps only its AES key in
 /// Credential Manager and writes each value as an encrypted `<key>.secure`
-/// file in the app's own data folder. The app PIN must not sit in our folder
+/// file in the app's own data folder. The app PIN must not sit in our folder,
 /// so its three values go straight to the OS store.
 /// Direct advapi32 FFI, no package, for three calls.
 abstract final class WindowsCredentialStore {

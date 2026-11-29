@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// Lets a mouse wheel scroll a horizontal list sideways while the pointer is
-/// over it, like the Messages chips. Wrap any horizontal
+/// over it. Wrap any horizontal
 /// `ListView` / `SingleChildScrollView`; no controller needed, the position is
 /// picked up from the child's own scroll notifications.
 ///

@@ -36,7 +36,8 @@ class ShellDestination {
 
 /// Labels and blurbs resolve at render time — l10n needs a [BuildContext],
 /// and [kShellDestinations] stays a compile-time const keyed by [index].
-/// BSP / SSP are acronyms, identical in every locale.
+/// BSP / SSP are acronyms, identical
+/// in every locale.
 extension ShellDestinationL10n on ShellDestination {
   String label(BuildContext context) {
     final l10n = context.l10n;
@@ -164,24 +165,24 @@ const List<ShellDestination> kShellDestinations = [
 
 /// Rail display order — decoupled from destination indexes, which are stable
 /// ids baked into the shell switch and AppNav (index 10, the Orgs section,
-/// is retired: orgs live in Contacts).
-/// Treasury (5), Nodes (8) and Social Graph (11) are not on the rail:
-/// they are APPS — Apps dialog tiles + rail history rows
+/// was retired when orgs merged back into Contacts).
+/// Treasury (5), Nodes (8) and Social Graph (11) left the rail:
+/// they are APPS now — Apps dialog tiles + rail history rows
 /// (`utils/app_history.dart` `kSystemApps`).
-/// Their destinations stay defined; they just have no rail rows.
+/// Their destinations stay defined; only the rail rows are gone.
 /// Index 0 (My Account) renders as the user chip, not a nav row.
 /// BSP (6) and SSP (7) are NOT rail rows — their launchers are the status
-/// bar chips (rail = places you go, status bar = things you're connected
-/// to). The destinations stay defined for AppNav.
+/// bar chips (rail = places you go, status bar = things you're connected to).
+/// The destinations stay defined for AppNav.
 const List<int> kRailOrder = [1, 2, 3, 4];
 
 /// Rail FOOTER order — pinned to the bottom of the rail, below the scrolling
 /// nav list. These are destinations you reach for
 /// occasionally and want in a fixed place, not ones you scan past on the way
 /// to Feeds; pinning also means they can't scroll away once the nav list
-/// grows. Account sits directly above Settings (rather than folded into the
-/// user chip, so the chip's Contacts-on-self behaviour stays untouched).
-/// Same renderer as the nav rows, so
+/// grows. Account sits directly above Settings (chosen
+/// over folding it into the user chip so the chip's Contacts-on-self
+/// behaviour stays untouched). Same renderer as the nav rows, so
 /// selection/hover/expand behave identically.
 const List<int> kRailFooter = [12, 9];
 
@@ -224,9 +225,10 @@ class ProviderStatus {
 ///
 /// Everything connection/keys-flavored lives in the [StatusBar] (identity
 /// chip = keychain launcher, BSP/SSP chips = provider dialogs); the rail is
-/// destinations only — no footer launchers — with ONE exception: the apps
-/// block above the footer (last-visited history + the pinned Apps button),
-/// which is "places you go" in the visited sense.
+/// destinations only — no footer launchers —
+/// with ONE exception since : the apps block above the
+/// footer (last-visited history + the pinned Apps button), which is
+/// "places you go" in the visited sense.
 /// Pure presentation: all state lives in [AppShell].
 class Sidebar extends StatefulWidget {
   final int selectedIndex;
@@ -841,8 +843,9 @@ class _SidebarState extends State<Sidebar> {
   }
 }
 
-/// Hop on every count increase: up 8 px, settle, a smaller 3 px second hop,
-/// 600 ms ease-out. Mounting is the 0 → 1 transition, so it hops then too.
+/// Hop on every count increase:
+/// up 8 px, settle, a smaller 3 px second hop, 600 ms
+/// ease-out. Mounting is the 0 → 1 transition, so it hops then too.
 class _BouncingBadge extends StatefulWidget {
   final int count;
   final Widget child;

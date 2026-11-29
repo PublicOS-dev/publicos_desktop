@@ -8,9 +8,10 @@ import 'app_update_dialog.dart';
 import 'mini_copy_button.dart';
 import 'sidebar.dart' show ProviderStatus;
 
-/// The shell status bar — a full-width quiet container, same tone as the
-/// rail, docked as a SIBLING of the pane row (`Column[Row[...], StatusBar]`)
-/// so top/bottom is a child reorder driven by `ShellPrefs.statusBarTop`.
+/// The shell status bar — a
+/// full-width quiet container, same tone as the rail, docked as a SIBLING of
+/// the pane row (`Column[Row[...], StatusBar]`) so top/bottom is a child
+/// reorder driven by `ShellPrefs.statusBarTop`.
 ///
 /// Layout rule: identity-left (what am I signing with — keychain launcher,
 /// active web3 key, XMTP state), environment-right (what am I connected to —

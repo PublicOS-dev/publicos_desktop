@@ -8,7 +8,8 @@
 // `PublicOSChannels.getLatestPosts`). No time windows: the list is what it
 // is. Reading it records nothing; a tap goes to the post's own server.
 //
-// Loads like a feed: the list kept on the device paints first, the network answers
+// Loads like a feed since : the list kept on the device paints
+// first, the network answers
 // behind it with the header's hint up until the list itself has answered
 // (one call), the counts then change on screen as they arrive, and posts that
 // were not there wait behind the "N new" chip. Before, nothing painted until

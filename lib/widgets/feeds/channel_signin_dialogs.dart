@@ -3,7 +3,7 @@ import 'package:publicos_core/publicos_core.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 
-/// The discovery ASK, a dialog.
+/// The discovery ASK (D5: a dialog).
 ///
 /// Fired by `PostsList` once per channel per mount, only when a key is
 /// loaded, the reader-wide default is OFF, the channel has signalled sign-in

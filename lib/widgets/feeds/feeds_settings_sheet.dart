@@ -35,8 +35,8 @@ const String _layoutKey = 'rss_feeds_layout_mode';
 /// `_descriptionTextSize = 14.0` there, so a fresh account renders body text at
 /// 14 while this sheet's slider reads 15 — and the first touch of the slider
 /// silently jumps the text. Desktop fixes it at the root: the constants are
-/// exported and the pane reads them, so there is only one number to be right.
-/// Worth fixing upstream in the client too.
+/// exported and the pane reads them, so there is
+/// only one number to be right. Worth fixing upstream in the client too.
 const double kTitleDefault = 16;
 const double kBodyDefault = 15;
 const int kTrimDefault = 400;
@@ -129,9 +129,9 @@ const double _trimMax = 1000;
 /// overscroll-at-top hands off to a sheet-drag. On desktop that is meaningless —
 /// there is nothing to drag.
 ///
-/// So it renders **in place in the feeds reading column** with a back arrow,
-/// reusing the same detail-stack `FeedsPane` already uses for post detail:
-/// whatever you were reading is remembered, and Back puts
+/// So it renders **in place in the feeds reading column** with a back arrow
+/// — reusing the same detail-stack `FeedsPane` already
+/// uses for post detail: whatever you were reading is remembered, and Back puts
 /// you straight back on it. `FeedsPane` mounts [FeedsSettingsView] directly;
 /// there is no `showFeedsSettingsSheet` on desktop.
 class FeedsSettingsView extends StatefulWidget {
@@ -149,7 +149,7 @@ class FeedsSettingsView extends StatefulWidget {
   final ValueChanged<int?> onTrimChanged;
   final ValueChanged<PostLayoutMode> onLayoutChanged;
 
-  /// Reader-wide auto-sign-in flipped.
+  /// Reader-wide auto-sign-in flipped (D4).
   /// The host refetches so the very next fetch honours the new posture.
   final ValueChanged<bool>? onAutoSigninChanged;
 
@@ -698,9 +698,9 @@ class _FeedsSettingsViewState extends State<FeedsSettingsView> {
                           ),
                       ],
                     ),
-                    // DESKTOP DELTA: the translation controls drive Google ML
-                    // Kit, Android/iOS only, so desktop shows a legend instead
-                    // of an absence.
+                    // DESKTOP DELTA: the translation
+                    // controls drive Google ML Kit, Android/iOS only, so desktop
+                    // shows a legend instead of an absence. See ledger row 8.
                     _group(
                       id: 'translation',
                       icon: Icons.translate_rounded,
@@ -1249,7 +1249,7 @@ class _LayoutToggleRow extends StatelessWidget {
             padding: const EdgeInsets.all(3),
             child: Row(
               children: [
-                // Wide first, on the left.
+                // Wide first.
                 _segment(
                   context,
                   tokens,
@@ -1364,9 +1364,9 @@ class _TrimToggleRow extends StatelessWidget {
   }
 }
 
-/// Reader-wide default for feed sign-in: ON signs every channel the user has
-/// not said no to, asks nothing and writes no per-channel decision; OFF
-/// means each channel asks once. Mirrors
+/// Reader-wide default for feed sign-in (D4): ON signs every channel the user
+/// has not said no to, asks nothing and
+/// writes no per-channel decision; OFF means each channel asks once. Mirrors
 /// `_TrimToggleRow` so the section reads as a sibling reading preference.
 class _AutoSigninToggleRow extends StatelessWidget {
   final bool enabled;
@@ -1651,8 +1651,8 @@ class _TranslationSourceList extends StatelessWidget {
 }
 
 /// The Landing group's picker: the three Explore rows, then the reader's
-/// lists in drawer order. Capped at five rows, scrolling inside;
-/// a check marks where the tab lands.
+/// lists in drawer order. Capped at five rows, scrolling inside; a check
+/// marks where the tab lands.
 class _LandingList extends StatelessWidget {
   final List<FeedList> lists;
   final Map<int, ListFeed> singleFeedByListId;

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData, Uint8List;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData, FilteringTextInputFormatter, Uint8List;
 import 'package:publicos_core/publicos_core.dart';
 
 import '../data/demo_contacts.dart';
@@ -79,6 +79,8 @@ class _SettingsPaneState extends State<SettingsPane> {
   bool _liveNotifications = true;
   bool _pushNotifications = true;
   bool _autoLogin = false;
+  bool _settingsSync = false;
+  bool _hasPin = false;
   int _pollingMinutes = 60;
   bool _nftSparkles = true;
   bool _nftShimmer = true;
@@ -110,6 +112,7 @@ class _SettingsPaneState extends State<SettingsPane> {
     try {
       await _loadNotificationSettings();
       await _loadSessionSettings();
+      await _loadSecuritySettings();
       await _loadPollingSettings();
       await _loadAvatarSettings();
     } catch (_) {}
@@ -154,6 +157,34 @@ class _SettingsPaneState extends State<SettingsPane> {
           await PublicOS.secureStorage.read(key: 'auto_login') ?? 'false';
       if (mounted) setState(() => _autoLogin = val == 'true');
     } catch (_) {}
+    try {
+      final on = await PublicOSSettings.getSettingsSyncEnabled();
+      if (mounted) setState(() => _settingsSync = on);
+    } catch (_) {}
+  }
+
+  /// The settings sync switch (lists, bookmarks, starred contacts across the
+  /// account's devices). Core runs the sync; this only turns it on or off.
+  Future<void> _updateSettingsSync(bool enabled) async {
+    final l10n = context.l10n;
+    try {
+      await PublicOSSettings.setSettingsSyncEnabled(enabled);
+      if (mounted) setState(() => _settingsSync = enabled);
+    } catch (e) {
+      if (mounted) _snack(localizedError(l10n, e));
+    }
+  }
+
+  String _settingsSyncLine(SettingsSyncStatus st) {
+    final l10n = context.l10n;
+    if (st.running) return l10n.settingsSyncRunning;
+    if (st.error != null) return l10n.settingsSyncFailed(st.error!);
+    if (st.outcome == SettingsSyncOutcome.waitingForKey) {
+      return l10n.settingsSyncWaiting;
+    }
+    final at = st.lastOk;
+    if (at == null) return l10n.settingsSyncNever;
+    return l10n.settingsSyncLast(TimeOfDay.fromDateTime(at).format(context));
   }
 
   Future<void> _loadPollingSettings() async {
@@ -787,7 +818,8 @@ class _SettingsPaneState extends State<SettingsPane> {
     // Built on the same `SystemAppScaffold` pane mode the
     // Account / Treasury / Nodes panes use (the client's system-app anatomy:
     // toolbar spacer first, every section in `Padding(20, 0, 20, 36)`), so all
-    // four panes share ONE header implementation.
+    // four panes share ONE header implementation. The header it renders is
+    // the one this pane used to draw by hand.
     return SystemAppScaffold(
       maxContentWidth: 720,
       title: context.l10n.appSettingsPageSettingsTitle,
@@ -817,6 +849,7 @@ class _SettingsPaneState extends State<SettingsPane> {
                 section(_buildLanguageSection(tokens)),
                 section(_buildNotificationsSection(tokens)),
                 section(_buildSessionSection(tokens)),
+                section(_buildSecuritySection(tokens)),
                 section(_buildBlockchainSection(tokens)),
                 section(_buildAvatarSection(tokens)),
                 section(_group(
@@ -998,8 +1031,206 @@ class _SettingsPaneState extends State<SettingsPane> {
           value: _autoLogin,
           onChanged: _updateAutoLogin,
         ),
+        const SizedBox(height: 6),
+        _toggleRow(
+          tokens,
+          title: context.l10n.settingsSyncTitle,
+          subtitle: context.l10n.settingsSyncSubtitle,
+          value: _settingsSync,
+          onChanged: _updateSettingsSync,
+        ),
+        if (_settingsSync) ...[
+          const SizedBox(height: 6),
+          ValueListenableBuilder<SettingsSyncStatus>(
+            valueListenable: PublicOSSettings.settingsSyncStatus,
+            builder: (context, st, _) => _tile(
+              tokens,
+              onTap: st.running ? null : PublicOSSettings.syncSettingsNow,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.l10n.settingsSyncNow,
+                          style: TextStyle(
+                            color: tokens.starkWhite,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          _settingsSyncLine(st),
+                          style: TextStyle(color: tokens.textDim, fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.sync_rounded, size: 20, color: tokens.textDim),
+                ],
+              ),
+            ),
+          ),
+        ],
       ],
     );
+  }
+
+  /// Security: the app PIN. Twin of the client's
+  /// `app_settings_page._buildSecuritySection`; the rules are Core's
+  /// (`PublicOSAuth`, app PIN section). A PIN is only ever SET at boot, when
+  /// Windows Hello is not set up. Here it can be turned off, once Windows
+  /// Hello is there to take the gate. If it is removed later, the boot asks
+  /// again.
+  Widget _buildSecuritySection(GlassTokens tokens) {
+    final l10n = context.l10n;
+    return _group(
+      tokens,
+      id: 'security',
+      icon: Icons.lock_outline_rounded,
+      title: l10n.settingsSecurityTitle,
+      children: [
+        Text(
+          _hasPin ? l10n.desktopSecurityPinOnDesc : l10n.desktopSecurityPinOffDesc,
+          style: TextStyle(
+            fontFamily: 'SpaceGrotesk',
+            color: tokens.textDim,
+            fontSize: 11,
+            height: 1.3,
+          ),
+        ),
+        if (_hasPin) ...[
+          const SizedBox(height: 14),
+          _actionButton(
+            tokens,
+            icon: Icons.lock_open_rounded,
+            label: l10n.securityTurnOffPinButton,
+            onTap: _turnOffPin,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _turnOffPin() async {
+    final l10n = context.l10n;
+    // Asked fresh on every click: the person may have just set up Windows
+    // Hello in another window.
+    if (!await PublicOSAuth.deviceLockConfirmed()) {
+      if (mounted) _snack(l10n.desktopSecurityPinNeedsLock);
+      return;
+    }
+    if (!mounted) return;
+    final tokens = GlassTokens.of(context);
+    final pinCtrl = TextEditingController();
+    bool busy = false;
+    String? errorText;
+    final removed = await showDialog<bool>(
+      context: context,
+      builder: (_) => StatefulBuilder(
+        builder: (ctx, setModalState) => AlertDialog(
+          constraints: const BoxConstraints(
+              minWidth: DialogWidth.min, maxWidth: DialogWidth.s),
+          backgroundColor: tokens.surfaceDeep,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: tokens.borderSubtle),
+          ),
+          title: Text(
+            l10n.securityTurnOffPinTitle,
+            style: TextStyle(
+              fontFamily: 'SpaceGrotesk',
+              color: tokens.starkWhite,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.desktopSecurityTurnOffPinBody,
+                style: TextStyle(
+                  fontFamily: 'SpaceGrotesk',
+                  color: tokens.textDim,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: pinCtrl,
+                autofocus: true,
+                enabled: !busy,
+                obscureText: true,
+                enableSuggestions: false,
+                autocorrect: false,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                maxLength: PublicOSAuth.pinLength,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                style: TextStyle(
+                  color: tokens.starkWhite,
+                  fontSize: 24,
+                  letterSpacing: 10,
+                ),
+                decoration: InputDecoration(
+                  counterText: '',
+                  errorText: errorText,
+                  errorMaxLines: 3,
+                ),
+                onChanged: (value) async {
+                  if (busy || value.length != PublicOSAuth.pinLength) return;
+                  setModalState(() => busy = true);
+                  final navigator = Navigator.of(ctx);
+                  var result = PinRemoval.wrong;
+                  try {
+                    result = await PublicOSAuth.removePin(value);
+                  } catch (_) {}
+                  if (result == PinRemoval.removed) {
+                    navigator.pop(true);
+                    return;
+                  }
+                  final left = await PublicOSAuth.pinAttemptsLeft();
+                  if (!ctx.mounted) return;
+                  pinCtrl.clear();
+                  setModalState(() {
+                    busy = false;
+                    errorText = switch (result) {
+                      PinRemoval.locked => l10n.desktopLockLockedBody,
+                      PinRemoval.noDeviceLock => l10n.desktopSecurityPinNeedsLock,
+                      _ => l10n.lockWrongPin(left),
+                    };
+                  });
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(
+                l10n.dlgCancel,
+                style: TextStyle(
+                    fontFamily: 'SpaceGrotesk', color: tokens.textDim),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    await _loadSecuritySettings();
+    if (removed == true && mounted) _snack(l10n.securityPinTurnedOff);
+  }
+
+  Future<void> _loadSecuritySettings() async {
+    try {
+      final hasPin = await PublicOSAuth.hasPin();
+      if (mounted) setState(() => _hasPin = hasPin);
+    } catch (_) {}
   }
 
   Widget _buildBlockchainSection(GlassTokens tokens) {
@@ -1480,7 +1711,8 @@ class _SettingsPaneState extends State<SettingsPane> {
     );
   }
 
-  /// Borderless settings tile — the desktop shell's surface grammar: a
+  /// Borderless settings tile — the desktop shell's surface grammar
+  /// (Rule 2, restyled): a
   /// `glassFill` tone step carries the edge, no hairline, radius 12 like the
   /// rail's icon box. **Tiles hold ROWS** (toggles, key/value groups). Chips
   /// and buttons sit on the stage beside them, never inside one: a filled
@@ -1793,8 +2025,8 @@ class _GroupHeaderState extends State<_GroupHeader> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        // Open = a really light `glassFill` wash, so it stands out;
-        // a hovered closed header gets half of that, so hover
+        // Open = a really light `glassFill` wash; a hovered closed header
+        // gets half of that, so hover
         // never reads as open. The 14 px inset matches the tiles below, so the
         // wash's edge lines up with theirs and the glyph lines up with their
         // text.

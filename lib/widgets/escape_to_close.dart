@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Escape closes the surface it wraps: the focused media and the focused
-/// post. Flutter's own
+/// Escape closes the surface it wraps: on desktop, both the focused media and
+/// the focused post. Flutter's own
 /// Escape only dismisses barrier-dismissible routes, and neither surface is
 /// one (the focused post is not even a route inside the Feeds pane).
 ///

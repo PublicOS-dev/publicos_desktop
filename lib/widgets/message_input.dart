@@ -226,6 +226,13 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
   // user picks how it sends. PNG/WebP are always stickers (no toggle).
   bool _pendingIsGif = false;
   bool _sendAsSticker = true;
+
+  /// The bytes of a pasted image that may be sent as a sticker. The toggle
+  /// shows only while these are still the staged attachment.
+  Uint8List? _pastedStickerBytes;
+  bool get _pasteCanBeSticker =>
+      _pastedStickerBytes != null &&
+      identical(_pendingOriginalBytes, _pastedStickerBytes);
   bool _hasServer = false; // Whether a feed server is configured
   bool _showAttachOptions = false; // Attachment options row open/closed
 
@@ -734,6 +741,21 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
         filename: pick.filename,
         isVideo: pick.isVideo,
       );
+      // A pasted PNG / WebP / GIF that fits a sticker (1 MB, sent as-is) may
+      // go as one: the preview gets the Image|Sticker (GIF|Sticker) toggle,
+      // starting on Image. Any later staging replaces _pendingOriginalBytes,
+      // which hides the toggle again (see _pasteCanBeSticker).
+      if (!mounted) return;
+      const stickerMimes = {'image/png', 'image/webp', 'image/gif'};
+      if (!pick.isVideo &&
+          stickerMimes.contains(pick.mimeType) &&
+          pick.bytes.length <= ImageUtils.MAX_SIZE_BYTES &&
+          identical(_pendingOriginalBytes, pick.bytes)) {
+        setState(() {
+          _pastedStickerBytes = pick.bytes;
+          _sendAsSticker = false;
+        });
+      }
       return;
     }
     _compressSeq++; // a single image mid-compress is now a gallery tile
@@ -1271,9 +1293,13 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
   }
 
   Widget _buildStickerGifToggle() {
+    final mime = _pendingAttachment?.mimeType;
     return StickerGifToggle(
       sendAsSticker: _sendAsSticker,
       onChanged: _onStickerGifToggle,
+      otherLabel: (_pasteCanBeSticker && mime != 'image/gif')
+          ? context.l10n.desktopStickerGifToggleImage
+          : null,
     );
   }
 
@@ -1639,7 +1665,7 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
               // Sticker / GIF toggle — for an inserted GIF, the user picks how
               // it sends. A GIF sticker never shows the HD toggle, so these two
               // never collide.
-              if (isImage && _pendingIsGif)
+              if (isImage && (_pendingIsGif || _pasteCanBeSticker))
                 Positioned(
                   bottom: 8,
                   left: 8,

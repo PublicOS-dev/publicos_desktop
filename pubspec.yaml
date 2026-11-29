@@ -85,18 +85,20 @@ dependencies:
   # On-chain NFT art is often inline SVG (data:image/svg+xml); flutter_svg
   # renders it. Used by NftImage (mirrors publicos_client).
   flutter_svg: ^2.0.17
-  file_picker: ^8.0.0
+  file_picker: ^13.4.1
   # keychain_dialog restore-backup flow (client parity): the client picks the
   # XMTP DB backup with file_selector's openFile — path-based, which dodges the
   # Windows file_picker null-bytes gotcha. Endorsed Windows impl exists.
   file_selector: ^1.0.3
   http: ^1.2.0
+  # Animated emoji (Noto, Lottie JSON). Exact pin; 3.8.x needs Flutter >= 3.47.
+  lottie: ^3.8.2
   # Used directly by the ported feeds tree (posts_list reads drift's `Value`;
   # natural_ratio_media hashes URLs for its aspect cache and writes it under the
   # app support dir). All three arrive transitively through publicos_core, but a
   # direct import deserves a direct dependency -- otherwise an upstream package
   # dropping one silently breaks the build here.
-  drift: ^2.28.0
+  drift: ^2.35.4
   crypto: ^3.0.3
   path_provider: ^2.1.5
   # utils/image_utils: the client compresses inline attachments
@@ -132,7 +134,7 @@ dev_dependencies:
   # activated in the `analysis_options.yaml` file located at the root of your
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
-  flutter_lints: ^5.0.0
+  flutter_lints: ^6.0.0
 
 # zero_cached_video and zero_cached_thumbnail resolve from their public repos
 # (same sources publicos_client uses).
@@ -163,6 +165,7 @@ flutter:
     - assets/system_apps/
     # Onboarding outro tiles (Manual / Support), same files as publicos_client.
     - assets/onboarding/
+    - assets/animated_emoji/
 
   # Brand font — as in publicos_client, all non-mono text
   # uses bundled SpaceGrotesk. Applied globally via ThemeData.fontFamily.

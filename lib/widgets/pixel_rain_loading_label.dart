@@ -7,8 +7,12 @@ import 'package:publicos_desktop/widgets/wave_text.dart';
 
 /// The blocking loading affordance: pixel rain, then a wave-animated caption.
 ///
-/// **One loader for "you have nothing to look at yet", in both apps.** Every
-/// way into a blocking load shows this same pair, the rain plus its caption.
+/// **One loader for "you have nothing to look at yet", in both apps.** Before
+/// the feed path showed two unrelated things depending on which way
+/// you came in — a centred `PhigitalLoadingWidget` (the logo) from the browser,
+/// a bare [PixelRainLoadingWidget] from the feeds view.
+/// The rain won; the caption was already here, paired with
+/// the rain on this app's boot gate, and went the other way for once.
 ///
 /// **Not for peripheral hints.** "Refreshing" — there may be more soon, but you
 /// can already read the page — keeps its small bare [PixelRainLoadingWidget]

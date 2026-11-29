@@ -20,7 +20,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // plugins.
   ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
 
-  // ---- Deep-link activation -----------------------------------------------
+  // ---- Deep-link activation ------------------------------------------------
   //
   // Read the URL Windows started us with BEFORE anything expensive: if another
   // instance is already running we are going to hand this over and exit, and

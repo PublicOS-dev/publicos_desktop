@@ -9,9 +9,9 @@ import 'package:publicos_desktop/l10n/app_localizations.dart';
 ///
 /// Normalization mirrors `TxUtils.humanizeRevertReason` (the RPCError
 /// `with msg "..."` shape, the `execution reverted:` marker, surrounding-quote
-/// strip). Keep the case set in sync with Core's `map` until Core has typed
-/// error codes — at which point this routes on the code instead of the
-/// phrase.
+/// strip). Keep the case set in sync with Core's `map` until Plan B
+/// gives Core typed error codes — at which point
+/// this routes on the code instead of the phrase.
 String localizedRevertReason(
   AppLocalizations l10n,
   String? raw, {

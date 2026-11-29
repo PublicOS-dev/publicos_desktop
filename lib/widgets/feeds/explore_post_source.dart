@@ -1,4 +1,5 @@
-// ExplorePostSource — the network's most-read posts.
+// ExplorePostSource — the network's most-read posts (the fetch half of the
+// former ExploreView).
 //
 // What the whole network is reading, from the user's own SSP: every 10
 // minutes the registered SSPs agree on the most read posts and channels over
@@ -10,7 +11,7 @@
 // CHANNELS (`feeds: true`) are rendered by the view itself. Reading either
 // records nothing; a tap goes to the item's own server, where the read counts.
 //
-// Loads like a feed: the list kept on
+// Loads like a feed since : the list kept on
 // the device paints first, the network answers behind it with the header's
 // hint up until the list itself has answered (one call), and the counts then
 // change on screen as they arrive. No "N new" chip: this is a ranking, not a
@@ -25,8 +26,8 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/widgets/media_aspect_cache.dart';
 
-/// How long a fetched Explore list is reused by a fresh view, so coming back
-/// from a post's feed does not reload the list. A pull still fetches.
+/// How long a fetched Explore list is reused by a fresh view. A pull still
+/// fetches.
 const exploreCacheFor = Duration(minutes: 5);
 
 class ExplorePostSource extends PostSource {

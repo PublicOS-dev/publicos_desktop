@@ -362,14 +362,12 @@ class _ManageFilesPageState extends State<ManageFilesPage> {
         final ext = (dot > 0 && dot < name.length - 1)
             ? name.substring(dot + 1).toLowerCase()
             : null;
-        final path = await FilePicker.platform.saveFile(
+        final path = (await FilePicker.saveFile(
           dialogTitle: 'Save media',
           fileName: name,
-          type: ext == null ? FileType.any : FileType.custom,
-          allowedExtensions: ext == null ? null : [ext],
-        );
+          bytes: bytes,
+        ))?.toFilePath();
         if (path == null) return; // user cancelled, not an error
-        await File(path).writeAsBytes(bytes, flush: true);
         _snack(l10n.manageServerPageSavedToGallery);
       } catch (e) {
         _snack(localizedError(l10n, e,

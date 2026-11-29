@@ -166,8 +166,7 @@ class _CommentCardState extends State<CommentCard> {
       _optimistic.clear();
     }
     // A card can be handed a different comment (a new one landing above it):
-    // never keep the previous comment's author, or one account's comment
-    // shows as another account's.
+    // never keep the previous comment's author.
     if (oldWidget.comment.accountAddress.toLowerCase() !=
         widget.comment.accountAddress.toLowerCase()) {
       setState(() => _authorContact = null);
@@ -291,8 +290,8 @@ class _CommentCardState extends State<CommentCard> {
   bool get _showTranslateButton =>
       _translating || _translateError != null || _canTranslateComment;
 
-  /// The header's trailing actions, mirroring the post card: the
-  /// translate button (when this comment can be translated),
+  /// The header's trailing actions, mirroring the post card: the translate
+  /// button (when this comment can be translated),
   /// then the 3-dot menu. Passed into `_buildHeader`'s name row, which
   /// centres them on the name.
   Widget _buildHeaderActions(GlassTokens tokens, Comment comment) {
@@ -635,8 +634,8 @@ class _CommentCardState extends State<CommentCard> {
         bottom: 2,
       ),
       // The reply rail belongs to the PARENT: it starts 4 px under this
-      // comment's avatar and runs down past its replies, centred on the
-      // avatar. Drawn behind the column, so nothing moves.
+      // comment's avatar and runs down past its replies, centred on the avatar
+      // Drawn behind the column, so nothing moves.
       child: Stack(
         children: [
           if (hasChildren && _showReplies)
@@ -825,7 +824,7 @@ class _CommentCardState extends State<CommentCard> {
                 // The post's author reacted to this comment: their mini avatar
                 // with their emoji in front, right of the time.
                 if (!comment.isDeleted && _authorReaction != null) ...[
-                  // 8, not the row's 6: it sits 2 px further right.
+                  // 8, not the row's 6.
                   const SizedBox(width: 8),
                   _AuthorReactionBadge(reaction: _authorReaction!),
                 ],
@@ -1140,7 +1139,8 @@ class _CommentCardState extends State<CommentCard> {
                         },
                       )
                   : null,
-              // The heart 18 px, padding 8/6: a ~34 x 30 tap area.
+              // The heart is 18 px,
+              // padding 8/6: a ~34 x 30 tap area.
               emojiSize: 17,
               countSize: 14,
               emojiNudge: -1.5,
@@ -1240,7 +1240,7 @@ class _AuthorReactionBadgeState extends State<_AuthorReactionBadge> {
   /// DESKTOP DELTA: both 4 px bigger than the phone's 16 / 7.
   static const double _avatar = 20;
 
-  /// The phone's 7 is a third of a 12 px emoji by area; no background circle.
+  /// The phone's 7 is a third of the first 12 px by area.
   static const double _emoji = 11;
 
   Contact? _contact;
@@ -1286,8 +1286,8 @@ class _AuthorReactionBadgeState extends State<_AuthorReactionBadge> {
                 : GlassContactIcon(
                     address: widget.reaction.address, size: _avatar),
           ),
-          // The emoji at the avatar's lower right, in front, hanging a little
-          // below it.
+          // The emoji at the avatar's lower right, in front; 2 px lower than
+          // first drawn.
           Positioned(
             right: 0,
             bottom: -4,

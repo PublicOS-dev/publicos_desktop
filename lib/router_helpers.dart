@@ -174,8 +174,7 @@ class AppNav {
   //
   // The client PUSHES ComposePostPage / CreateChannelPage / ManageChannelPage /
   // ManageServerPage as routes and awaits their pop result. Desktop renders
-  // them **inside the reading column** (post writing is a full thing inside
-  // the content area) via `InlineFlowHost` — a
+  // them **inside the reading column** via `InlineFlowHost` — a
   // nested Navigator, so the pages' own `Navigator.pop(context, result)`,
   // AppBar back buttons and internal pushes (ManageServer → ManageChannel) all
   // work VERBATIM, no body edits.

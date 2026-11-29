@@ -1,7 +1,8 @@
 // The Browser's tab deck — desktop-only chrome with no publicos_client twin
 // (the client's switcher is `components/browser/tab_selection_dropdown.dart`
-// plus its address bar). Kept apart from `widgets/browser.dart` so that file
-// keeps to the logic it shares with the client's `pages/browser.dart`.
+// plus its address bar). Extracted from `widgets/browser.dart`
+// so that file keeps to the logic it shares
+// with the client's `pages/browser.dart`.
 
 import 'dart:ui' show ImageFilter;
 
@@ -25,7 +26,7 @@ String deckDisplayUrl(String url) =>
 /// tab's width is not settled by the next frame.
 const Duration kDeckUrlReveal = Duration(milliseconds: 260);
 
-/// Every tab is this tall, docked or not: a tab never grows vertically.
+/// Every tab is this tall, docked or not.
 ///
 /// The docked Profile tab does not need extra height for its avatar plus two
 /// text lines: [kDeckDockedAvatarSize] is 26 and the name + address column
@@ -50,10 +51,14 @@ const double kDeckDockedAvatarSize = 26.0;
 ///
 /// [launcher] tabs (web + app) render a small ↗ glyph after the label — the
 /// visual contract that clicking fires the OS browser instead of selecting
-/// the tab.
+/// the tab (v3).
 class ChromeTab extends StatefulWidget {
   final String? label;
   final String? url;
+
+  /// What the copy icon puts on the clipboard: the tab's shareable
+  /// `https://publicos.dev/...` link. Null copies [url] itself.
+  final String? copyUrl;
   final Widget leading;
   final String tooltip;
 
@@ -91,6 +96,7 @@ class ChromeTab extends StatefulWidget {
     super.key,
     this.label,
     this.url,
+    this.copyUrl,
     required this.leading,
     required this.tooltip,
     required this.active,
@@ -114,7 +120,7 @@ class _ChromeTabState extends State<ChromeTab>
     with SingleTickerProviderStateMixin {
   bool _hover = false;
 
-  /// Drives the inline URL's horizontal reveal.
+  /// Drives the inline URL's horizontal reveal (v6).
   ///
   /// The URL does not pop in and out with the selection (that would snap the
   /// tab between its 180 and 360 px caps in a single frame): the tab GROWS to
@@ -194,10 +200,9 @@ class _ChromeTabState extends State<ChromeTab>
                     horizontal: widget.label == null ? 12 : 16),
                 // ALWAYS a decoration, transparent on the active tab — never
                 // `null`. `Container` only inserts its `DecoratedBox` when a
-                // decoration is set, so toggling null on select would change
-                // the tree shape above `leading` and remount the tab's art: a
-                // feed tab's FeedFavicon would restart on its RSS glyph and
-                // flash it for a moment.
+                // decoration is set, so toggling null on select changed the
+                // tree shape above `leading` and remounted the tab's art: a
+                // feed tab's FeedFavicon restarted on its RSS glyph.
                 decoration: BoxDecoration(
                   // The hover wash follows the frame — a fixed white
                   // `glassFillHover` is invisible on a pale swatch.
@@ -300,7 +305,10 @@ class _ChromeTabState extends State<ChromeTab>
                                               context.l10n.walletActionCopy,
                                           onTap: () {
                                             Clipboard.setData(
-                                              ClipboardData(text: widget.url!),
+                                              ClipboardData(
+                                                text: widget.copyUrl ??
+                                                    widget.url!,
+                                              ),
                                             );
                                             ScaffoldMessenger.maybeOf(context)
                                               ?..hideCurrentSnackBar()
@@ -455,8 +463,8 @@ class _ChromeTabState extends State<ChromeTab>
 /// something to animate; a child simply dropped from the `Row` would be gone
 /// before the first frame of an exit.
 ///
-/// Two things move together, and both are needed (horizontal only, no
-/// vertical rise):
+/// Two things move together, and both are needed (horizontal only: the
+/// 10px rise that used to go with them was removed):
 ///
 ///  * **width** (`SizeTransition`, horizontal) — without it the neighbours jump
 ///    the instant an action appears. This cluster is pinned right of an
@@ -638,7 +646,7 @@ class GlassPill extends StatelessWidget {
 }
 
 /// Network art for a tab whose icon comes from a URL — the web tab's favicon
-/// and the app tab's registry icon. Every tab that has an icon shows it.
+/// and the app tab's registry icon (v6b).
 ///
 /// Feed tabs do NOT come through here: they use [FeedFavicon], which owns a
 /// richer chain (feed metadata `imageUrl` → site favicon → RSS glyph) that a
@@ -695,7 +703,7 @@ class TabArt extends StatelessWidget {
 
 /// The deck frame's palette, derived from the browsed contact's own swatch.
 ///
-/// The deck frame is painted in the contact's
+/// v5: the deck frame is painted in the contact's
 /// `color` record — the SAME source, at the same full opacity, that paints
 /// their chat bubbles (`messages/message_widget.dart` `_brandColor`). The
 /// frame around a contact's tabs and the bubbles inside their chat are
@@ -1089,8 +1097,8 @@ class DeckEntry {
 /// Horizontal tab scroller with overflow affordances: edge fades appear only
 /// when there IS clipped content on that side (a plain ListView clips its
 /// tail invisibly), and a pinned chevron on the right edge opens a
-/// [GlassContextMenu] listing ONLY the currently clipped tabs (it
-/// complements wheel scrolling, doesn't replace it). Picking a
+/// [GlassContextMenu] listing ONLY the currently clipped tabs (complements
+/// wheel scrolling, doesn't replace it). Picking a
 /// content tab selects it and auto-scrolls it into view (post-frame, because
 /// the active tab grows its inline URL and reflows the deck first); picking a
 /// launcher tab just fires it, like clicking the tab would.

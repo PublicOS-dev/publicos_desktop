@@ -48,7 +48,7 @@ class GlassContextMenu {
 
   /// [frosted]: the browser action pills' chrome instead of the surfaceDeep
   /// panel: a 10-sigma blur over a 30% black wash, radius 8, white glyphs
-  /// (the profile "…" menu: the same background as the icon buttons).
+  /// (the profile "…" menu).
   static void show(
     BuildContext context, {
     required Offset position,

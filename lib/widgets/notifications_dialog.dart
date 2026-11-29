@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:publicos_desktop/screens/notifications_screen.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 
-/// The on-chain activity feed as a **content-sized dialog**: not a dedicated
-/// page, a dialog that grows taller with the list.
+/// The on-chain activity feed as a **content-sized dialog** that grows taller
+/// with the list.
 ///
 /// The client pushes `NotificationsScreen` as a full route from the app-bar
 /// bell. Desktop has no app bar and no route stack to push onto from the
@@ -43,7 +43,8 @@ class _NotificationsDialog extends StatelessWidget {
       child: ConstrainedBox(
         // A legitimate MediaQuery.size read: this is a dialog measured against
         // the WINDOW, which is exactly what the window size means. (Contrast
-        // ported phone code, where it stands in for a widget's own width.)
+        // the ported phone code, where it was standing in for a widget's own
+        // width.)
         constraints: BoxConstraints(
           maxWidth: DialogWidth.l,
           maxHeight: MediaQuery.of(context).size.height * 0.8,

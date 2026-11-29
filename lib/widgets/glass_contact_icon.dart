@@ -377,8 +377,8 @@ class _GlassContactIconState extends State<GlassContactIcon>
       ));
     } else if (_isPrivate == true) {
       // A private individual that declares `automated_account` wears a robot
-      // instead of the ghost. Never on a citizen: the private check above
-      // already rules that out. Same as the mobile client.
+      // instead of the ghost. Never on a citizen: the
+      // private check above already rules that out. Client twin.
       final c = widget.contact;
       final robot = c != null && c.isAutomatedAccount && !c.isOrgAccount;
       children.add(Positioned(

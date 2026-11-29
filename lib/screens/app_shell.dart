@@ -897,7 +897,7 @@ class _AppShellState extends State<AppShell> {
     // flow sits in a centred column instead of stretching across the window.
     if (_needsOnboarding == true) {
       // The constellation fills the WINDOW, behind the column; the flow skips
-      // its own (`drawBackground: false`), which would only cover the column.
+      // its own (`drawBackground: false`), which only covered the column.
       return ColoredBox(
         color: tokens.background,
         child: Stack(

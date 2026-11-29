@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:publicos_desktop/widgets/post_playback_scope.dart';
 import 'package:publicos_desktop/router.dart' show appRouteObserver;
 import 'package:publicos_desktop/utils/media_mime.dart';
+import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/widgets/media_overlay.dart';
 import 'package:publicos_desktop/widgets/publicos_bytes_video.dart';
 import 'package:publicos_desktop/widgets/publicos_video.dart';
@@ -188,9 +189,8 @@ class TappableMedia extends StatelessWidget {
 /// The host's way to trigger a video tile's expand from outside the tile.
 /// The tile that owns the handle sets [open] while mounted and clears it on
 /// the way out; a host calls [call]. Nothing happens with no owner.
-/// One clip, one timeline, across surfaces: videos pass the playback time
-/// along and back, so it feels continuous. An inline tile that goes away
-/// with a live player leaves its
+/// One clip, one timeline, across surfaces.
+/// An inline tile that goes away with a live player leaves its
 /// state here under the clip's URL; a tile showing the same clip takes it
 /// when it mounts or when the route above it pops. This is what carries the
 /// focused post's position back to the list (mobile: the list tile's
@@ -634,8 +634,7 @@ class _VideoTappableState extends State<_VideoTappable> with RouteAware {
                   height: widget.height,
                   fit: widget.fit,
                   poster: poster,
-                  // No spinner over the poster: the poster IS the loading
-                  // state.
+                  // No spinner over the poster: the poster IS the loading state.
                   placeholder: (_, __) => const SizedBox.shrink(),
                   showBuiltInPlayPause: true,
                   autoplay: true,
@@ -650,9 +649,10 @@ class _VideoTappableState extends State<_VideoTappable> with RouteAware {
                   // where the user left it in the expanded view.
                   initialPosition:
                       playback?.positionFor(_playbackId) ?? _resumeAt,
-                  // Takes no audio focus: every player that does makes Android
-                  // send AUDIOFOCUS_LOSS to the previous holder, and media3
-                  // pauses on that, so two mounted tiles freeze each other. The
+                  // Takes no audio focus:
+                  // every player that did made Android send
+                  // AUDIOFOCUS_LOSS to the previous holder, and media3 pauses
+                  // on that, so two mounted tiles froze each other. The
                   // focused overlay keeps the default and still takes focus.
                   mixWithOthers: true,
                   controlsBuilder: (ctx, c) {
@@ -662,8 +662,8 @@ class _VideoTappableState extends State<_VideoTappable> with RouteAware {
                     return VideoControlsPill(
                       controller: c,
                       compact: true,
-                      // Expand lives in the controls row, left of loop; there
-                      // is no floating top-right button.
+                      // Expand lives in the controls row, left of loop;
+                      // no floating top-right button any more.
                       onExpand: widget.showExpandButton &&
                               widget.expandHandle == null
                           ? _openOverlay
@@ -816,8 +816,9 @@ class _BytesVideoTappableState extends State<_BytesVideoTappable>
                   fit: widget.fit,
                   showBuiltInPlayPause: true,
                   autoplay: true,
-                  // Loops: a bytes clip is a short local thing (a chat
-                  // attachment, a draft in the composer) and keeps going.
+                  // Loops: a bytes clip is a short local
+                  // thing (a chat attachment, a draft in the composer) and
+                  // keeps going like the mock's preview.
                   loop: true,
                   startMuted: true,
                   // Same reason as the URL tile above: no audio focus.
@@ -827,20 +828,30 @@ class _BytesVideoTappableState extends State<_BytesVideoTappable>
                 Positioned(
                   top: 4,
                   right: 4,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: _openOverlay,
-                    child: const Padding(
-                      // No disc: the glyph under a soft
-                      // shade, like the row buttons on the post player.
-                      padding: EdgeInsets.all(4),
-                      child: Icon(
-                        Icons.open_in_full_rounded,
-                        color: Colors.white,
-                        size: 20,
-                        shadows: [
-                          Shadow(color: Color(0x80000000), blurRadius: 6),
-                        ],
+                  child: Tooltip(
+                    message: context.l10n.mediaTooltipExpand,
+                    child: MediaHover(
+                      builder: (hovered) => GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: _openOverlay,
+                        child: Padding(
+                          // No disc: the glyph under a soft
+                          // shade, like the row buttons on the post player.
+                          // Under the pointer the shade deepens.
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(
+                            Icons.open_in_full_rounded,
+                            color: Colors.white,
+                            size: 20,
+                            shadows: hovered
+                                ? MediaHover.glyphShadow
+                                : const [
+                                    Shadow(
+                                        color: Color(0x80000000),
+                                        blurRadius: 6),
+                                  ],
+                          ),
+                        ),
                       ),
                     ),
                   ),

@@ -8,14 +8,21 @@ import 'package:publicos_desktop/theme/glass_tokens.dart';
 /// user picks how it sends:
 /// - STICKER -> isSticker=true (small, capped, bubble-less, stacks)
 /// - GIF     -> isSticker=false (a normal attachment, natural up to 300px)
+///
+/// Also shown for a pasted PNG / WebP / GIF of 1 MB or less, where the other
+/// side reads [otherLabel] (IMAGE for a still picture).
 class StickerGifToggle extends StatelessWidget {
   final bool sendAsSticker;
   final ValueChanged<bool> onChanged;
+
+  /// Label of the non-sticker side; null = GIF.
+  final String? otherLabel;
 
   const StickerGifToggle({
     super.key,
     required this.sendAsSticker,
     required this.onChanged,
+    this.otherLabel,
   });
 
   @override
@@ -39,7 +46,7 @@ class StickerGifToggle extends StatelessWidget {
           ),
           _option(
             tokens: tokens,
-            label: 'GIF',
+            label: otherLabel ?? 'GIF',
             active: !sendAsSticker,
             onTap: () => onChanged(false),
           ),

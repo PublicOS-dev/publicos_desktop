@@ -11,6 +11,7 @@ import 'package:publicos_desktop/widgets/star_button.dart';
 import 'package:publicos_desktop/l10n/app_localizations.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/router.dart';
+import 'package:publicos_desktop/utils/deep_links.dart';
 import 'package:publicos_desktop/widgets/chat_no_key_state.dart';
 import 'package:publicos_desktop/widgets/keychain_dialog.dart';
 import 'package:publicos_desktop/screens/chat_screen.dart';
@@ -49,6 +50,8 @@ import 'package:publicos_desktop/widgets/profile/tab_icon_widget.dart'
     show TabTypeBadge;
 import 'package:publicos_desktop/utils/app_history.dart';
 import 'package:publicos_desktop/widgets/flag_sheet.dart';
+import 'package:publicos_desktop/widgets/send_icon.dart';
+import 'package:publicos_desktop/widgets/transactions/send_sheet.dart';
 
 /// Which door mounted the panel — decides the landing tab: Messages lands on
 /// Chat, Contacts lands on Profile. After landing, traversal is free and
@@ -107,7 +110,7 @@ class _PanelTab {
 /// (same class of thing as `InlineFlowHost`).
 ///
 /// Tab rules per contact type are the client's `browser.dart _updateTabsList`
-/// plus the record rules listed below.
+/// + the old `ContactDetailPanel`'s record rules, verified:
 /// The banner header is the client browser's collapsing header, ported:
 /// profile + feed tabs land EXPANDED and the content's scroll
 /// collapses it to the strip (avatar riding along); chat and the gated tabs
@@ -121,8 +124,16 @@ class _PanelTab {
 /// - Feeds: one tab per non-expired channel record — PostsList over the
 ///   record URL (the client's channel-tab body), expanded-family.
 /// - Web: one tab per non-expired web-tab record, RENDERED IN PLACE in the
-///   embedded webview (`zero_webview_windows`), so a web record behaves the
-///   way it does on mobile instead of firing outward.
+///   embedded webview. Desktop now has one —
+///   `zero_webview_windows` — so a web record behaves the way it does on
+///   mobile instead of firing outward.
+///
+///   This line has moved three times, and the reasoning matters more than the
+///   dates: 08-11 made web records selectable tabs showing an external-link
+///   body; **08-12 (v3)** made everything web-shaped a launcher, because
+///   desktop had no webview and the client's in-app rendering was precisely
+///   what desktop could not offer; **08-22** retires that reasoning, because
+///   the premise stopped being true.
 ///
 ///   A web tab takes the FULL container width, ignoring the Contact-settings
 ///   reader cap — that cap keeps long-form text at a readable measure, and a
@@ -136,9 +147,9 @@ class _PanelTab {
 /// - The ↗ glyph marks **what the tap does**, not the tab kind
 ///   (`_isLauncherTab`): it appears only on tabs that open outside, so
 ///   it never claims an outcome the click will not produce.
-/// - Management: orgs only.
-/// - Settings: everyone except yourself (self-settings live in the Account
-///   app).
+/// - Management: orgs only (own slice later; dummy body).
+/// - Settings: everyone except yourself (account_app_merge moved self-settings
+///   into the Account app). Bodies land in M2; gated in M1.
 ///
 /// Hosts should key the panel by contact identity so a selection change
 /// remounts it (the contacts_pane `ValueKey(_keyOf(c))` pattern).
@@ -180,8 +191,9 @@ class Browser extends StatefulWidget {
   /// The content-width caps, **one per tab group** (desktop-only settings,
   /// changed in the Settings dialog behind the contacts-list footer row).
   ///
-  /// The kind → group mapping is [_BrowserState._capOf], the groups and
-  /// their keys are [BrowserWidths]. `double.infinity` = fill.
+  /// One cap for every kind until ; the kind → group mapping
+  /// is [_BrowserState._capOf], the groups and their keys are [BrowserWidths].
+  /// `double.infinity` = fill.
   final BrowserWidths widths;
 
   /// Hard-reload the contact from chain — the host's sync (ProfilePane's
@@ -244,7 +256,7 @@ class _BrowserState extends State<Browser>
   // client's math.
   late final AnimationController _headerAnim;
 
-  // -- The banner dock ------------------------------------------------------
+  // -- The banner dock ------------
   //
   // PHASE 2 of the header's life, past the point where `_headerAnim` bottoms
   // out. Once the header is fully collapsed to the strip and the user keeps
@@ -253,10 +265,9 @@ class _BrowserState extends State<Browser>
   // to the banner art and the Profile tab morphs its glyph + label into the
   // avatar + display name. The banner becomes the frame around the tabs.
   //
-  // The strip itself does NOT move, and the banner does not animate on top
-  // of it. Its geometry is frozen the moment phase 1 ends -- the 56px band
-  // stays as the content's opaque ceiling, emptied. So this whole phase is
-  // opacity work:
+  // The strip itself does NOT move. Its
+  // geometry is frozen the moment phase 1 ends -- the 56px band stays as the
+  // content's opaque ceiling, emptied. So this whole phase is opacity work:
   // no translate, no clip, no reflow, nothing for the content to jump over.
   //
   // Deliberately a SECOND controller rather than an extension of the scroll
@@ -275,8 +286,8 @@ class _BrowserState extends State<Browser>
   static const double _dockThreshold = 8.0;
 
   /// Shorter than the 300ms tab-switch. Fade and shrink both ride this one
-  /// controller, so they finish together by construction rather than by
-  /// matching two numbers.
+  /// controller, so they finish
+  /// together by construction rather than by matching two numbers.
   static const Duration _kDockDuration = Duration(milliseconds: 200);
 
   /// The width-cap tween. Shorter than the dock: the cap moves
@@ -319,12 +330,14 @@ class _BrowserState extends State<Browser>
 
   /// How much of the collapsed strip the dock has taken back, in pixels.
   ///
-  /// The strip stays a real 56px band for the whole of phase 1. But once its
-  /// contents leave for the deck the band is empty, and an empty band is just
-  /// a gap between the tabs and the content. So phase 2 closes it: the
-  /// header's height and the content's offset shed the same 56 pixels on the
-  /// same curve, which is why the content rises into the space instead of a
-  /// hole opening under the deck.
+  /// The strip stays a real 56px band for the whole of phase 1 -- that part
+  /// of the design is unchanged. But once its contents leave for the deck the
+  /// band is empty, and an empty band is just a gap between the tabs and the
+  /// content.
+  /// So phase 2 closes it: the header's height and
+  /// the content's offset shed the same 56 pixels on the same curve, which is
+  /// why the content rises into the space instead of a hole opening under the
+  /// deck.
   ///
   /// Deliberately NOT folded into `_expandedVisualHeight` -- that getter
   /// feeds `dist`, the scroll travel the trigger is measured against, and a
@@ -335,10 +348,12 @@ class _BrowserState extends State<Browser>
   /// land with the banner fully expanded and their content's scroll collapses
   /// it. Everything else rests DOCKED -- banner in the deck, strip emptied.
   ///
-  /// The family is the client's (profile / management / channel).
-  /// `GroupVotingView` accepts `topInset` and consumes it exactly as the
-  /// client's does (`edgeOffset` + list top padding), so management needs
-  /// only the family line plus the real inset at the mount site.
+  /// Management joined, aligning desktop with the
+  /// client's family (profile / management / channel). The old exclusion was
+  /// only ever a stand-in for its dummy body; `GroupVotingView` here already
+  /// accepts `topInset` and consumes it exactly as the client's does
+  /// (`edgeOffset` + list top padding), so joining is the family line plus
+  /// the real inset at the mount site.
   ///
   /// Settings is NOT in the family: `ContactSettingsScreen` takes no
   /// `topInset`, so it would have to be plumbed first.
@@ -412,8 +427,8 @@ class _BrowserState extends State<Browser>
   /// the typical case. `_isExpandedHeaderTabFor` keeps the banner
   /// on screen across that switch, so the width cannot simply be re-measured
   /// the way [_headerSnapped] handles a switch to a collapsed tab: it would be
-  /// the exact jump the snap rule exists to avoid, except with nothing hidden
-  /// to cover it. So the width is animated.
+  /// the exact jump the snap rule exists to avoid, except with
+  /// nothing hidden to cover it. Animate the width.
   ///
   /// Safe **because of where it runs**: a webview can never be in the expanded
   /// family, so no relayout-per-frame page is ever inside a moving cap — the
@@ -455,9 +470,8 @@ class _BrowserState extends State<Browser>
   ///
   /// Rather than animate a width — which would drag the CONTENT's width along
   /// with it and relayout a webview every frame — the header simply skips its
-  /// exit on those switches: an instant disappearance beats the jump. It is
-  /// gone in the same frame the width changes, so the full-width frame is
-  /// never drawn.
+  /// exit on those switches. It is gone in the same
+  /// frame the width changes, so the full-width frame is never drawn.
   ///
   /// **The deck half is deliberately NOT snapped.** `_tabDeck` keeps reading
   /// `_dockAnim` directly, so the banner still pours into the tab bar and the
@@ -593,7 +607,7 @@ class _BrowserState extends State<Browser>
   /// actions live in the deck's top-right cluster here).
   bool _currentFeedInList = false;
 
-  // ── Channel sign-in on a feeds tab ────────────────────────────────────
+  // ── Channel sign-in on a feeds tab ──
   // The client browser's address-bar key, as a deck slot: exists iff the
   // channel has signalled sign-in (a row), colour = the RULE's answer, click
   // → Allow · Deny · Forget, then the list refetches. The ASK lives in
@@ -977,14 +991,21 @@ class _BrowserState extends State<Browser>
   /// The URL a tab RENDERS in the embedded webview, or `null` when it has
   /// nothing renderable and must still fire the OS browser.
   ///
-  /// Anything we can actually show renders: a web record and a web app
-  /// render in place like they do on mobile.
+  /// **The v3 launcher rule is retired for anything we can actually show**
+  /// It existed because desktop had no embedded
+  /// webview; now it does, so a web record and a web app render in place like
+  /// they do on mobile.
   ///
   /// What launches instead: an app whose only pointers are store or download
   /// links. An `appstore_link` is not a page to render — there is nothing to
   /// put in a webview — so those carry the `↗` and fire outward. This
   /// is why desktop's tab filter can stay wider than the client's `url`-only
   /// one without lying about what a tab does.
+  /// The parameters a link carried for the website of the tab it landed on,
+  /// and that tab's key. See `DeepLinks.takeLinkParams`.
+  Map<String, String> _linkParams = const {};
+  String? _linkParamsTab;
+
   static String? _renderableUrl(_PanelTab t) {
     switch (t.kind) {
       case _TabKind.web:
@@ -1115,10 +1136,12 @@ class _BrowserState extends State<Browser>
   void _rebuildTabs({required bool selectLanding}) {
     final contact = widget.contact;
 
-    // Record-derived tabs — client parity (browser custom tabs): ONE tab per
-    // non-expired router record, ordered by the record's own order. Channel
-    // records mount the feed body (PostsList over the record URL); web-tab
-    // records mount the web body.
+    // Record-derived tabs — client parity (browser custom tabs) + the old
+    // ContactDetailPanel's enumeration: ONE tab per non-expired router record,
+    // ordered by the record's own order. Channel records mount the feed body
+    // (PostsList over the record URL); web-tab records mount the external-link
+    // body (all tabs are tabs, superseding 07-25's
+    // fire-don't-select action links).
     final feedTabs = contact.records
         .where((r) => r.routerSubtype == RouterSubtype.channel && !r.isExpired)
         .toList()
@@ -1197,6 +1220,14 @@ class _BrowserState extends State<Browser>
           }
         }
       }
+      // A link's parameters for the website its tab or app opens: taken once
+      // here, and tied to the tab the link landed on.
+      final landed = tabLanding ?? appTab;
+      final linkParams = DeepLinks.takeLinkParams();
+      if (landed != null && linkParams.isNotEmpty) {
+        _linkParams = linkParams;
+        _linkParamsTab = landed.key;
+      }
       if (tabLanding != null) {
         _currentKey = tabLanding.key;
       } else if (landingTabKey != null && landingTabKey.isNotEmpty) {
@@ -1204,8 +1235,8 @@ class _BrowserState extends State<Browser>
         // a mistyped key. Land on the profile (client parity) but TELL the
         // user: a deep link that silently shows a profile instead of the tab
         // it named is indistinguishable from one that did nothing at all.
-        // Same string the client's browser shows for the same failure.
-        // Post-frame because this runs during a build.
+        // Same string the client's browser shows for the
+        // same failure. Post-frame because this runs during a build.
         _currentKey = tabs.first.key;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
@@ -1217,9 +1248,8 @@ class _BrowserState extends State<Browser>
         _currentKey = appTab.key;
       } else if (widget.door == BrowserDoor.messages) {
         // Land on the chat tab of the inbox the conversation was opened on,
-        // not the contact's first inbox: otherwise someone with two inboxes
-        // opens the first one whichever row was tapped. The
-        // client selects `_selectedChatInboxId` the same way. The seed above
+        // not the contact's first inbox.
+        // The client selects `_selectedChatInboxId` the same way. The seed above
         // guarantees that tab exists.
         final chat = tabs.where((t) => t.kind == _TabKind.chat).toList();
         final arrived = widget.initialInboxId?.toLowerCase();
@@ -1257,7 +1287,7 @@ class _BrowserState extends State<Browser>
   _PanelTab get _current =>
       _tabs.firstWhere((t) => t.key == _currentKey, orElse: () => _tabs.first);
 
-  // ── Mature-content gate (client browser.dart twin) ─────────────────────────
+  // ── Mature-content gate (client browser.dart twin) ───────
   // A profile whose owner set `mature_content: true` paints nothing until the
   // viewer says they are 18+; the yes is kept per profile in Core settings
   // (`mature_ok.<address>`). The browser lives inside a pane here, so "Go
@@ -1408,10 +1438,10 @@ class _BrowserState extends State<Browser>
               // The page background (client browser.dart `build`, Layer 0):
               // profile tab only, cover-fit, the same 30% black scrim, fading
               // rather than popping when you move between the profile and
-              // another tab. DELTA — it follows the reader-width cap like
-              // `_body`, not the whole body: cover-fit over a wide window
-              // blows a normal image up to the window's width, so it comes
-              // out pixelated and cropped hard.
+              // another tab. DELTA — it follows the reader-width
+              // cap like `_body`, not the whole body: cover-fit over a wide
+              // window blew a normal image up to the window's width, so it
+              // came out pixelated and cropped hard.
               if (_profileBackgroundUrl case final url?)
                 Positioned.fill(
                   child: IgnorePointer(
@@ -1580,18 +1610,19 @@ class _BrowserState extends State<Browser>
     return null;
   }
 
-  // ── The chrome-tab deck ────────────────────────────────────────────────────
+  // ── The chrome-tab deck ────────────────────────
   //
   // Browser-style tabs on a raised deck; the active tab sits in a slab
   // painted in the CONTENT tone (`background`) that fuses with the deck edge
   // below — also `background` — via its outward base curves. The slab slides
-  // between tabs; the widgets live in `widgets/browser/tab_deck.dart`, this
-  // method only assembles them.
-  // The strip is the chrome and the selected tab is a hole cut through it
-  // onto the black stage, so tab and body are literally one surface (a
-  // lighter tab on a darker strip reads as a floating chip).
-  // The strip carries the BROWSED CONTACT'S COLOUR — the same `color`
-  // record, at the same full opacity, that paints their chat
+  // between tabs (deck_sliding_selection); the widgets live in
+  // `widgets/browser/tab_deck.dart`, this method only assembles them.
+  // v4 INVERTED the deck: the selected tab used to be
+  // the lighter surface on a darker strip, which read as a floating chip; now
+  // the strip is the chrome and the selected tab is a hole cut through it
+  // onto the black stage, so tab and body are literally one surface.
+  // v5 gave that strip the BROWSED CONTACT'S COLOUR —
+  // the same `color` record, at the same full opacity, that paints their chat
   // bubbles (`messages/message_widget.dart` `_brandColor`). The frame around
   // someone's tabs and the bubbles inside their chat are one identity
   // signal, and because ShellPanel clips at radius 16 the frame fills the
@@ -1599,12 +1630,13 @@ class _BrowserState extends State<Browser>
   // user-chosen swatch, so EVERY chrome foreground on the frame derives from
   // it via `DeckPalette` instead of holding a fixed token; only the active
   // tab, being a hole onto `background`, keeps the dark-surface tokens.
-  // The active tab grows its embedded URL inline to the right of its label
-  // (no grow/hide band motion),
-  // and the deck's top-right is the button cluster. On a LAUNCHER tab the
+  // v2: the active tab grows its
+  // embedded URL inline to the right of its label (no grow/hide band motion),
+  // and the deck's top-right is the button cluster (conversation gear ·
+  // Settings). v3: web + app tabs are LAUNCHERS — the
   // ↗ glyph after the label is the visual contract that clicking fires the
-  // OS browser instead of changing the content area; a launcher never
-  // becomes the active tab.
+  // OS browser instead of changing the content area; they never become the
+  // active tab.
 
   /// Selects [tab], or fires it outward when it is a launcher: anything
   /// renderable renders in place, like it does on mobile.
@@ -1612,8 +1644,8 @@ class _BrowserState extends State<Browser>
   /// What fires outward: an app whose only pointers are store or
   /// download links. There is no page to show for an `appstore_link`.
   void _selectTab(_PanelTab tab) {
-    // The loaded inbox is shown but inert: clicking it does nothing. You
-    // cannot converse with yourself.
+    // The loaded inbox is shown but inert: clicking it does nothing.
+    // You cannot converse with yourself.
     if (tab.isLoadedInbox) return;
     // Clicking the tab you are already on while a pinned post covers it is
     // Back: close the post and restore the header, rather than re-landing.
@@ -1676,8 +1708,8 @@ class _BrowserState extends State<Browser>
     _updateCapAnimation(capBefore);
     _checkCurrentFeedInList();
     _checkCurrentAppBookmarkStatus();
-    // "Last visited apps": the app tab became current (an open is a
-    // selection in the browser, whichever door it came through).
+    // "Last visited apps": the app tab became current —
+    // an open is a selection in the browser, whichever door it came through).
     if (tab.kind == _TabKind.app && tab.app != null) _recordAppOpen(tab.app!);
   }
 
@@ -1844,7 +1876,11 @@ class _BrowserState extends State<Browser>
     required String tooltip,
     required VoidCallback onPressed,
     Color? color,
+    // A glyph that is not an IconData (the send-coins mark); gets the same
+    // size and colour the icon would.
+    Widget Function(double size, Color color)? glyph,
   }) {
+    final fg = color ?? GlassPill.fgAt(pal.fgDim, dock);
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 4),
       // Docked, these glyphs sit on arbitrary photography instead of a flat
@@ -1859,8 +1895,8 @@ class _BrowserState extends State<Browser>
           constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
           iconSize: 16,
           // Cluster glyphs sit ON the contact-coloured frame, so they follow
-          // it — a fixed `textDim` would vanish on a pale swatch.
-          icon: Icon(icon, color: color ?? GlassPill.fgAt(pal.fgDim, dock)),
+          // it (v5) — a fixed `textDim` would vanish on a pale swatch.
+          icon: glyph != null ? glyph(16, fg) : Icon(icon, color: fg),
           tooltip: tooltip,
         ),
       ),
@@ -2069,11 +2105,13 @@ class _BrowserState extends State<Browser>
     final settingsTabs =
         _tabs.where((t) => t.kind == _TabKind.settings).toList();
     // The deck's right corner holds ONE gear, and which settings it means is
-    // decided by the tab you are on: the profile's gear is the CONTACT
-    // settings, a chat's gear is that conversation's settings. A gear pinned
-    // there permanently would still mean "contact settings" on a chat tab,
-    // with the conversation gear squeezed in beside it wearing the identical
-    // `settings_outlined` glyph.
+    // decided by the tab you are on: the profile's gear is
+    // the CONTACT settings, a chat's gear is that conversation's settings.
+    //
+    // It used to be pinned there permanently, so on a chat tab it sat in the
+    // corner still meaning "contact settings" — the corner said the same thing
+    // everywhere and the conversation gear had to squeeze in beside it wearing
+    // the identical `settings_outlined` glyph.
     //
     // `|| onSettings` keeps it rendered while it is the ACTIVE tab; without it
     // the tab would erase itself the moment you opened it.
@@ -2147,6 +2185,7 @@ class _BrowserState extends State<Browser>
                           child: ChromeTab(
                           label: t.label,
                           url: _urlOf(t),
+                          copyUrl: _shareLinkOf(t),
                           leading: _tabLeading(t, tokens, pal, dock,
                               activeness: sel.activeness(t.key)),
                           tooltip: _tooltipFor(t),
@@ -2170,9 +2209,11 @@ class _BrowserState extends State<Browser>
                 ),
               ),
               // Per-tab actions (client address-bar icons → deck cluster).
-              // Profile: the profile action group below. Channel:
-              // Follow/add-to-lists. Chat: gear. Web/app: the web key
-              // indicator.
+              // Profile: QR + copy link
+              // (account Follow deliberately NOT here — ProfilePane already owns
+              // it in the body; two follow controls = the redundancy we just
+              // removed elsewhere). Channel: Follow/add-to-lists. Chat: gear.
+              // Web/app: the web key indicator.
               //
               // The indicator is the client's address-bar chip in the slot the
               // cluster gives it (`components/browser/web_key_indicator.dart`,
@@ -2274,6 +2315,34 @@ class _BrowserState extends State<Browser>
                     icon: Icons.share_outlined,
                     tooltip: context.l10n.desktopCopyProfileLink,
                     onPressed: _copyProfileLink,
+                  ),
+                ),
+                _deckSlot(
+                  // Send to this profile's account (not your own): the sheet
+                  // the Contacts right-click opens, one known recipient,
+                  // straight to the amount. The client has it in its "…" menu.
+                  visible: onProfile &&
+                      widget.contact.publicosAddress != null &&
+                      !_isSelf,
+                  build: () => _deckButton(
+                    pal,
+                    dock,
+                    icon: Icons.send_rounded,
+                    glyph: (size, color) =>
+                        SendCoinsIcon(size: size, color: color),
+                    tooltip: context.l10n.contactsViewSend,
+                    onPressed: () => showSendSheet(
+                      context: context,
+                      config: SendSheetConfig(
+                        targetMode: SendTargetMode.fixed,
+                        candidates: [
+                          SendCandidate(
+                            address: widget.contact.publicosAddress!,
+                            contact: widget.contact,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
                 _deckSlot(
@@ -2382,8 +2451,8 @@ class _BrowserState extends State<Browser>
                 ),
                 _deckSlot(
                   // Channel sign-in key — the client browser's address-bar
-                  // icon. Only once the channel has signalled sign-in;
-                  // glyph = the rule's answer.
+                  // icon. Only once the
+                  // channel has signalled sign-in; glyph = the rule's answer.
                   visible: _current.kind == _TabKind.feeds && _signinPref != null,
                   build: () => _deckButton(
                     pal,
@@ -2536,10 +2605,12 @@ class _BrowserState extends State<Browser>
   }
 
   /// Each tab's leading art, per kind. Every kind that HAS a real art source
-  /// draws it: feeds via [FeedFavicon], web + app via [TabArt], and — docked
-  /// — profile via the contact's own [GlassContactIcon]. The rest keep their
-  /// glyph, chat deliberately so (the label already names the conversation,
-  /// and a monogram square reads as noise).
+  /// now draws it: feeds via [FeedFavicon] (v6), web + app via [TabArt]
+  /// (v6b), and — docked — profile via the contact's own [GlassContactIcon].
+  /// The rest keep their glyph, chat deliberately so (
+  /// the label already names the conversation, and its monogram square read
+  /// as noise). This retired the amber monogram favdot and closed the deck
+  /// spec's Open Q2.
   /// [pal] is the contact-coloured frame the INACTIVE tabs sit on; the active
   /// tab is a hole onto `background`, so its glyphs keep the dark-surface
   /// tokens (`starkWhite` / `connectedAccent`) and never follow the frame.
@@ -2592,9 +2663,10 @@ class _BrowserState extends State<Browser>
         );
         if (!t.isLoadedInbox) return chatGlyph;
         // The inbox this device has loaded: the keychain's "loaded key" sim in
-        // the tab-type notch, as on the client's switcher row. Scaled to
-        // 12 px for the 15 px glyph (the art badges are 14 on 20); the glyph
-        // keeps its footprint, so the tab doesn't reflow when keys switch.
+        // the tab-type notch, as on the client's switcher row.
+        // Scaled to 12 px for the 15 px glyph (the art badges are
+        // 14 on 20); the glyph keeps its footprint, so the tab doesn't reflow
+        // when keys switch.
         return SizedBox(
           width: 15,
           height: 15,
@@ -2615,10 +2687,13 @@ class _BrowserState extends State<Browser>
           ),
         );
       case _TabKind.feeds:
-        // The REAL feed icon, the same [FeedFavicon] the Feeds pane draws —
-        // metadata `imageUrl` (channel logo, RSS `<image>`, Atom `<logo>`) →
-        // site favicon → RSS glyph, off the shared 1 h FeedMetadataUtils
-        // cache. FeedFavicon holds a fixed footprint across
+        // v6: the REAL feed icon, the same [FeedFavicon]
+        // the Feeds pane draws — metadata `imageUrl` (channel logo, RSS
+        // `<image>`, Atom `<logo>`) → site favicon → RSS glyph, off the shared
+        // 1 h FeedMetadataUtils cache. This closes the deck spec's Open Q2
+        // ("real art is a follow-up") and retires the amber monogram favdot,
+        // which was a placeholder AND the one chip that clashed with a
+        // contact-coloured frame. FeedFavicon holds a fixed footprint across
         // resolving/loading/error, so the tab never reflows mid-resolve.
         final feedUrl = t.record?.value;
         if (feedUrl == null || feedUrl.isEmpty) {
@@ -2684,9 +2759,8 @@ class _BrowserState extends State<Browser>
 
   /// The client's tab-type notch ([TabTypeBadge] — tab switcher sheet, Manage
   /// tabs sheet, address-bar avatar) on a deck tab's art, bottom-right. Web,
-  /// app and feeds tabs: a favicon or app icon alone doesn't say which kind
-  /// of tab it is; profile · chat · management · settings are
-  /// self-describing. Shown only when the tab HAS an art URL,
+  /// app and feeds tabs: a favicon or app icon alone doesn't say which kind of tab it
+  /// is; profile · chat · management · settings are self-describing. Shown only when the tab HAS an art URL,
   /// the client's rule — with no art the art widget already draws the type
   /// glyph. The badge is the client's 16 px component scaled to 14 px on
   /// 20 px art; the widget stays byte-identical to the client's. A fixed
@@ -2760,6 +2834,19 @@ class _BrowserState extends State<Browser>
     return (url == null || url.isEmpty) ? null : url;
   }
 
+  /// The link the active tab's copy icon hands out: the tab's universal
+  /// link (`https://publicos.dev/publicosAddress/<address>/tab/<record key>`),
+  /// which opens this same tab in the app. The key goes in exactly as it is
+  /// on chain, because the landing match is `record.key == key`. Null (the
+  /// copy falls back to the raw URL) when the contact has no account address.
+  String? _shareLinkOf(_PanelTab t) {
+    final address = widget.contact.publicosAddress?.eip55With0x;
+    final key = t.record?.key;
+    if (address == null || key == null || key.isEmpty) return null;
+    return 'https://publicos.dev/publicosAddress/$address/tab/'
+        '${Uri.encodeComponent(key)}';
+  }
+
   /// The constant surface the active tab fuses into — a slim edge painted in
   /// the CONTENT tone (the URL lives inside the tab, so nothing here grows
   /// or hides; that tone is `background`, matching the body below it).
@@ -2768,8 +2855,8 @@ class _BrowserState extends State<Browser>
 
   Widget _body(GlassTokens tokens) {
     // The width cap (Contact settings → content width) applies to EVERY tab
-    // body — banner included, so header and content share edges. Inside the
-    // cap: the client browser's layout — content fills the
+    // body — banner included, so header and content share edges.
+    // Inside the cap: the client browser's layout — content fills the
     // area (carrying its own top inset), the animated header overlays the
     // top; on expanded tabs the content's scroll drives the collapse.
     // DELTA — a webview ignores the reader width cap.
@@ -2955,7 +3042,12 @@ class _BrowserState extends State<Browser>
 
       case _TabKind.web:
       case _TabKind.app:
-        final url = _renderableUrl(tab);
+        final plain = _renderableUrl(tab);
+        // The tab a link landed on opens with that link's parameters added
+        // (`?table=1234`); every other tab opens at its own address.
+        final url = plain != null && tab.key == _linkParamsTab
+            ? withLinkParams(plain, _linkParams)
+            : plain;
         // A tab with nothing renderable never becomes _current — it fires the
         // OS browser and the selection stays put. Unreachable, kept for the
         // exhaustive switch.
@@ -3009,11 +3101,13 @@ class _BrowserState extends State<Browser>
         // same widget from `pages/browser.dart:3608` (`_buildManagementWidget`)
         // with the same four arguments.
         //
-        // Management is in the expanded-header family, so `topInset` is the
-        // client's `_expandedVisualHeight` and not 0. `_body` does not pad
-        // this tab -- the expanded branch mounts it under the overlay header
-        // and lets its scroll drive the collapse, exactly as the client does.
-        // Passing 0 would leave the first vote card under the banner.
+        // Management joined the expanded-header family,
+        // so `topInset` is now the client's `_expandedVisualHeight`
+        // and not 0. `_body` no longer pads this tab -- the expanded branch
+        // mounts it under the overlay header and lets its scroll drive the
+        // collapse, exactly as the client does. The old 0 was correct ONLY
+        // while the collapsed branch was adding that padding; passing it now
+        // would leave the first vote card under the banner.
         return GroupVotingView(
           contact: widget.contact,
           isOrgMember: _isOrgMember,
@@ -3566,7 +3660,8 @@ class _BrowserState extends State<Browser>
         // The name + address sit on the avatar's BOTTOM edge at rest (progress
         // 1), clear of the banner the avatar straddles, and slide up to the
         // avatar's centre as the header collapses, so the 56px strip still
-        // reads centred. `Alignment(-1, progress)` is the whole lerp.
+        // reads centred. `Alignment(-1, progress)` is the whole lerp (the
+        // lobby's header follows the same rule).
         Expanded(
           child: SizedBox(
             height: avatarSize,

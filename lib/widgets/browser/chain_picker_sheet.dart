@@ -21,8 +21,8 @@ import 'package:publicos_desktop/utils/glass_sheet_dialog.dart';
 /// Ethereum".
 ///
 /// ── SCOPE IS ONE TAB, AND THAT IS LOAD-BEARING ───────────────────────────────
-/// A `ChainRegistry` is built per webview and starts at PublicOS every time
-/// (the chain is per-webview). This sheet
+/// A `ChainRegistry` is built per webview and starts at PublicOS every time.
+/// This sheet
 /// switches that one registry, so it moves the current page and nothing else —
 /// not the browser, not another tab, not the app. It is deliberately NOT
 /// persisted: the honest default on every fresh page is the chain we are

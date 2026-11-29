@@ -82,8 +82,8 @@ class SystemAppScaffold extends StatefulWidget {
   /// every shell-mounted system page uses (Settings / Account / Treasury /
   /// Nodes).
   ///
-  /// DESKTOP DELTA: in pane mode the client's AppBar (icon pill + 16 pt
-  /// tracked title, centred) is
+  /// DESKTOP DELTA: in pane
+  /// mode the client's AppBar (icon pill + 16 pt tracked title, centred) is
   /// REPLACED by the Settings-style page header — the page's papercraft art
   /// ([asset], 32 px; a grey 22 px glyph when there is none) and a
   /// 24 pt w800 title, left-aligned in the content gutter, [actions] at the

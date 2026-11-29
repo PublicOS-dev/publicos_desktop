@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:publicos_core/publicos_core.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
-import 'package:publicos_desktop/widgets/phigital_loading_widget.dart';
+import 'package:publicos_desktop/widgets/pixel_rain_loading_label.dart';
+import 'package:publicos_desktop/widgets/pixel_rain_loading_widget.dart';
+import 'package:publicos_desktop/widgets/wallet/transfer_detail_sheet.dart';
+import 'package:publicos_desktop/utils/notification_kinds.dart'
+    show transferFeeReason, transferIncomeText;
+import 'package:publicos_desktop/utils/own_wallets.dart';
 import 'package:publicos_desktop/widgets/send_icon.dart';
 import 'package:publicos_desktop/widgets/glass_contact_icon.dart';
 
@@ -45,6 +49,14 @@ class TransactionHistorySheet extends StatefulWidget {
   /// the row shows the short hex and **no icon**.
   final Map<String, Contact> counterparties;
 
+  /// Fires when the caller adds a name to [counterparties] (the same map, so
+  /// the sheet has no other way to know): the rows are redrawn.
+  final Listenable? counterpartiesChanged;
+
+  /// This wallet as the Wallet tab shows it (name and mark), for our side of
+  /// the detail view. Null = our side shows as a plain address.
+  final OwnWallet? ownWallet;
+
   /// The page after [last] (the oldest transfer showing), oldest pages last.
   /// Null = no paging: the sheet shows [transfers] and nothing more.
   final Future<List<TokenTransfer>> Function(TokenTransfer last)? onLoadMore;
@@ -58,6 +70,8 @@ class TransactionHistorySheet extends StatefulWidget {
     required this.transfers,
     this.loading = false,
     this.counterparties = const {},
+    this.counterpartiesChanged,
+    this.ownWallet,
     this.onLoadMore,
     this.pageSize = 25,
   });
@@ -67,8 +81,21 @@ class TransactionHistorySheet extends StatefulWidget {
       _TransactionHistorySheetState();
 }
 
-class _TransactionHistorySheetState extends State<TransactionHistorySheet> {
+class _TransactionHistorySheetState extends State<TransactionHistorySheet>
+    with SingleTickerProviderStateMixin {
   final ScrollController _scroll = ScrollController();
+
+  /// The transfer whose detail is showing (the list has slid out to the left),
+  /// or null while the list shows. It stays set while the detail slides away.
+  TokenTransfer? _open;
+  late final AnimationController _nav = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 240),
+  );
+  late final Animation<double> _slide = CurvedAnimation(
+    parent: _nav,
+    curve: Curves.easeOutCubic,
+  );
   late final List<TokenTransfer> _transfers = [...widget.transfers];
   late bool _hasMore =
       widget.onLoadMore != null && widget.transfers.length >= widget.pageSize;
@@ -78,12 +105,30 @@ class _TransactionHistorySheetState extends State<TransactionHistorySheet> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    widget.counterpartiesChanged?.addListener(_onNames);
+  }
+
+  void _onNames() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    widget.counterpartiesChanged?.removeListener(_onNames);
+    _nav.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _openDetail(TokenTransfer t) {
+    setState(() => _open = t);
+    _nav.forward();
+  }
+
+  Future<void> _closeDetail() async {
+    if (_open == null) return;
+    await _nav.reverse();
+    if (mounted) setState(() => _open = null);
   }
 
   void _onScroll() {
@@ -117,104 +162,211 @@ class _TransactionHistorySheetState extends State<TransactionHistorySheet> {
     final counterparties = widget.counterparties;
     final transfers = _transfers;
     final me = EthereumAddress.fromHex(address);
+    final open = _open;
 
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.7,
-      ),
-      decoration: BoxDecoration(
-        color: tokens.surfaceDeep,
-        // DELTA (desktop): shown in a centered glass dialog, not a bottom
-        // sheet — all-corner radius, no drag handle.
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: tokens.borderSubtle, width: 1),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 8),
-            // Header
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
-              child: Row(
-                children: [
-                  SendCoinsIcon(size: 18, color: tokens.starkWhite),
-                  const SizedBox(width: 10),
-                  Text(
-                    context.l10n.walletActivityTitle,
-                    style: TextStyle(
-                      fontFamily: 'SpaceGrotesk',
-                      color: tokens.starkWhite,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.4,
+    // The list page: the loader, the empty line or the rows. It stays mounted
+    // under the detail, so coming back finds the scroll where it was.
+    final Widget listPage;
+    if (loading && transfers.isEmpty) {
+      listPage = const SizedBox(
+        width: double.infinity,
+        height: 112,
+        child: PixelRainLoadingCorner(),
+      );
+    } else if (transfers.isEmpty) {
+      listPage = SizedBox(
+        width: double.infinity,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 24),
+          child: Text(
+            context.l10n.walletActivityEmpty,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: 'SpaceGrotesk',
+              fontSize: 13,
+              height: 1.4,
+              color: tokens.textDim,
+            ),
+          ),
+        ),
+      );
+    } else {
+      listPage = ListView.separated(
+        controller: _scroll,
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+        // One more row while an older page is being read.
+        itemCount: transfers.length + (_loadingMore ? 1 : 0),
+        separatorBuilder: (_, __) =>
+            Divider(color: tokens.borderSubtle, height: 1, indent: 52),
+        itemBuilder: (_, i) {
+          if (i >= transfers.length) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Center(
+                child: PixelRainLoadingWidget(size: 18, showShadows: false),
+              ),
+            );
+          }
+          final t = transfers[i];
+          final other = t.isOutgoing(me) ? t.to : t.from;
+          return _TransferRow(
+            transfer: t,
+            me: me,
+            counterparty: counterparties[other.eip55With0x.toLowerCase()],
+            onTap: () => _openDetail(t),
+          );
+        },
+      );
+    }
+
+    Widget? detailPage;
+    if (open != null) {
+      final out = open.isOutgoing(me);
+      final other = out ? open.to : open.from;
+      detailPage = GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        // A swipe to the right goes back to the list.
+        onHorizontalDragEnd: (d) {
+          if ((d.primaryVelocity ?? 0) > 200) _closeDetail();
+        },
+        child: TransferDetailBody(
+          fromAddr: open.from.eip55With0x,
+          toAddr: open.to.eip55With0x,
+          amount: PublicOSWallets.formatTokenAmount(
+            open.rawAmount,
+            18,
+            symbol: 'OX',
+          ),
+          isIn: !out,
+          when: open.timestamp,
+          blockNumber: open.blockNumber,
+          txHash: open.txHash,
+          ownWallet: widget.ownWallet,
+          counterparty: counterparties[other.eip55With0x.toLowerCase()],
+        ),
+      );
+    }
+
+    return PopScope(
+      // Back from the detail goes to the list, not out of the sheet.
+      canPop: open == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _closeDetail();
+      },
+      child: Container(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.7,
+        ),
+        decoration: BoxDecoration(
+          color: tokens.surfaceDeep,
+          // DELTA (desktop): shown in a centered glass dialog, not a bottom
+          // sheet — all-corner radius, no drag handle.
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: tokens.borderSubtle, width: 1),
+        ),
+        child: SafeArea(
+          top: false,
+          // One transparent Material over the sheet's painted Container, as wide
+          // as the sheet: ripples are drawn on it (under the Container they were
+          // hidden) and are not cut to the size of the thing pressed.
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const SizedBox(height: 8),
+                // Header
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
+                  child: Row(
+                    children: [
+                      // One 26 px slot for both marks, so the title never moves:
+                      // the back arrow fills it (26, the user: at 18 it
+                      // was too small), the activity mark sits centred at 18.
+                      SizedBox(
+                        width: 26,
+                        height: 26,
+                        child: Center(
+                          child: open != null
+                              ? InkResponse(
+                                  radius: 22,
+                                  onTap: _closeDetail,
+                                  child: Icon(
+                                    Icons.arrow_back_rounded,
+                                    size: 26,
+                                    color: tokens.starkWhite,
+                                  ),
+                                )
+                              : SendCoinsIcon(
+                                  size: 18,
+                                  color: tokens.starkWhite,
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        context.l10n.walletActivityTitle,
+                        style: TextStyle(
+                          fontFamily: 'SpaceGrotesk',
+                          color: tokens.starkWhite,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      const Spacer(),
+                      IconButton(
+                        icon: Icon(
+                          Icons.close_rounded,
+                          color: tokens.starkWhite,
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                  child: Divider(color: tokens.borderSubtle, height: 1),
+                ),
+                // Two pages side by side: the list slides out to the left as the
+                // detail comes in from the right. The frame is as tall as the
+                // taller of the two, and grows smoothly when the detail is taller.
+                Flexible(
+                  child: ClipRect(
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: Stack(
+                        children: [
+                          IgnorePointer(
+                            ignoring: open != null,
+                            child: SlideTransition(
+                              position: Tween<Offset>(
+                                begin: Offset.zero,
+                                end: const Offset(-1, 0),
+                              ).animate(_slide),
+                              child: listPage,
+                            ),
+                          ),
+                          if (detailPage != null)
+                            SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(1, 0),
+                                end: Offset.zero,
+                              ).animate(_slide),
+                              child: detailPage,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  IconButton(
-                    icon: Icon(Icons.close_rounded, color: tokens.starkWhite),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-              child: Divider(color: tokens.borderSubtle, height: 1),
-            ),
-            if (loading && transfers.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 40),
-                child: PhigitalLoadingWidget(size: 32, showShadows: false),
-              )
-            else if (transfers.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 24),
-                child: Text(
-                  context.l10n.walletActivityEmpty,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'SpaceGrotesk',
-                    fontSize: 13,
-                    height: 1.4,
-                    color: tokens.textDim,
-                  ),
                 ),
-              )
-            else
-              Flexible(
-                child: ListView.separated(
-                  controller: _scroll,
-                  shrinkWrap: true,
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-                  // One more row while an older page is being read.
-                  itemCount: transfers.length + (_loadingMore ? 1 : 0),
-                  separatorBuilder: (_, __) =>
-                      Divider(color: tokens.borderSubtle, height: 1, indent: 52),
-                  itemBuilder: (_, i) {
-                    if (i >= transfers.length) {
-                      return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 14),
-                        child: Center(
-                          child: PhigitalLoadingWidget(
-                              size: 22, showShadows: false),
-                        ),
-                      );
-                    }
-                    final t = transfers[i];
-                    final other = t.isOutgoing(me) ? t.to : t.from;
-                    return _TransferRow(
-                      transfer: t,
-                      me: me,
-                      counterparty:
-                          counterparties[other.eip55With0x.toLowerCase()],
-                    );
-                  },
-                ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -230,10 +382,14 @@ class _TransferRow extends StatelessWidget {
   /// identity we haven't verified (same rule as `group_event_line::_person`).
   final Contact? counterparty;
 
+  /// Opens this transfer's detail (the hash is copied from there).
+  final VoidCallback onTap;
+
   const _TransferRow({
     required this.transfer,
     required this.me,
     this.counterparty,
+    required this.onTap,
   });
 
   String _short(EthereumAddress a) {
@@ -243,29 +399,45 @@ class _TransferRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Money that left for nobody we can name may be a fee: a burn, or the
+    // share of a fee that goes to the citizen stipend. Its transaction says
+    // which, and what it paid for (one read per transaction, kept by Core).
+    // (And money that arrived from nobody we can name may be a claim from
+    // the pool; the same read says so.)
+    if (counterparty != null) return _row(context, null);
+    return FutureBuilder<Map<String, dynamic>?>(
+      future: PublicOSWalletActivity.feeOfTx(transfer.txHash),
+      builder: (context, snap) => _row(context, snap.data),
+    );
+  }
+
+  Widget _row(BuildContext context, Map<String, dynamic>? fee) {
     final tokens = GlassTokens.of(context);
     final out = transfer.isOutgoing(me);
     final accent = out ? _kOutgoing : _kIncoming;
     final other = out ? transfer.to : transfer.from;
-    final amount =
-        PublicOSWallets.formatTokenAmount(transfer.rawAmount, 18, symbol: 'OX');
+    final burned = out &&
+        other.eip55With0x.toLowerCase() ==
+            '0x0000000000000000000000000000000000000000';
+    final feeShare = out && !burned && fee != null && fee['fee'] != null;
+    final claimed = !out && fee != null && fee['income'] != null;
+    final amount = PublicOSWallets.formatTokenAmount(
+      transfer.rawAmount,
+      18,
+      symbol: 'OX',
+    );
     final l10n = context.l10n;
 
     // Null unless the other end resolved to a PublicOS account with a name.
     final rawName = counterparty == null
         ? null
         : (counterparty!.publicosDisplayName ?? counterparty!.displayName)
-            .trim();
+              .trim();
     final name = (rawName != null && rawName.isNotEmpty) ? rawName : null;
 
     return InkWell(
       borderRadius: BorderRadius.circular(12),
-      onTap: () {
-        Clipboard.setData(ClipboardData(text: transfer.txHash));
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.walletActivityTxCopied)),
-        );
-      },
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         child: Row(
@@ -279,7 +451,11 @@ class _TransferRow extends StatelessWidget {
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                out ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+                burned
+                    ? Icons.local_fire_department_rounded
+                    : out
+                        ? Icons.arrow_upward_rounded
+                        : Icons.arrow_downward_rounded,
                 size: 18,
                 color: accent,
               ),
@@ -290,7 +466,15 @@ class _TransferRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    out ? l10n.walletActivitySentTo : l10n.walletActivityReceivedFrom,
+                    burned
+                        ? l10n.walletActivityBurned
+                        : feeShare
+                            ? l10n.walletActivityStipend
+                            : claimed
+                                ? l10n.walletActivityClaimed
+                                : out
+                                    ? l10n.walletActivitySentTo
+                                    : l10n.walletActivityReceivedFrom,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -317,6 +501,20 @@ class _TransferRow extends StatelessWidget {
                           ),
                         ),
                       ],
+                    )
+                  else if (burned || feeShare || claimed)
+                    // what the fee paid for; a burn with no known reason says
+                    // nothing more than "Burned"
+                    Text(
+                      (fee == null
+                              ? null
+                              : claimed
+                                  ? transferIncomeText(fee, l10n)
+                                  : transferFeeReason(fee, l10n)) ??
+                          '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 12, color: tokens.textDim),
                     )
                   else
                     Text(

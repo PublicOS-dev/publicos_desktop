@@ -3,9 +3,10 @@ import 'package:publicos_core/publicos_core.dart';
 import 'package:publicos_desktop/widgets/glass_contact_icon.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 
-/// Overlapping mini avatars: the org Management **Members** tile, and a
-/// channel header's **Writers**. Its sibling `ContactStack` (fade + `+N`) is
-/// to be merged with it later.
+/// Overlapping mini avatars: the org Management **Members** tile, and
+/// a channel header's **Writers**.
+/// Lifted out of `group_voting_view.dart`, unchanged. Its sibling
+/// `ContactStack` (fade + `+N`) is to be merged with it later.
 ///
 /// Static stack of up to 6 randomly-picked contacts. If the source list has
 /// more than 6, a "+N" tile is appended at the end. No scroll, no fade —

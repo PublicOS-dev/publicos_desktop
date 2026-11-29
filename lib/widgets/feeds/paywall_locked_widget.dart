@@ -41,7 +41,8 @@ class PaywallLockedWidget extends StatefulWidget {
   final PaywallException? paywall;
 
   /// The channel object the server attached to the refusal (`error.channel`)
-  /// or embedded on the feed — when present, no listing call is made.
+  /// or embedded on the feed — when present, no listing call is made
+  /// (D8).
   final Channel? live;
 
   /// Fired after a payment's receipts landed — the host reloads the feed.

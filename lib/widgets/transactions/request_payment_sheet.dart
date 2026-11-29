@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:publicos_core/publicos_core.dart';
 import 'package:publicos_desktop/widgets/glass_contact_icon.dart';
+import 'package:publicos_desktop/widgets/wallet/wallet_avatar.dart';
 import 'package:publicos_desktop/widgets/system_app_scaffold.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/router.dart';
@@ -93,7 +94,9 @@ class _RequestPaymentSheetState extends State<RequestPaymentSheet> {
   List<OwnWallet> _wallets = const [];
   String? _payToName;
   String? _payToAddress;
-  Contact? _payToContact; // avatar for the selection (orgs); null → identicon
+  Contact? _payToContact; // avatar for the selection (orgs)
+  String? _payToEmoji; // the picked wallet's emoji mark (null → the default coin)
+  int? _payToColorValue; // a keychain key's own colour
   bool _payToIsManual = false; // selection is a manually-typed address
   bool _walletExpanded = false;
   final TextEditingController _manualController = TextEditingController();
@@ -127,7 +130,7 @@ class _RequestPaymentSheetState extends State<RequestPaymentSheet> {
       }
       final wallets = await loadOwnReceivingWallets(myAccount);
       // Nothing resolved → my main Safe, never my account address (OX paid to
-      // an account address is stuck).
+      // an account address was stuck).
       final mainSafe =
           wallets.isEmpty ? await PublicOSSafe.getMainSafeAddress(myAccount) : null;
       if (!mounted) return;
@@ -142,6 +145,8 @@ class _RequestPaymentSheetState extends State<RequestPaymentSheet> {
           _payToName = def.name;
           _payToAddress = def.address;
           _payToContact = def.contact;
+          _payToEmoji = def.emoji;
+          _payToColorValue = def.colorValue;
         } else {
           // Nothing resolved: the main Safe, or no address at all (the
           // request can't be made) — never the account address.
@@ -163,6 +168,8 @@ class _RequestPaymentSheetState extends State<RequestPaymentSheet> {
       _payToName = w.name;
       _payToAddress = w.address;
       _payToContact = w.contact;
+      _payToEmoji = w.emoji;
+      _payToColorValue = w.colorValue;
       _payToIsManual = false;
       _manualController.clear();
       _manualError = null;
@@ -394,40 +401,61 @@ class _RequestPaymentSheetState extends State<RequestPaymentSheet> {
     final displayName = _payToIsManual
         ? context.l10n.requestPaymentCustomLabel
         : (_payToName ?? '—');
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: t.glassFill,
+    // The picked wallet. Closed: the plain card with a "Change" label that
+    // opens the options. Open (choosing): the accent border and the check, no
+    // label; a tap on it keeps the choice and closes the list.
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: t.borderSubtle, width: 1),
-      ),
-      child: Row(
-        children: [
-          if (_payToAddress != null) ...[
-            _payToContact != null
-                ? GlassContactIcon(contact: _payToContact!, size: 32)
-                : GlassContactIcon(address: _payToAddress!, size: 32),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(displayName, style: _title(t)),
-                if (_payToAddress != null) ...[
-                  const SizedBox(height: 2),
-                  Text(_short(_payToAddress!), style: _smallDim(t)),
-                ],
-              ],
+        onTap: () => setState(() => _walletExpanded = !_walletExpanded),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: t.glassFill,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _walletExpanded ? t.connectedAccent : t.borderSubtle,
+              width: 1,
             ),
           ),
-          TextButton(
-            onPressed: () => setState(() => _walletExpanded = !_walletExpanded),
-            child: Text(_walletExpanded
-                ? context.l10n.requestPaymentDone
-                : context.l10n.requestPaymentChange),
+          child: Row(
+            children: [
+              if (_payToAddress != null) ...[
+                // A typed address has no wallet mark: its identicon.
+                _payToIsManual
+                    ? GlassContactIcon(address: _payToAddress!, size: 32)
+                    : WalletAvatar(
+                        contact: _payToContact,
+                        emoji: _payToEmoji,
+                        colorValue: _payToColorValue,
+                        size: 32,
+                      ),
+                const SizedBox(width: 10),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(displayName, style: _title(t)),
+                    if (_payToAddress != null) ...[
+                      const SizedBox(height: 2),
+                      Text(_short(_payToAddress!), style: _smallDim(t)),
+                    ],
+                  ],
+                ),
+              ),
+              if (!_walletExpanded)
+                TextButton(
+                  onPressed: () => setState(() => _walletExpanded = true),
+                  child: Text(context.l10n.requestPaymentChange),
+                )
+              else if (_payToAddress != null)
+                Icon(Icons.check_circle_rounded,
+                    size: 20, color: t.connectedAccent),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -437,8 +465,10 @@ class _RequestPaymentSheetState extends State<RequestPaymentSheet> {
       padding: const EdgeInsets.only(top: 6),
       child: Column(
         children: [
-          ..._wallets.map((w) {
-            final selected = !_payToIsManual && w.address == _payToAddress;
+          // The picked wallet is the card above, so it is not repeated here.
+          ..._wallets
+              .where((w) => _payToIsManual || w.address != _payToAddress)
+              .map((w) {
             return Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Material(
@@ -450,18 +480,20 @@ class _RequestPaymentSheetState extends State<RequestPaymentSheet> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
-                      color: t.glassFill,
+                      // A step lighter than the picked card, so the options
+                      // read as options.
+                      color: t.glassFillHover,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: selected ? t.connectedAccent : t.borderSubtle,
-                        width: 1,
-                      ),
+                      border: Border.all(color: t.borderSubtle, width: 1),
                     ),
                     child: Row(
                       children: [
-                        w.contact != null
-                            ? GlassContactIcon(contact: w.contact!, size: 30)
-                            : GlassContactIcon(address: w.address, size: 30),
+                        WalletAvatar(
+                          contact: w.contact,
+                          emoji: w.emoji,
+                          colorValue: w.colorValue,
+                          size: 30,
+                        ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -474,9 +506,8 @@ class _RequestPaymentSheetState extends State<RequestPaymentSheet> {
                             ],
                           ),
                         ),
-                        if (selected)
-                          Icon(Icons.check_circle_rounded,
-                              size: 18, color: t.connectedAccent),
+                        Icon(Icons.radio_button_unchecked_rounded,
+                            size: 18, color: t.textDim),
                       ],
                     ),
                   ),
@@ -496,7 +527,7 @@ class _RequestPaymentSheetState extends State<RequestPaymentSheet> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
       decoration: BoxDecoration(
-        color: t.glassFill,
+        color: t.glassFillHover,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: active ? t.connectedAccent : t.borderSubtle,

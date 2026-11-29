@@ -11,8 +11,7 @@ import 'package:publicos_desktop/utils/glass_sheet_dialog.dart';
 import 'package:publicos_desktop/widgets/horizontal_wheel.dart';
 
 /// Glass-dark, draggable-with-pinned-action bottom sheet for editing the bio
-/// profile record. Outer structure follows Pattern A (a draggable sheet with
-/// a pinned footer).
+/// profile record. Outer structure follows the canonical Pattern A.
 Future<void> showEditBioSheet(
   BuildContext context, {
   Record? record,

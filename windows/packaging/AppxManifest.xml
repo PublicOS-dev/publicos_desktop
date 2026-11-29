@@ -28,6 +28,8 @@
   Chromium / Firefox / IE by design; only the dead Edge Legacy honoured it.
   It fires from ShellExecuteEx, LaunchUriAsync, the Run dialog, native desktop
   clients - and from our own url_launcher, which is what makes it useful.
+-->
+<!--
 
   REGISTERING IT
   ==============

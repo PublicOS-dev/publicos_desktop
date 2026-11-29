@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/router.dart' show appRouteObserver;
 import 'package:publicos_desktop/widgets/post_playback_scope.dart';
 import 'package:publicos_desktop/widgets/video_controls_pill.dart';
@@ -13,7 +14,8 @@ import 'package:video_player/video_player.dart';
 
 /// The post's one sound track (PublicOS Feed v1 `audio`), drawn as ONE row
 /// on every post: under the hero when there is one, in the same spot (above
-/// the text) when there is none. The same widget is the composer's preview.
+/// the text) when there is none. The same widget is the composer's preview
+/// (the composer IS the card).
 ///
 /// Left to right: the play/pause disc, the title with small live bars while
 /// playing, the scrub line with elapsed and total under the title, the loop
@@ -61,9 +63,8 @@ class PostAudioRow extends StatefulWidget {
   final bool eager;
   final ValueChanged<Duration>? onDuration;
 
-  /// The feed's playback rules, the inline video's: it autoplays when a
-  /// video would and stops when a video would. With an id the row competes
-  /// for the list's one slot
+  /// The feed's playback rules, the inline video's.
+  /// With an id the row competes for the list's one slot
   /// under it ([PostPlaybackScope]): it plays when it wins, with the slot's
   /// mute choice, and pauses when it loses or scrolls out; with no scope
   /// above (the focused post) it is always the winner, like a video there.
@@ -71,10 +72,9 @@ class PostAudioRow extends StatefulWidget {
   /// Null (the composer) = manual play only.
   final String? playbackId;
 
-  /// The post card's box, measured in place of the row's own, so playback
-  /// stops only when the POST is off screen: under a tall hero the row
-  /// itself leaves the viewport while the reader is still on the pictures.
-  /// Null = measure the row.
+  /// The post card's box, measured in place of the row's own:
+  /// under a tall hero the row itself leaves the viewport while
+  /// the reader is still on the pictures. Null = measure the row.
   final GlobalKey? postKey;
 
   const PostAudioRow({
@@ -95,7 +95,8 @@ class PostAudioRow extends StatefulWidget {
   }) : assert(url != null || bytes != null);
 
   /// The message bubble's foreground crossover (hand-copied on purpose): a
-  /// glyph on a disc filled with [color] is white below it, black above it.
+  /// glyph on a
+  /// disc filled with [color] is white below it, black above it.
   static const double fgCrossover = 0.179;
 
   static Color foregroundOn(Color fill) =>
@@ -229,9 +230,9 @@ class _PostAudioRowState extends State<PostAudioRow>
     }
   }
 
-  /// The slot is this row's: play. Audio always starts UNMUTED, unlike a
-  /// video, which takes the list's mute choice; the row's mute button still
-  /// works for the session.
+  /// The slot is this row's: play. Audio always starts UNMUTED,
+  /// unlike a video, which takes
+  /// the list's mute choice; the row's mute button still works for the session.
   Future<void> _autoplay() async {
     if (_failed) return;
     _muted = false;
@@ -506,6 +507,7 @@ class _PostAudioRowState extends State<PostAudioRow>
           iconSize: 15,
           color: _loop ? color : dim,
           slashed: !_loop,
+          tooltip: context.l10n.mediaTooltipLoop,
           onTap: _toggleLoop,
         ),
         const SizedBox(width: 6),
@@ -514,6 +516,9 @@ class _PostAudioRowState extends State<PostAudioRow>
           size: 28,
           iconSize: 15,
           color: _muted ? dim : color,
+          tooltip: _muted
+              ? context.l10n.mediaTooltipUnmute
+              : context.l10n.mediaTooltipMute,
           onTap: _toggleMute,
         ),
         if (widget.onRemove != null) ...[

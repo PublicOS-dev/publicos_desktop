@@ -590,6 +590,12 @@ abstract class AppLocalizations {
   /// **'Couldn\'t translate this.'**
   String get errTranslateFailed;
 
+  /// No description provided for @errTranslateDownloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download the language. Try again.'**
+  String get errTranslateDownloadFailed;
+
   /// No description provided for @notifComment.
   ///
   /// In en, this message translates to:
@@ -992,25 +998,173 @@ abstract class AppLocalizations {
   /// **'An unexpected error occurred during initialization. Please try again.'**
   String get bootErrUnexpected;
 
-  // The app lock (no Windows Hello, or an app PIN): screens/app_lock_screen.
+  /// No description provided for @lockNoLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no screen lock'**
   String get lockNoLockTitle;
+
+  /// No description provided for @lockNoLockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'PublicOS holds the keys to your accounts. We strongly recommend setting a screen lock on this phone.\n\nIf you would rather not, you need to set a 6-digit PIN for PublicOS.'**
   String get lockNoLockBody;
+
+  /// No description provided for @lockOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'OPEN PHONE SETTINGS'**
   String get lockOpenSettings;
+
+  /// No description provided for @lockIHaveSetLock.
+  ///
+  /// In en, this message translates to:
+  /// **'I SET A SCREEN LOCK'**
   String get lockIHaveSetLock;
+
+  /// No description provided for @lockSetPinInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'SET A PIN INSTEAD'**
   String get lockSetPinInstead;
+
+  /// No description provided for @lockSetPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a 6-digit PIN'**
   String get lockSetPinTitle;
+
+  /// No description provided for @lockSetPinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will type it every time PublicOS opens.\n\nAfter 10 wrong tries PublicOS locks. If it locks, or you forget the PIN, the only way back in is to reset PublicOS on this phone.'**
   String get lockSetPinBody;
+
+  /// No description provided for @lockConfirmPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the PIN again'**
   String get lockConfirmPinTitle;
+
+  /// No description provided for @lockPinMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The two PINs do not match. Start again.'**
   String get lockPinMismatch;
+
+  /// No description provided for @lockEnterPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your PIN'**
   String get lockEnterPinTitle;
+
+  /// No description provided for @lockWrongPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN. Tries left: {count}.'**
   String lockWrongPin(int count);
+
+  /// No description provided for @lockForgotPin.
+  ///
+  /// In en, this message translates to:
+  /// **'FORGOT PIN'**
   String get lockForgotPin;
+
+  /// No description provided for @lockLockedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PublicOS is locked'**
   String get lockLockedTitle;
+
+  /// No description provided for @lockLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong tries. The only way back in is to reset PublicOS on this phone.'**
   String get lockLockedBody;
+
+  /// No description provided for @lockResetButton.
+  ///
+  /// In en, this message translates to:
+  /// **'RESET PUBLICOS ON THIS PHONE'**
   String get lockResetButton;
+
+  /// No description provided for @lockResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset PublicOS on this phone?'**
   String get lockResetTitle;
+
+  /// No description provided for @lockResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes everything PublicOS keeps on this phone: your keys, messages and settings. It cannot be undone.\n\nYour accounts are not deleted. You get back into them the same way you would on a new phone. If this phone holds the only key to an account and you have no backup of it, you lose access to that account.'**
   String get lockResetBody;
+
+  /// No description provided for @lockResetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'RESET'**
   String get lockResetConfirm;
+
+  /// No description provided for @lockResetDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PublicOS was reset'**
+  String get lockResetDoneTitle;
+
+  /// No description provided for @lockResetDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the app and open it again.'**
+  String get lockResetDoneBody;
+
+  /// No description provided for @settingsSecurityTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get settingsSecurityTitle;
+
+  /// No description provided for @securityPinOnDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'PublicOS asks for your 6-digit PIN every time it opens. Once this phone has a screen lock, you can turn the PIN off and PublicOS will open with the phone\'s lock instead.'**
+  String get securityPinOnDesc;
+
+  /// No description provided for @securityPinOffDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'PublicOS opens with this phone\'s screen lock.'**
+  String get securityPinOffDesc;
+
+  /// No description provided for @securityTurnOffPinButton.
+  ///
+  /// In en, this message translates to:
+  /// **'TURN OFF PIN'**
+  String get securityTurnOffPinButton;
+
+  /// No description provided for @securityTurnOffPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the PIN?'**
+  String get securityTurnOffPinTitle;
+
+  /// No description provided for @securityTurnOffPinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'PublicOS will open with this phone\'s screen lock. If you remove the screen lock later, PublicOS will ask you to set a PIN again.\n\nType your PIN to turn it off.'**
+  String get securityTurnOffPinBody;
+
+  /// No description provided for @securityPinNeedsLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a screen lock on this phone first. Then you can turn off the PIN.'**
+  String get securityPinNeedsLock;
+
+  /// No description provided for @securityPinTurnedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN turned off.'**
+  String get securityPinTurnedOff;
 
   /// No description provided for @onbPublicosTitle.
   ///
@@ -1597,13 +1751,13 @@ abstract class AppLocalizations {
   /// No description provided for @onbCoachGenerate.
   ///
   /// In en, this message translates to:
-  /// **'Your messages arrive in an **inbox** outside, and an inbox has its own lock. You can put up as many inboxes as you like. Let's cut the key for your first one.'**
+  /// **'Your messages arrive in an **inbox** outside, and an inbox has its own lock. You can put up as many inboxes as you like. Let\'s cut the key for your first one.'**
   String get onbCoachGenerate;
 
   /// No description provided for @onbCoachHouse.
   ///
   /// In en, this message translates to:
-  /// **'This is your **keychain**. Think of your account as your house. You already have the key to the front door: it's the one marked **SESSION**.'**
+  /// **'This is your **keychain**. Think of your account as your house. You already have the key to the front door: it\'s the one marked **SESSION**.'**
   String get onbCoachHouse;
 
   /// No description provided for @onbCoachContinue.
@@ -3327,6 +3481,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Received from'**
   String get walletActivityReceivedFrom;
+
+  /// No description provided for @transferDetailFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'FROM'**
+  String get transferDetailFrom;
+
+  /// No description provided for @transferDetailTo.
+  ///
+  /// In en, this message translates to:
+  /// **'TO'**
+  String get transferDetailTo;
+
+  /// No description provided for @transferDetailSent.
+  ///
+  /// In en, this message translates to:
+  /// **'sent'**
+  String get transferDetailSent;
+
+  /// No description provided for @transferDetailMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'moved'**
+  String get transferDetailMoved;
+
+  /// No description provided for @transferDetailTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get transferDetailTime;
+
+  /// No description provided for @transferDetailBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get transferDetailBlock;
+
+  /// No description provided for @transferDetailTransaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction'**
+  String get transferDetailTransaction;
 
   /// No description provided for @walletRemoveWallet.
   ///
@@ -5169,6 +5365,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Link copied'**
   String get postCardLinkCopied;
+
+  /// No description provided for @postTooltipComments.
+  ///
+  /// In en, this message translates to:
+  /// **'Comments'**
+  String get postTooltipComments;
+
+  /// No description provided for @postTooltipShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get postTooltipShare;
+
+  /// No description provided for @postTooltipBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark'**
+  String get postTooltipBookmark;
+
+  /// No description provided for @postTooltipBookmarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove bookmark'**
+  String get postTooltipBookmarked;
+
+  /// No description provided for @mediaTooltipPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get mediaTooltipPlay;
+
+  /// No description provided for @mediaTooltipLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'Loop'**
+  String get mediaTooltipLoop;
+
+  /// No description provided for @mediaTooltipMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get mediaTooltipMute;
+
+  /// No description provided for @mediaTooltipUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get mediaTooltipUnmute;
+
+  /// No description provided for @mediaTooltipExpand.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand'**
+  String get mediaTooltipExpand;
+
+  /// No description provided for @mediaTooltipPrevious.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get mediaTooltipPrevious;
+
+  /// No description provided for @mediaTooltipNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get mediaTooltipNext;
 
   /// No description provided for @postCardCouldNotOpenLink.
   ///
@@ -11218,6 +11480,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Display contact banner images behind conversation rows.'**
   String get messagesSettingsSheetShowBannersSubtitle;
+
+  /// No description provided for @messagesSettingsSheetPaperMoneyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper money cards'**
+  String get messagesSettingsSheetPaperMoneyLabel;
+
+  /// No description provided for @messagesSettingsSheetPaperMoneySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Receipts and payment requests on paper. Off: dark, like the rest of the chat.'**
+  String get messagesSettingsSheetPaperMoneySubtitle;
+
+  /// No description provided for @messageWidgetReceiptSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get messageWidgetReceiptSent;
 
   /// No description provided for @messagesSettingsSheetBlockedConvosLabel.
   ///
@@ -27038,6 +27318,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'OPEN THE DOWNLOAD PAGE'**
   String get desktopUpdateOpenPage;
+
+  /// Name of the bookmark list every account starts with.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get bookmarkListsDefaultName;
+
+  /// No description provided for @bookmarkListsTitleSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to'**
+  String get bookmarkListsTitleSave;
+
+  /// No description provided for @bookmarkListsTitleBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark lists'**
+  String get bookmarkListsTitleBrowse;
+
+  /// No description provided for @bookmarkListsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All bookmarks'**
+  String get bookmarkListsAll;
+
+  /// No description provided for @bookmarkListsDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get bookmarkListsDone;
+
+  /// No description provided for @bookmarkListsRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove bookmark'**
+  String get bookmarkListsRemove;
+
+  /// No description provided for @bookmarkListsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String bookmarkListsDeleteTitle(String name);
+
+  /// No description provided for @bookmarkListsDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks that are only in this list are deleted with it.'**
+  String get bookmarkListsDeleteBody;
+
+  /// No description provided for @bookmarkListsSavedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to {name}'**
+  String bookmarkListsSavedTo(String name);
+
+  /// No description provided for @settingsSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync lists and bookmarks'**
+  String get settingsSyncTitle;
+
+  /// No description provided for @settingsSyncSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps your lists, bookmarks and starred contacts the same on all your devices. Stored encrypted on your server.'**
+  String get settingsSyncSubtitle;
+
+  /// No description provided for @settingsSyncNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync now'**
+  String get settingsSyncNow;
+
+  /// No description provided for @settingsSyncRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncing…'**
+  String get settingsSyncRunning;
+
+  /// No description provided for @settingsSyncNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Not synced yet'**
+  String get settingsSyncNever;
+
+  /// No description provided for @settingsSyncLast.
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced {when}'**
+  String settingsSyncLast(String when);
+
+  /// No description provided for @settingsSyncWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for another of your devices to share the key. Open the app on a device that already syncs.'**
+  String get settingsSyncWaiting;
+
+  /// No description provided for @settingsSyncFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sync: {reason}'**
+  String settingsSyncFailed(String reason);
+
+  /// Wallet row and popup: OX left the wallet and was burned, and the transaction names no fee we know.
+  ///
+  /// In en, this message translates to:
+  /// **'🔥 Burned {amount} from {wallet}'**
+  String notifBurned(String amount, String wallet);
+
+  /// Wallet row and popup: OX was burned as a fee. reason is one of the fee* strings, e.g. "your domain, 12 months".
+  ///
+  /// In en, this message translates to:
+  /// **'🔥 Burned {amount} from {wallet} for: {reason}'**
+  String notifBurnedFor(String amount, String wallet, String reason);
+
+  /// Wallet row and popup: the part of a fee that is not burned and goes to the citizen stipend.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent {amount} from {wallet} to the citizen stipend for: {reason}'**
+  String notifFeeShareFor(String amount, String wallet, String reason);
+
+  /// The reason of a burn: the user's own domain.
+  ///
+  /// In en, this message translates to:
+  /// **'your domain, {months, plural, =0{paid} =1{1 month} other{{months} months}}'**
+  String feeDomainYours(int months);
+
+  /// The reason of a burn: another account's domain (an org's, a friend's).
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s domain, {months, plural, =0{paid} =1{1 month} other{{months} months}}'**
+  String feeDomainOf(String name, int months);
+
+  /// The reason of a burn: gas bought beyond the daily allowance.
+  ///
+  /// In en, this message translates to:
+  /// **'extra gas'**
+  String get feeGas;
+
+  /// The reason of a burn: a penalty paid.
+  ///
+  /// In en, this message translates to:
+  /// **'a penalty'**
+  String get feePenalty;
+
+  /// The reason of a burn: creating a subdomain beyond the free ones.
+  ///
+  /// In en, this message translates to:
+  /// **'a new subdomain'**
+  String get feeSubdomain;
+
+  /// Wallet history row title for OX that was burned (instead of Sent to).
+  ///
+  /// In en, this message translates to:
+  /// **'Burned'**
+  String get walletActivityBurned;
+
+  /// Wallet history row title for the part of a fee that goes to the citizen stipend.
+  ///
+  /// In en, this message translates to:
+  /// **'To the citizen stipend'**
+  String get walletActivityStipend;
+
+  /// Desktop only: the Image side of the sticker / GIF toggle in the message box.
+  ///
+  /// In en, this message translates to:
+  /// **'IMAGE'**
+  String get desktopStickerGifToggleImage;
+
+  /// Desktop only: the wording of lockNoLockTitle for a computer (Windows Hello, this computer). The phone uses lockNoLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows Hello is not set up on this computer'**
+  String get desktopLockNoLockTitle;
+
+  /// Desktop only: the wording of lockNoLockBody for a computer (Windows Hello, this computer). The phone uses lockNoLockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'PublicOS holds the keys to your accounts. We strongly recommend setting up Windows Hello (a PIN, fingerprint or face) on this computer.\n\nIf you would rather not, you need to set a 6-digit PIN for PublicOS.'**
+  String get desktopLockNoLockBody;
+
+  /// Desktop only: the wording of lockOpenSettings for a computer (Windows Hello, this computer). The phone uses lockOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'OPEN WINDOWS SETTINGS'**
+  String get desktopLockOpenSettings;
+
+  /// Desktop only: the wording of lockIHaveSetLock for a computer (Windows Hello, this computer). The phone uses lockIHaveSetLock.
+  ///
+  /// In en, this message translates to:
+  /// **'I SET UP WINDOWS HELLO'**
+  String get desktopLockIHaveSetLock;
+
+  /// Desktop only: the wording of lockSetPinBody for a computer (Windows Hello, this computer). The phone uses lockSetPinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will type it every time PublicOS opens.\n\nAfter 10 wrong tries PublicOS locks. If it locks, or you forget the PIN, the only way back in is to reset PublicOS on this computer.'**
+  String get desktopLockSetPinBody;
+
+  /// Desktop only: the wording of lockLockedBody for a computer (Windows Hello, this computer). The phone uses lockLockedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong tries. The only way back in is to reset PublicOS on this computer.'**
+  String get desktopLockLockedBody;
+
+  /// Desktop only: the wording of lockResetButton for a computer (Windows Hello, this computer). The phone uses lockResetButton.
+  ///
+  /// In en, this message translates to:
+  /// **'RESET PUBLICOS ON THIS COMPUTER'**
+  String get desktopLockResetButton;
+
+  /// Desktop only: the wording of lockResetTitle for a computer (Windows Hello, this computer). The phone uses lockResetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset PublicOS on this computer?'**
+  String get desktopLockResetTitle;
+
+  /// Desktop only: the wording of lockResetBody for a computer (Windows Hello, this computer). The phone uses lockResetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This deletes everything PublicOS keeps on this computer: your keys, messages and settings. It cannot be undone. PublicOS closes when it is done.\n\nYour accounts are not deleted. You get back into them the same way you would on a new computer. If this computer holds the only key to an account and you have no backup of it, you lose access to that account.'**
+  String get desktopLockResetBody;
+
+  /// Desktop only: the wording of securityPinOnDesc for a computer (Windows Hello, this computer). The phone uses securityPinOnDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'PublicOS asks for your 6-digit PIN every time it opens. Once Windows Hello is set up on this computer, you can turn the PIN off and PublicOS will open with Windows Hello instead.'**
+  String get desktopSecurityPinOnDesc;
+
+  /// Desktop only: the wording of securityPinOffDesc for a computer (Windows Hello, this computer). The phone uses securityPinOffDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'PublicOS opens with Windows Hello.'**
+  String get desktopSecurityPinOffDesc;
+
+  /// Desktop only: the wording of securityTurnOffPinBody for a computer (Windows Hello, this computer). The phone uses securityTurnOffPinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'PublicOS will open with Windows Hello. If you remove Windows Hello later, PublicOS will ask you to set a PIN again.\n\nType your PIN to turn it off.'**
+  String get desktopSecurityTurnOffPinBody;
+
+  /// Desktop only: the wording of securityPinNeedsLock for a computer (Windows Hello, this computer). The phone uses securityPinNeedsLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up Windows Hello on this computer first. Then you can turn off the PIN.'**
+  String get desktopSecurityPinNeedsLock;
+
+  /// Wallet row and popup: the user claimed their earnings and citizen stipend from the pool.
+  ///
+  /// In en, this message translates to:
+  /// **'Claimed {amount} into {wallet}'**
+  String notifClaimed(String amount, String wallet);
+
+  /// As notifClaimed, naming what was claimed (one of the income* strings).
+  ///
+  /// In en, this message translates to:
+  /// **'Claimed {amount} into {wallet}: {what}'**
+  String notifClaimedOf(String amount, String wallet, String what);
+
+  /// What a claim paid: only the citizen stipend.
+  ///
+  /// In en, this message translates to:
+  /// **'citizen stipend'**
+  String get incomeStipend;
+
+  /// What a claim paid: only earnings (fees earned as a provider, tips booked to the account).
+  ///
+  /// In en, this message translates to:
+  /// **'earnings'**
+  String get incomeEarnings;
+
+  /// What a claim paid: both.
+  ///
+  /// In en, this message translates to:
+  /// **'earnings and citizen stipend'**
+  String get incomeBoth;
+
+  /// Wallet history row title for money claimed from the pool (instead of Received from).
+  ///
+  /// In en, this message translates to:
+  /// **'Claimed'**
+  String get walletActivityClaimed;
+
+  /// Receipt sheet verb over the amount, for a burn (sibling of transferDetailSent).
+  ///
+  /// In en, this message translates to:
+  /// **'burned'**
+  String get transferDetailBurned;
+
+  /// Receipt sheet verb over the amount, for a claim.
+  ///
+  /// In en, this message translates to:
+  /// **'claimed'**
+  String get transferDetailClaimed;
+
+  /// Receipt sheet: the receiving end of the share of a fee that goes to the citizen stipend.
+  ///
+  /// In en, this message translates to:
+  /// **'The citizen stipend'**
+  String get transferDetailStipendParty;
+
+  /// Receipt sheet: the sending end of a claim (the pool that holds what the account is owed).
+  ///
+  /// In en, this message translates to:
+  /// **'Your earnings and stipend'**
+  String get transferDetailClaimParty;
+
+  /// Receipt sheet detail row label: what a burn paid for, or what a claim was made of.
+  ///
+  /// In en, this message translates to:
+  /// **'For'**
+  String get transferDetailFor;
 }
 
 class _AppLocalizationsDelegate

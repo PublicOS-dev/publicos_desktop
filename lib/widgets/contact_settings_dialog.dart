@@ -27,7 +27,7 @@ const String kContactsProfileWidthKey = 'contacts_profile_max_width';
 
 /// Default = Magazine (740, a [kReadingWidthPresets] entry): the profile is
 /// designed around the client's ~440 column, and an unconstrained desktop
-/// pane blows the banner / avatar / record grid up to sizes nothing was drawn
+/// pane blew the banner / avatar / record grid up to sizes nothing was drawn
 /// for. Full stays available as an explicit preset choice.
 const double kContactsProfileWidthDefault = 740;
 
@@ -48,10 +48,10 @@ double parseContactsProfileWidth(String? raw) {
 
 /// DESKTOP-ONLY — max width of a CHAT tab body in the browser.
 ///
-/// Separate from the profile width: profile, chat and feeds each keep their
-/// own size. Default = Comfortable (620), narrower than the profile's
-/// Magazine: bubbles carry their own inner padding, so the comfortable
-/// measure lands earlier than it does for a profile's banner + record grid.
+/// Split out of the profile width. Default = Comfortable
+/// (620), narrower than the profile's Magazine: bubbles carry their own inner
+/// padding, so the comfortable measure lands earlier than it does for a
+/// profile's banner + record grid.
 ///
 /// ⚠ A default MUST be a [kReadingWidthPresets] value — the parsers below
 /// only accept widths the chips actually offer, so a non-preset default would
@@ -73,8 +73,8 @@ double parseBrowserChatWidth(String? raw) {
 
 /// The browser's content-width caps — **one per tab GROUP, not per tab**.
 ///
-/// Seven tab kinds, four groups. Grouping is by the shape of the content, not
-/// by the tab:
+/// Seven tab kinds, four groups. Grouping is by the
+/// shape of the content, not by the tab:
 ///
 /// | Group | Kinds | Key |
 /// |---|---|---|

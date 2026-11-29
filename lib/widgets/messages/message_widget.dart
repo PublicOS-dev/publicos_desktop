@@ -14,7 +14,6 @@ import 'package:zero_cached_image/zero_cached_image.dart';
 import 'package:publicos_desktop/widgets/browser/signature_request_sheet.dart';
 import 'package:publicos_desktop/widgets/feeds/emoji_picker_dialog.dart';
 import 'package:publicos_desktop/widgets/chain_icon.dart';
-import 'package:publicos_desktop/widgets/crypto_icon.dart';
 import 'package:publicos_desktop/widgets/glass_contact_icon.dart';
 import 'package:publicos_desktop/widgets/sticker_icon.dart';
 import 'package:publicos_desktop/widgets/transactions/send_sheet.dart';
@@ -33,9 +32,13 @@ import 'package:publicos_desktop/widgets/tappable_media.dart';
 import 'package:publicos_desktop/widgets/shimmer_box.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/widgets/chat_appearance.dart';
+import 'package:publicos_desktop/widgets/animated_emoji.dart';
+import 'package:publicos_desktop/widgets/pop_in.dart';
+import 'money_cards.dart';
 import 'link_preview_widget.dart';
 import 'reaction_details_sheet.dart';
 import 'package:publicos_desktop/widgets/horizontal_wheel.dart';
+import 'package:publicos_desktop/widgets/messages/reaction_bar_reveal.dart';
 
 /// Default char budget for the "trim long messages" reading setting. A bubble's
 /// text past this collapses behind an inline "Show more". Persisted (as an int,
@@ -150,6 +153,10 @@ class _MessageWidgetState extends State<MessageWidget>
   // carries a single block of trimmable text (body, caption, or reply body).
   bool _textExpanded = false;
 
+  // The reaction emojis this bubble has already shown. One that is not in it
+  // is new and bounces in (see _buildReactionsChip).
+  final Set<String> _knownReactions = {};
+
   // Constants
   static const double _bubbleRadius = 12;
   static const double _bubbleRadiusSmall = 4;
@@ -170,6 +177,17 @@ class _MessageWidgetState extends State<MessageWidget>
     super.initState();
     _computeLayout();
     _cacheFutures();
+    _knownReactions
+        .addAll((widget.message.reactions ?? []).map((r) => r.emoji));
+    // The animated-emoji index loads once per app run; a message built before
+    // it is ready repaints when it is, so a lone emoji switches to its big
+    // bare form.
+    final emojis = AnimatedEmojiStore.instance;
+    if (!emojis.isReady) {
+      emojis.ensureReady().then((_) {
+        if (mounted && _loneEmoji() != null) setState(() {});
+      });
+    }
     if (widget.showSeenIndicator) {
       _seenPeer = widget.peerContact;
       _ensureSeenCtrl().value = 1; // already seen on first build: no motion
@@ -450,7 +468,10 @@ class _MessageWidgetState extends State<MessageWidget>
   /// reactions. No reactions → return [bubble] unwrapped so the common path
   /// stays byte-identical to the pre-overlap layout.
   Widget _withReactionOverlay(Widget bubble, bool hasReactions) {
-    if (!hasReactions) return bubble;
+    if (!hasReactions) {
+      _knownReactions.clear();
+      return bubble;
+    }
     // Bubble gets 20px of bottom padding so the Stack's bounding box includes
     // the chip's overhang. Chip is then at Positioned(bottom: 0) — fully in
     // bounds, so its entire area receives taps. Visual position matches the
@@ -459,8 +480,10 @@ class _MessageWidgetState extends State<MessageWidget>
     // own bbox; out-of-bounds children paint but don't receive hits).
     return Stack(
       children: [
+        // 24, not the phone's 20: the desktop chip is 4 px taller, and this
+        // keeps it overlapping the bubble by the same amount.
         Padding(
-          padding: const EdgeInsets.only(bottom: 20),
+          padding: const EdgeInsets.only(bottom: 24),
           child: bubble,
         ),
         Positioned(
@@ -500,8 +523,20 @@ class _MessageWidgetState extends State<MessageWidget>
           (v.description ?? '').isNotEmpty;
     }
 
+    // A text message that is one animated emoji renders bare and big, like a
+    // sticker. Display only: the message itself is plain text.
+    final bool isLoneEmoji = _loneEmoji() != null;
+
     // Stickers render bare like inline media — and stay bare even WITH a caption.
-    final bool isInlineMedia = isImageAttachment || isVideoAttachment || isSticker;
+    // A receipt or a payment request draws its own card (money_cards.dart).
+    final bool isMoneyCard = widget.message.content.value is TransactionReference ||
+        widget.message.content.value is WalletSendCalls;
+
+    final bool isInlineMedia = isImageAttachment ||
+        isVideoAttachment ||
+        isSticker ||
+        isLoneEmoji ||
+        isMoneyCard;
 
     // Conditionally build sender info
     Widget? senderInfoWidget;
@@ -539,7 +574,9 @@ class _MessageWidgetState extends State<MessageWidget>
                   // Stickers render unclipped so the alpha defines the shape;
                   // photos/videos keep the bubble corner radius.
                   borderRadius:
-                      isSticker ? BorderRadius.zero : bubbleBorderRadius,
+                      (isSticker || isLoneEmoji || isMoneyCard)
+                          ? BorderRadius.zero
+                          : bubbleBorderRadius,
                   child: _buildContent(context),
                 ),
                 hasReactions,
@@ -742,6 +779,17 @@ class _MessageWidgetState extends State<MessageWidget>
     return null;
   }
 
+  static const double _loneEmojiSize = 96;
+
+  /// The message text when it is exactly one emoji that has an animation;
+  /// null for anything else (or before the emoji index has loaded).
+  String? _loneEmoji() {
+    if (widget.message.content.type != MessageType.text) return null;
+    final v = widget.message.content.value;
+    if (v is! String) return null;
+    return AnimatedEmojiStore.instance.keyFor(v) != null ? v.trim() : null;
+  }
+
   Widget _buildContent(BuildContext context) {
     final theme = Theme.of(context);
 
@@ -775,6 +823,10 @@ class _MessageWidgetState extends State<MessageWidget>
               widget.message.content.value as WalletSendCalls, theme);
         }
         final textContent = widget.message.content.value.toString();
+        final lone = _loneEmoji();
+        if (lone != null) {
+          return AnimatedEmoji(emoji: lone, size: _loneEmojiSize);
+        }
         return _buildTextWithLinkPreview(textContent);
       case MessageType.attachment:
         return _buildAttachmentContent(widget.message.content.value, theme, context);
@@ -951,87 +1003,6 @@ class _MessageWidgetState extends State<MessageWidget>
     }();
   }
 
-  /// A rich party row — avatar + label + display name + "walletName · address",
-  /// matching the Send-OX sheet's recipient rows. The wallet name resolves
-  /// on-chain (getWallets) when the contact + address are both known.
-  Widget _buildTxParty({
-    required String label,
-    required Contact? contact,
-    required String? address,
-    required Color? fg,
-    required Color? subFg,
-  }) {
-    final hasAddr = address != null && address.isNotEmpty;
-    final displayName = contact?.displayName ??
-        (hasAddr ? _shortHex(address!, head: 6, tail: 4) : '—');
-    final short = hasAddr ? _shortHex(address!, head: 6, tail: 4) : '';
-    final account = contact?.publicosAddress;
-    return Row(
-      children: [
-        if (contact != null)
-          GlassContactIcon(opensProfile: true, contact: contact, size: 38)
-        else if (hasAddr)
-          GlassContactIcon(opensProfile: true, address: address!, size: 38)
-        else
-          const SizedBox(width: 38, height: 38),
-        const SizedBox(width: 10),
-        Expanded(
-          child: ContactProfileTap(contact: contact, address: address, child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(label,
-                  style: TextStyle(
-                      color: subFg,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.5)),
-              const SizedBox(height: 1),
-              Text(displayName,
-                  style: TextStyle(
-                      color: fg, fontSize: 14, fontWeight: FontWeight.w600),
-                  overflow: TextOverflow.ellipsis),
-              if (contact != null && hasAddr)
-                FutureBuilder<String?>(
-                  future: account != null
-                      ? _resolveWalletName(account, address!)
-                      : Future.value(null),
-                  builder: (context, snap) {
-                    final n = snap.data;
-                    final line =
-                        (n != null && n.isNotEmpty) ? '$n · $short' : short;
-                    return Text(line,
-                        style: TextStyle(color: subFg, fontSize: 12),
-                        overflow: TextOverflow.ellipsis);
-                  },
-                ),
-            ],
-          )),
-        ),
-      ],
-    );
-  }
-
-  /// A labeled key/value row for the transaction "what" list.
-  Widget _kvRow(String label, Widget value, Color? subFg) => Padding(
-        padding: const EdgeInsets.only(top: 3),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 92,
-              child: Text(label,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.visible,
-                  style: TextStyle(color: subFg, fontSize: 12)),
-            ),
-            const SizedBox(width: 4),
-            Expanded(child: value),
-          ],
-        ),
-      );
-
   /// Chain display value — the known name (e.g. "Base") or the bare chain id
   /// (e.g. "4489"); avoids a "Chain: Chain 4489" double-label for unknown ids.
   String _chainValue(String networkId) {
@@ -1043,19 +1014,6 @@ class _MessageWidgetState extends State<MessageWidget>
     }
     return cid?.toString() ?? networkId;
   }
-
-  /// A value cell with a leading brand icon (chain mark / coin mark).
-  Widget _iconValue(Widget icon, String text, TextStyle style) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          icon,
-          const SizedBox(width: 6),
-          Flexible(
-            child: Text(text,
-                style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-        ],
-      );
 
   // Receipt token+amount, decoded on-chain then symbol-resolved. Memoized.
   Future<({String symbol, String amount})?>? _receiptWhatCache;
@@ -1105,203 +1063,172 @@ class _MessageWidgetState extends State<MessageWidget>
     }();
   }
 
-  /// XIP-21 receipt — From → To (resolved parties), the chain / token / amount
-  /// (amount decoded ON-CHAIN — the tx hash is the source of truth; the native
-  /// `value` is 0 for ERC-20 transfers), and a View-on-explorer link.
+  // The contact a wallet address on a money card belongs to. A card names a
+  // person only when the address is theirs: one of this chat's people whose
+  // wallets include it, or a stored contact whose MainSafe it is. Anyone else
+  // shows as a short address.
+  final Map<String, Future<Contact?>> _partyCache = {};
+  Future<Contact?> _resolveParty(String? address) {
+    if (address == null || address.isEmpty) return Future.value(null);
+    final key = address.toLowerCase();
+    return _partyCache[key] ??= () async {
+      final candidates = <Contact?>[
+        AppStateNotifier.currentMyContact,
+        widget.senderContact,
+        widget.contactLookup?.call(widget.peerInboxId ?? ''),
+      ];
+      for (final c in candidates) {
+        final account = c?.publicosAddress;
+        if (c == null || account == null) continue;
+        try {
+          final wallets = await PublicOSWallets.getWallets(account);
+          if (wallets.any((w) => w.addressHex.toLowerCase() == key)) return c;
+        } catch (_) {}
+      }
+      return PublicOSContacts.getContactByMainSafe(address);
+    }();
+  }
+
+  /// A party of a money card: the resolved contact, else the bare address.
+  MoneyParty? _moneyParty(Contact? contact, String? address) {
+    final hasAddr = address != null && address.isNotEmpty;
+    if (contact == null && !hasAddr) return null;
+    return MoneyParty(
+      avatar: contact != null
+          ? GlassContactIcon(opensProfile: true, contact: contact, size: 26)
+          : GlassContactIcon(opensProfile: true, address: address!, size: 26),
+      name: contact?.displayName ?? _shortHex(address!, head: 6, tail: 4),
+    );
+  }
+
+  /// "100 OX" → "100": the cards draw the number and the token apart.
+  String _amountNumber(String amount, String symbol) {
+    final suffix = ' $symbol';
+    return amount.endsWith(suffix)
+        ? amount.substring(0, amount.length - suffix.length)
+        : amount;
+  }
+
+  /// The frame both money cards sit in: a fixed width, with room for the
+  /// card's own shadow.
+  Widget _moneyCardFrame(Widget card) => Padding(
+        padding: const EdgeInsets.fromLTRB(2, 2, 12, 14),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 300),
+          child: card,
+        ),
+      );
+
+  Future<List<Object?>>? _receiptPartsCache;
+
+  /// XIP-21 receipt, drawn as a slip: the amount (decoded ON-CHAIN — the tx
+  /// hash is the source of truth; the native `value` is 0 for ERC-20
+  /// transfers), who paid whom, and the transaction. A party is named from
+  /// its address; with no addresses on the receipt, the sender is the payer.
   Widget _buildTransactionReceipt(TransactionReference ref, ThemeData theme) {
     final info = _chainInfo(ref.networkId);
     final url = (info.explorer != null && ref.reference.isNotEmpty)
         ? '${info.explorer}/tx/${ref.reference}'
         : null;
-    final fg = _bubbleFg;
-    final subFg = fg.withValues(alpha: 0.6);
     final meta = ref.metadata;
     final chainId = _parseChainId(ref.networkId) ?? 0;
-    final valueStyle =
-        TextStyle(color: fg, fontSize: 13, fontWeight: FontWeight.w500);
-    final amountStyle =
-        TextStyle(color: fg, fontSize: 14, fontWeight: FontWeight.w700);
+    final from = meta?.fromAddress;
+    final to = meta?.toAddress;
+    final noAddresses = (from == null || from.isEmpty) && (to == null || to.isEmpty);
+    final sender =
+        isMe ? AppStateNotifier.currentMyContact : widget.senderContact;
 
-    final myContact = AppStateNotifier.currentMyContact;
-    final peerContact = widget.contactLookup?.call(widget.peerInboxId ?? '');
-    final fromContact = isMe ? myContact : widget.senderContact;
-    final toContact = isMe ? peerContact : myContact;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.receipt_long, size: 16, color: fg),
-              const SizedBox(width: 6),
-              Text(context.l10n.messageWidgetTransactionReceipt,
-                  style: TextStyle(
-                      color: fg, fontWeight: FontWeight.w600, fontSize: 14)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          _buildTxParty(
-              label: context.l10n.messageWidgetTxFrom,
-              contact: fromContact,
-              address: meta?.fromAddress,
-              fg: fg,
-              subFg: subFg),
-          const SizedBox(height: 8),
-          _buildTxParty(
-              label: context.l10n.messageWidgetTxTo,
-              contact: toContact,
-              address: meta?.toAddress,
-              fg: fg,
-              subFg: subFg),
-          const SizedBox(height: 10),
-          _kvRow(
-              context.l10n.messageWidgetTxChain,
-              _iconValue(NftChainIcon(chain: chainId, size: 18),
-                  _chainValue(ref.networkId), valueStyle),
-              subFg),
-          FutureBuilder<({String symbol, String amount})?>(
-            future: _receiptWhatFuture(ref, chainId, meta),
-            builder: (context, snap) {
-              final w = snap.data;
-              if (w == null) return const SizedBox.shrink();
-              return Column(
-                children: [
-                  _kvRow(
-                      context.l10n.messageWidgetTxToken,
-                      _iconValue(CoinIcon(symbol: w.symbol, size: 18), w.symbol,
-                          valueStyle),
-                      subFg),
-                  _kvRow(context.l10n.messageWidgetTxAmount,
-                      Text(w.amount, style: amountStyle), subFg),
-                ],
-              );
-            },
-          ),
-          if (url != null) ...[
-            const SizedBox(height: 10),
-            InkWell(
-              onTap: () => _launchExplorer(url),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.open_in_new, size: 13, color: subFg),
-                  const SizedBox(width: 4),
-                  Text(context.l10n.messageWidgetViewOnExplorer,
-                      style: TextStyle(
-                          color: subFg,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600)),
-                ],
-              ),
-            ),
-          ],
-        ],
+    MoneyCardPrefs.ensureLoaded();
+    _receiptPartsCache ??= Future.wait<Object?>([
+      _resolveParty(from),
+      _resolveParty(to),
+      _receiptWhatFuture(ref, chainId, meta),
+    ]);
+    return ValueListenableBuilder<bool>(
+      valueListenable: MoneyCardPrefs.paper,
+      builder: (context, _, __) => FutureBuilder<List<Object?>>(
+        future: _receiptPartsCache,
+        builder: (context, snap) {
+          final parts = snap.data;
+          final payer = parts?[0] as Contact?;
+          final payee = parts?[1] as Contact?;
+          final what = parts?[2] as ({String symbol, String amount})?;
+          return _moneyCardFrame(ReceiptSlip(
+            skin: MoneyCardPrefs.skin,
+            label: context.l10n.messageWidgetTransactionReceipt,
+            networkIcon: NftChainIcon(chain: chainId, size: 14),
+            networkName: _chainValue(ref.networkId),
+            amount: what == null ? null : _amountNumber(what.amount, what.symbol),
+            symbol: what?.symbol ?? '',
+            payer: noAddresses ? _moneyParty(sender, null) : _moneyParty(payer, from),
+            payee: _moneyParty(payee, to),
+            transaction: _shortHex(ref.reference, head: 10, tail: 8),
+            transactionLabel: context.l10n.signatureRequestSheetSectionTransaction,
+            sentLabel: context.l10n.messageWidgetReceiptSent,
+            onTap: url == null ? null : () => _launchExplorer(url),
+          ));
+        },
       ),
     );
   }
 
-  /// XIP-59 invoice — To (the requester's receiving wallet, resolved), the
-  /// chain / token / amount requested, and a Review-&-Pay button for the payer.
-  Widget _buildTransactionRequest(WalletSendCalls wsc, ThemeData theme) {
-    final fg = _bubbleFg;
-    final subFg = fg.withValues(alpha: 0.6);
-    final chainId = _parseChainId(wsc.chainId) ?? 0;
-    final valueStyle =
-        TextStyle(color: fg, fontSize: 13, fontWeight: FontWeight.w500);
-    final amountStyle =
-        TextStyle(color: fg, fontSize: 14, fontWeight: FontWeight.w700);
+  Future<List<Object?>>? _requestPartsCache;
 
-    // The requester (message sender) is paid; their receiving wallet is the
-    // first transfer call's recipient.
-    final requester =
-        isMe ? AppStateNotifier.currentMyContact : widget.senderContact;
+  /// XIP-59 invoice, drawn as a cheque: who gets paid (named from the wallet
+  /// the calldata pays, never from the label), how much, and a pay button for
+  /// the payer.
+  Widget _buildTransactionRequest(WalletSendCalls wsc, ThemeData theme) {
+    final chainId = _parseChainId(wsc.chainId) ?? 0;
     final firstCall = wsc.calls.isNotEmpty ? wsc.calls.first : null;
     final firstTransfer = (firstCall?.to != null)
         ? PublicOSWallets.decodeErc20Transfer(firstCall!.to!, firstCall.data)
         : null;
+    final recipient = firstTransfer?.recipient;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.request_quote_rounded, size: 16, color: fg),
-              const SizedBox(width: 6),
-              Text(context.l10n.messageWidgetTransactionRequest,
-                  style: TextStyle(
-                      color: fg, fontWeight: FontWeight.w600, fontSize: 14)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          _buildTxParty(
-              label: context.l10n.messageWidgetTxTo,
-              contact: requester,
-              address: firstTransfer?.recipient,
-              fg: fg,
-              subFg: subFg),
-          const SizedBox(height: 10),
-          _kvRow(
-              context.l10n.messageWidgetTxChain,
-              _iconValue(NftChainIcon(chain: chainId, size: 18),
-                  _chainValue(wsc.chainId), valueStyle),
-              subFg),
-          FutureBuilder<({String symbol, String amount})?>(
-            future: _requestWhatFuture(chainId, firstTransfer),
-            builder: (context, snap) {
-              final w = snap.data;
-              if (w == null) {
-                final desc = firstCall?.metadata?.description;
-                if (desc != null && desc.isNotEmpty) {
-                  return _kvRow(context.l10n.messageWidgetTxAmount,
-                      Text(desc, style: amountStyle), subFg);
-                }
-                return const SizedBox.shrink();
-              }
-              return Column(
-                children: [
-                  _kvRow(
-                      context.l10n.messageWidgetTxToken,
-                      _iconValue(CoinIcon(symbol: w.symbol, size: 18), w.symbol,
-                          valueStyle),
-                      subFg),
-                  _kvRow(context.l10n.messageWidgetTxAmount,
-                      Text(w.amount, style: amountStyle), subFg),
-                ],
-              );
-            },
-          ),
-          // Only the recipient pays; an invoice you sent shows read-only.
-          if (!isMe) ...[
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              // Sits on the solid brand fill, so it derives from the bubble's
-              // foreground — colorScheme.primary would clash with (or vanish
-              // into) whatever colour the sender picked.
-              child: OutlinedButton(
-                onPressed: () => _payRequestViaSendSheet(wsc),
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: _bubbleFgFaint,
-                  side: BorderSide(color: _bubbleFg.withValues(alpha: 0.6)),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
-                ),
-                child: Text(context.l10n.messageWidgetReviewAndPay,
-                    style: TextStyle(
-                        color: _bubbleFg,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14)),
-              ),
-            ),
-          ],
-        ],
+    MoneyCardPrefs.ensureLoaded();
+    _requestPartsCache ??= () async {
+      final contact = await _resolveParty(recipient);
+      final account = contact?.publicosAddress;
+      final walletName = (account != null && recipient != null)
+          ? await _resolveWalletName(account, recipient)
+          : null;
+      final what = await _requestWhatFuture(chainId, firstTransfer);
+      return <Object?>[contact, walletName, what];
+    }();
+    return ValueListenableBuilder<bool>(
+      valueListenable: MoneyCardPrefs.paper,
+      builder: (context, _, __) => FutureBuilder<List<Object?>>(
+        future: _requestPartsCache,
+        builder: (context, snap) {
+          final parts = snap.data;
+          final payTo = parts?[0] as Contact?;
+          final walletName = parts?[1] as String?;
+          final what = parts?[2] as ({String symbol, String amount})?;
+          final short = (recipient != null && recipient.isNotEmpty)
+              ? _shortHex(recipient, head: 6, tail: 4)
+              : '';
+          // A request that is not one token transfer has no amount to show:
+          // its own description, if any, takes the account line.
+          final accountLine = firstTransfer == null
+              ? (firstCall?.metadata?.description ?? '')
+              : ((walletName != null && walletName.isNotEmpty)
+                  ? '$walletName · $short'
+                  : short);
+          return _moneyCardFrame(RequestCheque(
+            skin: MoneyCardPrefs.skin,
+            label: context.l10n.messageWidgetTransactionRequest,
+            networkIcon: NftChainIcon(chain: chainId, size: 14),
+            networkName: _chainValue(wsc.chainId),
+            payToLabel: context.l10n.createRecordPageLabelTipPayTo,
+            payTo: _moneyParty(payTo, recipient),
+            amount: what == null ? null : _amountNumber(what.amount, what.symbol),
+            symbol: what?.symbol ?? '',
+            accountLine: accountLine,
+            payLabel: context.l10n.messageWidgetPayRequestConfirm,
+            // Only the recipient pays; an invoice you sent shows read-only.
+            onPay: isMe ? null : () => _payRequestViaSendSheet(wsc),
+          ));
+        },
       ),
     );
   }
@@ -1427,9 +1354,9 @@ class _MessageWidgetState extends State<MessageWidget>
     // If we successfully got AttachmentContent, process it
     if (attachmentContent != null) {
       // Sizing. Any isSticker renders at its natural size capped at
-      // [stickerWidth] (a fraction of screen width). A GIF sent as a plain
-      // attachment (isSticker=false) renders at a FIXED [stickerWidth],
-      // proportional. All other attachments keep the 300px box.
+      // [stickerWidth]. A GIF sent as a plain attachment (isSticker=false)
+      // renders at a FIXED [gifWidth], proportional. All other attachments
+      // keep the 300px box.
       final bool isSticker = attachmentContent.isSticker;
       final bool isGifAttachment =
           !isSticker && attachmentContent.mimeType == 'image/gif';
@@ -1438,9 +1365,11 @@ class _MessageWidgetState extends State<MessageWidget>
       // a normal attachment.
       final bool stickerUnclipped =
           isSticker && attachmentContent.mimeType != 'image/gif';
-      // Sticker / gif-as-gif display width — a fraction of screen width.
-      // Tune the multiplier to resize all stickers + gifs at once.
-      final double stickerWidth = MediaQuery.of(context).size.width * 0.28;
+      // DESKTOP DELTA: a sticker is capped at a fixed 200 px (width and
+      // height). The phone uses 28% of the screen width; here the "screen" is
+      // the whole window, which made stickers too big to sit side by side.
+      const double stickerWidth = 200;
+      // Gif-as-gif display width: a fraction of the window width.
       final double gifWidth = MediaQuery.of(context).size.width * 0.52;
       final String caption = attachmentContent.description ?? '';
       final bool isImage = (isImageMime(attachmentContent.mimeType) ||
@@ -2483,8 +2412,10 @@ class _MessageWidgetState extends State<MessageWidget>
   /// with a chevron in its own row underneath that expands it in place (and
   /// flips up to collapse it back). URLs stay clickable in both states.
   ///
-  /// The chevron sits BELOW the text, never on the faded line. The "Show
-  /// more / Show less" strings are the chevron's semantics label.
+  /// Design: "fade + chevron"; the chevron sits BELOW the text, never on the
+  /// faded line.
+  /// It replaced an inline green "Show more / Show less" text link. Those
+  /// strings live on as the chevron's semantics label.
   Widget _buildTrimmableText(String text, {required double fontSize}) {
     // DELTA(desktop): per-side text metrics through the ChatAppearance
     // seam; null = the client's defaults (the fontSize param, theme font).
@@ -2534,10 +2465,9 @@ class _MessageWidgetState extends State<MessageWidget>
 
     // The chevron is drawn in its own 22 px row; the TAP target is a separate
     // transparent layer over that row, spanning the full text width and 4 px
-    // up into the text, so the hit area is bigger than the glyph. Layout is
-    // identical to the bare icon. A target can't extend below, into the
-    // bubble's padding: that's outside this widget, and hit tests stop at
-    // its bounds.
+    // up into the text. Layout is identical to the bare
+    // icon. A target can't extend below, into the bubble's padding: that's
+    // outside this widget, and hit tests stop at its bounds.
     const double chevronRow = 22;
     const double hitAbove = 4;
     return Stack(
@@ -2824,37 +2754,57 @@ class _MessageWidgetState extends State<MessageWidget>
   Widget _buildReactionsChip(BuildContext context) {
     final tokens = GlassTokens.of(context);
     final reactions = widget.message.reactions ?? [];
+    // A reaction that was taken back and comes again bounces again.
+    _knownReactions.retainAll(reactions.map((r) => r.emoji).toSet());
     return Container(
       decoration: BoxDecoration(
-        color: tokens.background,
+        // Same surface as the long-press bar: the composer field's tone,
+        // edged with the chat's background.
+        color: Color.alphaBlend(tokens.glassFill, tokens.background),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: tokens.borderSubtle, width: 1),
+        border: Border.all(color: tokens.background, width: 1),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: reactions.map((reaction) {
-          return GestureDetector(
+          // A reaction that arrives while the message is on screen bounces
+          // in; the ones already there when the message was built do not
+          // (scrolling a chat would otherwise set every chip bouncing).
+          final isNew = _knownReactions.add(reaction.emoji);
+          return PopIn(
+            key: ValueKey('reaction-${reaction.emoji}'),
+            play: isNew,
+            child: GestureDetector(
             onTap: () => _showReactionDetails(context, reaction.emoji),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 3),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    reaction.emoji,
-                    style: TextStyle(
-                      fontSize: 16,
-                      shadows: reaction.hasMyReaction
-                          ? [
-                              Shadow(
-                                color: Colors.blue.withValues(alpha: 0.3),
-                                blurRadius: 0,
-                              ),
-                            ]
-                          : null,
+                  if (AnimatedEmojiStore.instance.keyFor(reaction.emoji) != null)
+                    // DESKTOP DELTA: reactions 4 px bigger than the phone's
+                    // (24 animated / 20 plain against 20 / 16).
+                    AnimatedEmoji(
+                      emoji: reaction.emoji,
+                      size: 24,
+                      interactive: false,
+                    )
+                  else
+                    Text(
+                      reaction.emoji,
+                      style: TextStyle(
+                        fontSize: 20,
+                        shadows: reaction.hasMyReaction
+                            ? [
+                                Shadow(
+                                  color: Colors.blue.withValues(alpha: 0.3),
+                                  blurRadius: 0,
+                                ),
+                              ]
+                            : null,
+                      ),
                     ),
-                  ),
                   if (reaction.count > 1) ...[
                     const SizedBox(width: 2),
                     Text(
@@ -2869,7 +2819,7 @@ class _MessageWidgetState extends State<MessageWidget>
                 ],
               ),
             ),
-          );
+          ));
         }).toList(),
       ),
     );
@@ -3059,6 +3009,8 @@ class _MessageWidgetState extends State<MessageWidget>
     // every quick row. Same 12 slots, so the bar's width math is unchanged.
     const defaults = ['❤️', '👍', '👎', '😂', '😮', '😢', '😡', '🔥', '💯', '👏', '🎉', '✨'];
     final history = await mostUsedEmojis(limit: defaults.length);
+    // The bar shows the animated version of an emoji when there is one.
+    await AnimatedEmojiStore.instance.ensureReady();
     if (!context.mounted) return;
     final commonEmojis = [
       ...history,
@@ -3074,13 +3026,15 @@ class _MessageWidgetState extends State<MessageWidget>
 
     // Responsive sizing — scale down for narrow screens
     final isCompact = screenWidth < 380;
-    // DELTA(desktop): a tighter bar than the client's touch sizing; a mouse
-    // needs no 48 px target.
-    final barHeight = isCompact ? 40.0 : 42.0;
-    final emojiSize = isCompact ? 20.0 : 22.0;
-    final emojiItemWidth = isCompact ? 28.0 : 30.0;
-    final actionButtonWidth = isCompact ? 30.0 : 32.0;
-    final actionIconSize = isCompact ? 18.0 : 20.0;
+    // DELTA(desktop): the bar's own sizing, not the client's. Emojis and icons
+    // are 12 px larger than the tight bar this had, and the slots, buttons and
+    // bar height grow by the same 12 px so the pop-in bounce and the hover
+    // growth still fit inside the bar.
+    final barHeight = isCompact ? 52.0 : 54.0;
+    final emojiSize = isCompact ? 32.0 : 34.0;
+    final emojiItemWidth = isCompact ? 40.0 : 42.0;
+    final actionButtonWidth = isCompact ? 42.0 : 44.0;
+    final actionIconSize = isCompact ? 30.0 : 32.0;
     const edgePadding = 12.0;
     const dividerGap = 8.0;
 
@@ -3108,8 +3062,11 @@ class _MessageWidgetState extends State<MessageWidget>
     final scrollItemCount = commonEmojis.length + 1;
     final maxBarWidth = screenWidth - edgePadding * 2;
     final emojiAreaMaxWidth = maxBarWidth - actionButtonsWidth;
-    final visibleEmojiCount =
-        (emojiAreaMaxWidth / emojiItemWidth).floor().clamp(4, scrollItemCount);
+    // DELTA(desktop): two slots fewer than the row holds, so the bar stays
+    // short; the rest is reached with the wheel (HorizontalWheel below).
+    final visibleEmojiCount = (emojiAreaMaxWidth / emojiItemWidth)
+        .floor()
+        .clamp(4, scrollItemCount - 2);
     final emojiAreaWidth = (visibleEmojiCount * emojiItemWidth) + 12; // +12 for scroll padding
     final totalBarWidth =
         (emojiAreaWidth + actionButtonsWidth).clamp(0.0, maxBarWidth);
@@ -3125,7 +3082,7 @@ class _MessageWidgetState extends State<MessageWidget>
 
     // Horizontal position: align to the message's own edge, clamped to screen.
     // DELTA(desktop): anchored to this widget's global rect, not the window.
-    // The chat is a pane right of the sidebar, so a window-left anchor throws
+    // The chat is a pane right of the sidebar, so a window-left anchor threw
     // incoming bars over the contact list. The client is
     // full-screen, where the two coincide.
     final box = context.findRenderObject() as RenderBox?;
@@ -3153,41 +3110,56 @@ class _MessageWidgetState extends State<MessageWidget>
           curve: Curves.easeOut,
           reverseCurve: Curves.easeIn,
         );
-        return SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, 0.04),
-            end: Offset.zero,
-          ).animate(curved),
-          child: FadeTransition(
-            opacity: curved,
-            child: child,
-          ),
-        );
+        // The bar fades in where it stands (no slide up); the movement is the
+        // sideways opening and the emojis popping in (ReactionBarReveal).
+        return FadeTransition(opacity: curved, child: child);
       },
-      pageBuilder: (context, animation, secondaryAnimation) {
+      pageBuilder: (context, animation, secondaryAnimation) =>
+          ReactionBarReveal(
+        // Only the emojis in view pop; the ones reached by scrolling are
+        // simply there.
+        slots: visibleEmojiCount,
+        fromEnd: isMe,
+        builder: (context, widthFactor, scaleOf) {
         final tokens = GlassTokens.of(context);
+        final emojiStore = AnimatedEmojiStore.instance;
         return Stack(
           children: [
             // Tap-to-dismiss layer
             GestureDetector(
               onTap: () => Navigator.pop(context),
+              // DELTA(desktop): a right-click outside the bar closes it and
+              // is then given to whatever is under the pointer, so
+              // right-clicking another message moves the bar there in one
+              // click instead of two.
+              onSecondaryTapUp: (details) {
+                Navigator.pop(context);
+                _replaySecondaryClick(details.globalPosition);
+              },
               behavior: HitTestBehavior.opaque,
               child: const SizedBox.expand(),
             ),
             // Unified action bar — glass pill matching the rest of the app
+            // Pinned on the message's own side, so the bar opens away from it:
+            // to the left on my messages, to the right on the others.
             Positioned(
               top: barTop,
-              left: barLeft,
+              left: isMe ? null : barLeft,
+              right: isMe ? screenWidth - barLeft - totalBarWidth : null,
               child: Material(
                 color: Colors.transparent,
                 child: Container(
                   height: barHeight,
                   padding: EdgeInsets.symmetric(vertical: 4, horizontal: 2),
                   decoration: BoxDecoration(
-                    color: tokens.background,
+                    // The composer field's tone (its glass fill over the
+                    // page), made solid: the bar floats over bubbles. The
+                    // border is the chat's own background, a cut-out edge.
+                    color: Color.alphaBlend(
+                        tokens.glassFill, tokens.background),
                     borderRadius: BorderRadius.circular(barHeight / 2),
                     border: Border.all(
-                      color: tokens.borderSubtle,
+                      color: tokens.background,
                       width: 1,
                     ),
                   ),
@@ -3197,15 +3169,24 @@ class _MessageWidgetState extends State<MessageWidget>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         // Scrollable emoji row
+                        // The row keeps its full width and its place; the box
+                        // around it opens over it, so the emojis never slide.
                         SizedBox(
-                          width: emojiAreaWidth,
+                          width: emojiAreaWidth * widthFactor,
+                          child: ClipRect(child: OverflowBox(
+                          alignment: isMe
+                              ? Alignment.centerRight
+                              : Alignment.centerLeft,
+                          minWidth: emojiAreaWidth,
+                          maxWidth: emojiAreaWidth,
                           child: HorizontalWheel(child: SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                ...commonEmojis.map((emoji) => GestureDetector(
+                                for (final (slot, emoji) in commonEmojis.indexed)
+                                  GestureDetector(
                                       onTap: () {
                                         Navigator.pop(context);
                                         // Counts as a use, like a pick in
@@ -3222,9 +3203,18 @@ class _MessageWidgetState extends State<MessageWidget>
                                         // the glyph below the bar's midline.
                                         // Grows 4 px under the pointer
                                         // (the pickers' hover).
-                                        child: HoverGrow(
+                                        child: Transform.scale(
+                                          scale: scaleOf(slot),
+                                          child: HoverGrow(
                                           size: emojiSize,
-                                          child: Text(
+                                          child: emojiStore.keyFor(emoji) != null
+                                              ? AnimatedEmoji(
+                                                  emoji: emoji,
+                                                  size: emojiSize,
+                                                  plays: 1,
+                                                  interactive: false,
+                                                )
+                                              : Text(
                                             emoji,
                                             style: TextStyle(
                                               fontSize: emojiSize,
@@ -3233,9 +3223,9 @@ class _MessageWidgetState extends State<MessageWidget>
                                                   TextLeadingDistribution.even,
                                             ),
                                           ),
-                                        ),
+                                        )),
                                       ),
-                                    )),
+                                    ),
                                 // "+" — the LAST scrolling item; opens the full
                                 // emoji picker (same one used for feed icons) and
                                 // sends whatever is selected.
@@ -3254,19 +3244,22 @@ class _MessageWidgetState extends State<MessageWidget>
                                     width: emojiItemWidth,
                                     height: barHeight,
                                     alignment: Alignment.center,
-                                    child: HoverGrow(
+                                    child: Transform.scale(
+                                      scale: scaleOf(commonEmojis.length),
+                                      child: HoverGrow(
                                       size: actionIconSize,
                                       child: Icon(
                                         Icons.add_rounded,
                                         color: Colors.white70,
                                         size: actionIconSize,
                                       ),
-                                    ),
+                                    )),
                                   ),
                                 ),
                               ],
                             ),
                           )),
+                        )),
                         ),
                         // Thin divider between emojis and actions
                         Container(
@@ -3373,9 +3366,34 @@ class _MessageWidgetState extends State<MessageWidget>
             ),
           ],
         );
-      },
+        },
+      ),
     );
   }
+}
+
+/// Sends a right-click at [position] again, one frame later.
+///
+/// Used when the long-press bar is closed by a right-click outside it: once
+/// the bar's route is on its way out it no longer takes pointer events, so the
+/// same click, sent again, lands on what is underneath (another message opens
+/// its own bar; anything else reacts as it would to a normal right-click).
+void _replaySecondaryClick(Offset position) {
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    // Any id the engine is not using for a real pointer.
+    const pointer = 0x7fff0001;
+    GestureBinding.instance.handlePointerEvent(PointerDownEvent(
+      pointer: pointer,
+      kind: PointerDeviceKind.mouse,
+      position: position,
+      buttons: kSecondaryMouseButton,
+    ));
+    GestureBinding.instance.handlePointerEvent(PointerUpEvent(
+      pointer: pointer,
+      kind: PointerDeviceKind.mouse,
+      position: position,
+    ));
+  });
 }
 
 /// Hold-to-confirm button for interactive bot menu actions. A plain tap is

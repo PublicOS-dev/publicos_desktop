@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 
-/// The single reaction button of a post or a comment.
+/// The single reaction button of a post or a comment (the
+/// behaviour is settled by the mock in
+/// `media/reaction_animations/`).
 ///
 ///   [♡] 😂❤️👍🔥 14
 ///
@@ -19,8 +21,7 @@ import 'package:publicos_desktop/theme/glass_tokens.dart';
 ///   the sheet, the quick row), so the animation always plays HERE.
 /// - A **long press** (a long left click on desktop) calls [onLongPress] with
 ///   the pressed part's context, so the caller grows the quick row out of it:
-///   the heart while not reacted, the emojis/count after. A tap adds a
-///   heart at once; the long press opens the row.
+///   the heart while not reacted, the emojis/count after.
 class ReactionButton extends StatefulWidget {
   /// Every reaction the card shows (server counts + this session's
   /// optimistic changes), most popular first.

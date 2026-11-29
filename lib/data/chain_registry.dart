@@ -5,7 +5,7 @@
 /// browser via [kBridgeChainRpcMap] (injected into the bridge's
 /// `ChainRegistry`), the connect + signature sheets via [chainNameForHex], the
 /// NFT info dialog, and `chain_icon.dart`'s brand marks (keyed by the same
-/// ids). Keeping these facts in one place stops the surfaces disagreeing.
+/// ids).
 ///
 /// Bundled, verified seed:
 /// every non-OX token address + decimals is traced to Circle docs / the chain's

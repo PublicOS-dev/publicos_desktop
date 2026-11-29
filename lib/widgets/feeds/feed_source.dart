@@ -1,4 +1,4 @@
-// The client's single feed currency.
+// The client's single feed currency (D1/D2).
 //
 // A [FeedSource] is ONE feed url plus that feed's own display context —
 // via/foundAt is per-feed, not per-surface (in a merged list every feed has
@@ -105,10 +105,13 @@ class FeedSource {
 /// Parse a channel stub out of a feed URL matching
 /// `/api/<owner>/channels/<slug>/…`. Returns null for any other shape.
 ///
-/// This predicate is NEVER used to decide how to FETCH — every url is
-/// fetched identically through the one Core path. It exists only for
-/// non-fetch jobs: the compose target, the vote owner/slug, and the
-/// private-feed gate's channel identity.
+/// D5 note: this predicate is NEVER used to
+/// decide how to FETCH — every url is fetched identically through the one
+/// Core path. It survives only for non-fetch jobs: the compose target, the
+/// vote owner/slug, and the private-feed gate's channel identity.
+///
+/// Relocated here from private_feed_locked_widget.dart (it was a widget-file
+/// tenant used across three files).
 Channel? channelStubFromFeedUrl(String feedUrl) {
   final uri = Uri.tryParse(feedUrl);
   if (uri == null) return null;

@@ -128,7 +128,8 @@ class _OnboardingExplorerStageState extends State<OnboardingExplorerStage> {
     }
     if (!mounted) return;
 
-    // With no key yet, the sheet opens on the house beat: the title and the session key in one spotlight, and what a
+    // With no key yet, the sheet opens on the house beat: the title and the
+    // session key in one spotlight, and what a
     // keychain is, before GENERATE is asked for. It only explains, so a tap
     // anywhere moves on to GENERATE.
     if (hasKeys) {

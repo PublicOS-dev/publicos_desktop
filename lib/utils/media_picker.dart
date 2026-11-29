@@ -72,18 +72,22 @@ Future<List<PickedMedia>> pickMedia({
   double maxMb = 100,
   MediaPickerKind kind = MediaPickerKind.imageAndVideo,
 }) async {
-  final result = await FilePicker.platform.pickFiles(
-    type: FileType.custom,
-    allowedExtensions: kind == MediaPickerKind.imageOnly
-        ? _imageExtensions
-        : [..._imageExtensions, ..._videoExtensions],
-    allowMultiple: limit > 1,
-  );
-  if (result == null || result.files.isEmpty) return const [];
+  final extensions = kind == MediaPickerKind.imageOnly
+      ? _imageExtensions
+      : [..._imageExtensions, ..._videoExtensions];
+  // file_picker 13: pickFiles() is multi-select; pickFile() is the single one.
+  final result = limit > 1
+      ? await FilePicker.pickFiles(
+          type: FileType.custom, allowedExtensions: extensions)
+      : [
+          ?await FilePicker.pickFile(
+              type: FileType.custom, allowedExtensions: extensions)
+        ];
+  if (result.isEmpty) return const [];
 
   // The dialog has no per-pick cap — enforce client-side, same as the client
   // does for OSes that ignore `limit:`.
-  final paths = result.files
+  final paths = result
       .map((f) => f.path)
       .whereType<String>()
       .take(limit)

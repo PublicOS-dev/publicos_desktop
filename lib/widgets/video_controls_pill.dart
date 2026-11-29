@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/widgets/post_playback_scope.dart';
 import 'package:publicos_desktop/widgets/phigital_loading_widget.dart';
 import 'package:publicos_core/publicos_core.dart';
@@ -15,9 +16,9 @@ import 'package:video_player/video_player.dart';
 /// Two arrangements, branched in `build`:
 /// - **Overlay (default)**: the glass capsule — one row, scrubber takes the
 ///   slack, 12px in from the edges, clears the home indicator.
-/// - **Compact (`compact: true`, the inline post player)**: no container,
-///   the controls laid out over the whole tile. A **centered glass play
-///   disc** while the clip is
+/// - **Compact (`compact: true`, the inline post player)**: no container
+///, the controls laid out over the whole tile.
+///   A **centered glass play disc** while the clip is
 ///   not playing and nothing while it plays (a tap on the video pauses, the
 ///   disc appears; tap the disc, it goes); **expand top-right** when the
 ///   host passes [onExpand] (a post card draws its own corner pill instead
@@ -44,7 +45,9 @@ class VideoControlsPill extends StatefulWidget {
   final VoidCallback? onSave;
   final bool isSaving;
 
-  /// Compact only: the expand-to-fullscreen button. Null hides it.
+  /// Compact only: the expand-to-fullscreen button, left of loop
+  /// (it used to float top-right on the tile with a dark disc).
+  /// Null hides it.
   final VoidCallback? onExpand;
 
   /// Container-less layout for the inline post player (see the class doc).
@@ -240,7 +243,7 @@ class _VideoControlsPillState extends State<VideoControlsPill> {
 
   /// [box] is the tap target's side, [iconSize] the glyph (defaults to the
   /// overlay's Material 36/22). Compact keeps the 28px box and draws an 18px
-  /// glyph in it.
+  /// glyph in it (bumped from 14).
   IconButton _iconButton({
     required IconData icon,
     required VoidCallback onPressed,
@@ -294,8 +297,9 @@ class _VideoControlsPillState extends State<VideoControlsPill> {
     return widget.compact ? _buildCompact() : _buildOverlay();
   }
 
-  /// A soft shade under the compact time label so it reads on a bright
-  /// frame. Blurred, no offset: a crisp shadow reads as a border.
+  /// A soft shade under the compact time label so it reads on a bright frame.
+  /// Blurred, no offset: a crisp shadow
+  /// read as a border on 10-23.
   static const List<Shadow> _kCompactShade = [
     Shadow(color: Color(0x80000000), blurRadius: 6),
   ];
@@ -336,6 +340,7 @@ class _VideoControlsPillState extends State<VideoControlsPill> {
                   Center(
                     child: VideoGlassButton(
                       icon: Icons.play_arrow_rounded,
+                      tooltip: context.l10n.mediaTooltipPlay,
                       size: 56,
                       iconSize: 32,
                       onTap: () => _togglePlay(value),
@@ -356,6 +361,7 @@ class _VideoControlsPillState extends State<VideoControlsPill> {
                           // Off = the glyph struck through; the slash
                           // carries the state, so one colour for both.
                           slashed: !value.isLooping,
+                          tooltip: context.l10n.mediaTooltipLoop,
                           onTap: () => _toggleLoop(value.isLooping),
                         ),
                         const SizedBox(width: VideoGlassButton.gap),
@@ -364,6 +370,9 @@ class _VideoControlsPillState extends State<VideoControlsPill> {
                         icon: muted
                             ? Icons.volume_off_rounded
                             : Icons.volume_up_rounded,
+                        tooltip: muted
+                            ? context.l10n.mediaTooltipUnmute
+                            : context.l10n.mediaTooltipMute,
                         onTap: () => _toggleMute(muted),
                       ),
                     ],
@@ -399,6 +408,7 @@ class _VideoControlsPillState extends State<VideoControlsPill> {
                     top: _kCompactInset,
                     child: VideoGlassButton(
                       icon: Icons.open_in_full_rounded,
+                      tooltip: context.l10n.mediaTooltipExpand,
                       iconSize: 18,
                       onTap: widget.onExpand!,
                     ),
@@ -517,7 +527,7 @@ class _VideoControlsPillState extends State<VideoControlsPill> {
                     timeText,
                     _iconButton(
                       icon: Icons.repeat,
-                      // Same icon for both states, color signals on/off.
+                      // Same icon for both states, color signals on/off —
                       color: value.isLooping
                           ? Colors.white
                           : Colors.white54,
@@ -549,6 +559,38 @@ class _VideoControlsPillState extends State<VideoControlsPill> {
   }
 }
 
+/// Tells a button over media whether the pointer is on it, and shows the
+/// click cursor there. The buttons draw their own hover with it: a light
+/// shadow ([shadow] around a disc, [glyphShadow] on a bare glyph).
+class MediaHover extends StatefulWidget {
+  final Widget Function(bool hovered) builder;
+  const MediaHover({super.key, required this.builder});
+
+  static const List<BoxShadow> shadow = [
+    BoxShadow(color: Color(0x73000000), blurRadius: 10, spreadRadius: 1),
+  ];
+  static const List<Shadow> glyphShadow = [
+    Shadow(color: Color(0xB3000000), blurRadius: 10),
+  ];
+
+  @override
+  State<MediaHover> createState() => _MediaHoverState();
+}
+
+class _MediaHoverState extends State<MediaHover> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: widget.builder(_hovered),
+    );
+  }
+}
+
 /// A round frosted-glass button over media: the profile pills' glass (blur
 /// 10, black 30 %) in a circle with a white glyph. The inline player's play,
 /// loop, mute and expand discs, and the hero pager's expand disc on a picture
@@ -562,9 +604,11 @@ class VideoGlassButton extends StatelessWidget {
 
   /// Strike the glyph through, the way Material's own "off" icons are drawn
   /// (a slash with a carved gap): the loop button's off state, since there
-  /// is no slashed repeat glyph in the set, and a colour change alone is
-  /// not enough.
+  /// is no slashed repeat glyph in the set.
   final bool slashed;
+
+  /// What the disc does, shown on hover. Null = no tooltip.
+  final String? tooltip;
 
   /// Vertical gap between two stacked discs.
   static const double gap = 8;
@@ -581,10 +625,27 @@ class VideoGlassButton extends StatelessWidget {
     this.iconSize = 20,
     this.color = Colors.white,
     this.slashed = false,
+    this.tooltip,
   });
 
   @override
   Widget build(BuildContext context) {
+    // Under the pointer the disc gets a light shadow, drawn around the clip
+    // (inside it, the clip would cut it off).
+    final disc = MediaHover(
+      builder: (hovered) => AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: hovered ? MediaHover.shadow : const [],
+        ),
+        child: _disc(),
+      ),
+    );
+    return tooltip == null ? disc : Tooltip(message: tooltip!, child: disc);
+  }
+
+  Widget _disc() {
     return GestureDetector(
       // The disc is the target, not the glyph: a DecoratedBox does not
       // hit-test itself, so the detector claims the whole circle.
@@ -650,7 +711,7 @@ class _SlashPainter extends CustomPainter {
     final a = Offset(size.width * 0.18, size.height * 0.18);
     final b = Offset(size.width * 0.82, size.height * 0.82);
     final w = size.width / 11;
-    // Just the stroke: a carved gap beside it reads as a shadow.
+    // Just the stroke (a carved gap beside it read as a shadow).
     canvas.drawLine(
       a,
       b,
@@ -681,16 +742,29 @@ class VideoGlassPill extends StatelessWidget {
     required VoidCallback onTap,
     double iconSize = 20,
     Color color = Colors.white,
+    String? tooltip,
   }) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap,
-      child: SizedBox(
-        width: height,
-        height: height,
-        child: Center(child: Icon(icon, size: iconSize, color: color)),
+    // The capsule clips its children, so under the pointer the shadow is the
+    // glyph's own.
+    final button = MediaHover(
+      builder: (hovered) => GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: height,
+          height: height,
+          child: Center(
+            child: Icon(
+              icon,
+              size: iconSize,
+              color: color,
+              shadows: hovered ? MediaHover.glyphShadow : null,
+            ),
+          ),
+        ),
       ),
     );
+    return tooltip == null ? button : Tooltip(message: tooltip, child: button);
   }
 
   @override
@@ -735,8 +809,8 @@ class _EdgeScrubber extends StatefulWidget {
   final ValueChanged<double?> onEnd;
   final VoidCallback onCancel;
 
-  // 28, tall enough to grab while dragging on a video in the list. The
-  // controls row still wins on its own footprint.
+  // 28 since (16 before).
+  // The controls row still wins on its own footprint.
   static const double hitHeight = 28;
   static const double trackHeight = 2;
   static const double thumbRadius = 5;
@@ -815,8 +889,8 @@ class _EdgeScrubberPainter extends CustomPainter {
     final cy = size.height - _EdgeScrubber.trackHeight / 2;
     final x = (fraction * w).clamp(0.0, w);
 
-    // Dimmer than the overlay's slider: the line marks, it does not compete
-    // with the frame.
+    // Dimmer than the overlay's slider: the line marks, it does not
+    // compete with the frame.
     final inactive = Paint()
       ..color = Colors.white.withValues(alpha: 0.16)
       ..strokeWidth = _EdgeScrubber.trackHeight;

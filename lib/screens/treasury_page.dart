@@ -534,9 +534,11 @@ class _TreasuryPageState extends State<TreasuryPage> {
       padding: EdgeInsets.zero,
       children: [
         const SizedBox(height: kToolbarHeight + 60),
-        // The Settings language (collapsible groups, borderless tiles). No
-        // explainer sections on purpose: the Users Manual app explains the
-        // economy.
+        // Restyled to the Settings language (collapsible groups,
+        // borderless tiles). The explainer sections that closed the page —
+        // "When to check back", "Grants" and the per-parameter paragraphs —
+        // were removed on purpose: the Users Manual app explains the
+        // economy, and this page will link to it once it is written.
         for (final section in [
           _buildIdentityCard(tokens),
           _buildClaimCard(tokens),
@@ -560,10 +562,11 @@ class _TreasuryPageState extends State<TreasuryPage> {
   // Card 1 — Identity
   // ──────────────────────────────────────────────────────────────────────
 
-  /// Who you are in the economy, always visible above the groups: your own
-  /// avatar and a short summary for your class. User-facing vocabulary: a
-  /// citizen is a "socially verified PublicOS Domain", a private one is
-  /// "private"; and the copy never says "stipend".
+  /// Who you are in the economy, always visible above the groups:
+  /// your own avatar and a short summary for your class. Replaced the
+  /// "Your role" group. User-facing vocabulary: a citizen is a
+  /// "socially verified PublicOS Domain", a private one is "private"; and the
+  /// copy never says "stipend".
   Widget _buildIdentityCard(GlassTokens tokens) {
     // The verified summary names private accounts and shows their ghost badge
     // right after the words: the l10n placeholder carries a marker character
@@ -690,9 +693,9 @@ class _TreasuryPageState extends State<TreasuryPage> {
             ],
           ),
         ),
-        // Only when there is something to claim: a disabled "Nothing to
-        // claim" button would repeat what the grey 0.00 OX total already
-        // says.
+        // Only when there is something to claim: a
+        // disabled "Nothing to claim" button repeated what the grey 0.00 OX
+        // total already says.
         if (hasClaimable) ...[
           const SizedBox(height: 12),
           SystemAppActionButton(
@@ -1153,8 +1156,9 @@ class _TreasuryPageState extends State<TreasuryPage> {
   }
 
   // ──────────────────────────────────────────────────────────────────────
-  // Card — Network nodes. Services holds your subscriptions and the
-  // directory of the nodes behind them. Tapping opens the NodePage.
+  // Card — Network nodes. The Nodes system app moved in here:
+  // Services holds your subscriptions and the
+  // directory of the nodes behind them. Tapping opens the unchanged NodePage.
   // ──────────────────────────────────────────────────────────────────────
 
   Widget _buildNodesCard(GlassTokens tokens) {
@@ -1251,7 +1255,8 @@ class _TreasuryPageState extends State<TreasuryPage> {
     );
   }
 
-  /// Borderless settings tile — the desktop shell's surface grammar: a
+  /// Borderless settings tile — the desktop shell's surface grammar
+  /// (Rule 2, restyled): a
   /// `glassFill` tone step carries the edge, no hairline, radius 12 like the
   /// rail's icon box. **Tiles hold ROWS** (toggles, key/value groups). Chips
   /// and buttons sit on the stage beside them, never inside one: a filled
@@ -1324,8 +1329,9 @@ class _TreasuryPageState extends State<TreasuryPage> {
     );
   }
 
-  /// One network parameter: caps label left, value right. No explanation
-  /// paragraph — the Users Manual explains the economy.
+  /// One network parameter: caps label left, value right. The explanation
+  /// paragraph each row used to carry was removed — the
+  /// Users Manual explains the economy.
   Widget _paramRow(
     GlassTokens tokens,
     String label,
@@ -1419,10 +1425,11 @@ class _GroupHeaderState extends State<_GroupHeader> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        // Open = a really light `glassFill` wash so it stands out; a hovered
-        // closed header gets half of that, so hover never reads as open. The
-        // 14 px inset matches the tiles below, so the wash's edge lines up
-        // with theirs and the glyph lines up with their text.
+        // Open = a really light `glassFill` wash; a hovered closed header
+        // gets half of that, so hover
+        // never reads as open. The 14 px inset matches the tiles below, so the
+        // wash's edge lines up with theirs and the glyph lines up with their
+        // text.
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 160),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

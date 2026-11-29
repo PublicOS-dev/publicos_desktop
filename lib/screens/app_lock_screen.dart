@@ -126,7 +126,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
           side: BorderSide(color: tokens.borderSubtle),
         ),
         title: Text(
-          l10n.lockResetTitle,
+          l10n.desktopLockResetTitle,
           style: TextStyle(
             fontFamily: 'SpaceGrotesk',
             color: tokens.starkWhite,
@@ -136,7 +136,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Text(
-            l10n.lockResetBody,
+            l10n.desktopLockResetBody,
             style: TextStyle(
               fontFamily: 'SpaceGrotesk',
               color: tokens.textDim,
@@ -181,11 +181,11 @@ class _AppLockScreenState extends State<AppLockScreen> {
     final l10n = context.l10n;
 
     final (String title, String? body) = switch (_mode) {
-      _Mode.noLock => (l10n.lockNoLockTitle, l10n.lockNoLockBody),
-      _Mode.setPin => (l10n.lockSetPinTitle, l10n.lockSetPinBody),
+      _Mode.noLock => (l10n.desktopLockNoLockTitle, l10n.desktopLockNoLockBody),
+      _Mode.setPin => (l10n.lockSetPinTitle, l10n.desktopLockSetPinBody),
       _Mode.confirmPin => (l10n.lockConfirmPinTitle, null),
       _Mode.enterPin => (l10n.lockEnterPinTitle, null),
-      _Mode.locked => (l10n.lockLockedTitle, l10n.lockLockedBody),
+      _Mode.locked => (l10n.lockLockedTitle, l10n.desktopLockLockedBody),
     };
 
     return Scaffold(
@@ -324,10 +324,10 @@ class _AppLockScreenState extends State<AppLockScreen> {
       case _Mode.noLock:
         return [
           primary(
-            l10n.lockOpenSettings,
+            l10n.desktopLockOpenSettings,
             () => launchUrl(Uri.parse('ms-settings:signinoptions')),
           ),
-          quiet(l10n.lockIHaveSetLock, widget.onDone,
+          quiet(l10n.desktopLockIHaveSetLock, widget.onDone,
               color: tokens.starkWhite),
           quiet(l10n.lockSetPinInstead, () => _show(_Mode.setPin)),
         ];
@@ -343,7 +343,7 @@ class _AppLockScreenState extends State<AppLockScreen> {
         return [quiet(l10n.lockForgotPin, _confirmReset)];
       case _Mode.locked:
         return [
-          quiet(l10n.lockResetButton, _confirmReset,
+          quiet(l10n.desktopLockResetButton, _confirmReset,
               color: tokens.fallbackAccent),
         ];
     }

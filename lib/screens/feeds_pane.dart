@@ -6,6 +6,7 @@ import 'package:publicos_desktop/widgets/feeds/header_slot.dart';
 import 'package:flutter/services.dart';
 import 'package:publicos_desktop/widgets/glass_contact_icon.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
+import 'package:publicos_desktop/widgets/feeds/bookmark_lists_sheet.dart';
 import 'package:publicos_desktop/widgets/feeds/bookmarks_view.dart';
 import 'package:publicos_desktop/widgets/feeds/explore_view.dart';
 import 'package:publicos_desktop/widgets/feeds/feed_favicon.dart';
@@ -49,10 +50,11 @@ import 'package:flutter/cupertino.dart';
 /// ported. Everything else -- state, loaders, selection, the unified spinner --
 /// is the client's, verbatim.
 ///
-/// Reading, interacting, curating (lists), writing (compose / create / manage
-/// channel) and server admin all live here. The flow pages render **inside
-/// the reading column** via [InlineFlowHost] (nested navigator, so the client
-/// pages' own pop/push work verbatim).
+/// F1–F5 are LIVE: reading, interacting, curating (lists), writing
+/// (compose / create / manage channel) and server admin all work. F4/F5 pages
+/// render **inside the reading column** via [InlineFlowHost] (nested navigator,
+/// so the client pages' own pop/push work verbatim). The only remaining stub is
+/// the tip button's `send_sheet` (Wallets slice).
 class FeedsPane extends StatefulWidget {
   /// The list card's width — public so the shell can morph into it.
   static const double listWidth = 300;
@@ -129,8 +131,8 @@ class FeedsPaneState extends State<FeedsPane> {
   bool _selectedFeedFollowed = false;
 
   /// What "Go to feed" replaced, and where it was scrolled — the ← in the
-  /// title bar returns to it (desktop has no system back button). Null when
-  /// there's nothing to return to; any other selection forgets it.
+  /// title bar returns to it. Null when there's nothing to return to; any
+  /// other selection forgets it.
   Object? _returnSelection;
   double? _returnOffset;
 
@@ -138,6 +140,82 @@ class FeedsPaneState extends State<FeedsPane> {
   double? _pendingRestoreOffset;
 
   bool get _isViewingBookmarks => _selected == FeedsView.bookmarks;
+
+  /// A settings sync brought lists, bookmarks or stars from another device:
+  /// re-read the lists, and the Bookmarks view re-reads its rows in place
+  /// (a remount would restart a paused video).
+  void _onSettingsSynced() {
+    if (!mounted) return;
+    setState(() => _bookmarksReload++);
+    _loadData(silent: true);
+  }
+
+  /// The bookmark list the Bookmarks view shows; null = all bookmarks.
+  /// [_bookmarksEpoch] remounts the view after the lists sheet closes, since
+  /// a list may have been renamed or deleted there.
+  BookmarkList? _bookmarkList;
+  int _bookmarksEpoch = 0;
+  int _bookmarksReload = 0;
+
+  /// The session's bookmark lists, for the drawer's BOOKMARKS section.
+  List<BookmarkList> _bookmarkLists = [];
+
+  Future<void> _reloadBookmarkLists() async {
+    final lists = await loadBookmarkLists(context);
+    if (!mounted) return;
+    setState(() {
+      _bookmarkLists = lists;
+      final id = _bookmarkList?.id;
+      if (id != null) {
+        _bookmarkList = lists.where((l) => l.id == id).firstOrNull;
+      }
+    });
+  }
+
+  /// A row of the drawer's BOOKMARKS section: show that list.
+  void _selectBookmarkList(BookmarkList list) {
+    setState(() => _bookmarkList = list);
+    _select(FeedsView.bookmarks);
+  }
+
+  /// The drawer's "All bookmarks" row: the Bookmarks view with no list.
+  void _selectAllBookmarks() {
+    setState(() {
+      _bookmarkList = null;
+      _bookmarksEpoch++;
+    });
+    _select(FeedsView.bookmarks);
+  }
+
+  /// Hold on a bookmark list row (edit name and emoji), or the section's
+  /// "new list" button ([list] null). A new list is shown at once.
+  Future<void> _editBookmarkList([BookmarkList? list]) async {
+    final saved = await showEditBookmarkListSheet(context, existing: list);
+    if (saved == null || !mounted) return;
+    await _reloadBookmarkLists();
+    if (!mounted) return;
+    if (list == null) {
+      _selectBookmarkList(saved);
+    } else {
+      setState(() => _bookmarksEpoch++);
+    }
+  }
+
+  /// The header button of the Bookmarks view: opens the bookmark lists sheet
+  /// to pick the list shown, or to create, rename and delete lists.
+  Future<void> _openBookmarkLists() async {
+    final choice = await showBookmarkListsSheet(context,
+        selectedListId: _bookmarkList?.id);
+    if (!mounted) return;
+    final lists = await loadBookmarkLists(context);
+    if (!mounted) return;
+    final wantedId = choice != null ? choice.list?.id : _bookmarkList?.id;
+    setState(() {
+      _bookmarkLists = lists;
+      _bookmarkList = lists.where((l) => l.id == wantedId).firstOrNull;
+      _bookmarksEpoch++;
+    });
+  }
   bool get _isViewingDiscover => _selected == FeedsView.discover;
   bool get _isViewingExplore => exploreViews.contains(_selected);
 
@@ -220,8 +298,7 @@ class FeedsPaneState extends State<FeedsPane> {
   void _onContentMetrics(ScrollMetrics m) {
     // The card's own height decides when it is gone; once scrolled out of the
     // viewport it may be unmounted, and then it is gone by definition. Coming
-    // back is slower than going, so the user pulls a little more before the
-    // animation down starts: the stack leaves the
+    // back is slower than going: the stack leaves the
     // header only once half the card is showing again, so a small drag near
     // the edge does not flip it.
     final card = _listCardKey.currentContext?.size?.height;
@@ -364,7 +441,7 @@ class FeedsPaneState extends State<FeedsPane> {
     }
   }
 
-  // ── The roster (the HOST derives) ────────────────────────────────────────
+  // ── The roster (the HOST derives) ─────────
   //
   // `_roster` is the resolved List<FeedSource> for the current selection —
   // null while deriving (the unified spinner covers the gap; `_select` clears
@@ -379,7 +456,7 @@ class FeedsPaneState extends State<FeedsPane> {
   /// carries no serverAddress. Resolved once per `_loadData` (local DB read).
   String? _defaultServerUrl;
 
-  /// Sign-in preference for the current single-feed surface.
+  /// Sign-in preference for the current single-feed surface
   /// Null on multi-feed surfaces AND for feeds whose
   /// server never advertised envelope support — either way, no toggle in the
   /// header. Refreshed after every roster change and load/refresh completion,
@@ -581,7 +658,7 @@ class FeedsPaneState extends State<FeedsPane> {
   @override
   void initState() {
     super.initState();
-    ExploreSectionPrefs.warm(); // the drawer's EXPLORE open/closed, read before it opens
+    PublicOSSettings.settingsSyncChanges.addListener(_onSettingsSynced);
 
     // A pending "Go to feed" lands before the cold-start bootstrap, which
     // only picks a default when nothing is selected.
@@ -645,6 +722,7 @@ class FeedsPaneState extends State<FeedsPane> {
 
   @override
   void dispose() {
+    PublicOSSettings.settingsSyncChanges.removeListener(_onSettingsSynced);
     AppNav.onOpenPost = null;
     AppNav.onOpenPostSource = null;
     AppNav.onOpenFlow = null;
@@ -1020,6 +1098,7 @@ class FeedsPaneState extends State<FeedsPane> {
       } catch (_) {}
       if (!mounted) return;
 
+      _reloadBookmarkLists();
       setState(() {
         _lists = lists;
         _listsLoaded = true;
@@ -1232,8 +1311,9 @@ class FeedsPaneState extends State<FeedsPane> {
     return a == b;
   }
 
-  /// The channel-selector composer, hosted as a full page inside the reading
-  /// column. Argument list is the client's, verbatim.
+  /// F4 (ledger row 2) — LIVE. The channel-selector composer, hosted as a
+  /// full page inside the reading column. Argument list is
+  /// the client's, verbatim.
   Future<void> _showNewPostBottomSheet() async {
     // Inside one of the user's own channels the post targets it; anywhere
     // else (a list, Bookmarks, Discover) the channel last posted to, then
@@ -1365,9 +1445,9 @@ class FeedsPaneState extends State<FeedsPane> {
     // surface like Bookmarks — no roster.
     if (_isViewingExplore) {
       return ExploreView(
-        // One view per row: without a key the State (and its source) is
-        // reused across rows, so a row change loads nothing and the spinner
-        // waits forever.
+        // One view per row: without a key the State (and its source) was
+        // reused across rows, so a row change loaded nothing and the spinner
+        // waited forever.
         key: ValueKey('explore-${_exploreMode.name}'),
         mode: _exploreMode,
         color: widget.color,
@@ -1393,6 +1473,9 @@ class FeedsPaneState extends State<FeedsPane> {
     }
     if (_isViewingBookmarks) {
       return BookmarksView(
+        key: ValueKey('bookmarks-${_bookmarkList?.id}-$_bookmarksEpoch'),
+        listId: _bookmarkList?.id,
+        reloadToken: _bookmarksReload,
         color: widget.color,
         titleTextSize: _titleTextSize,
         descriptionTextSize: _descriptionTextSize,
@@ -1483,7 +1566,12 @@ class FeedsPaneState extends State<FeedsPane> {
             resolvedContacts: _resolvedContacts,
             onListSelected: _select,
             onChannelSelected: _select,
-            onBookmarksSelected: () => _select(FeedsView.bookmarks),
+            bookmarkLists: _bookmarkLists,
+            selectedBookmarkListId: _bookmarkList?.id,
+            onBookmarkListSelected: _selectBookmarkList,
+            onAllBookmarksSelected: _selectAllBookmarks,
+            onEditBookmarkList: _editBookmarkList,
+            onCreateBookmarkList: _editBookmarkList,
             onDiscoverSelected: () => _select(FeedsView.discover),
             onExploreSelected: _select,
             onManageLists: _showManageListsSheet,
@@ -1663,7 +1751,7 @@ class FeedsPaneState extends State<FeedsPane> {
             size: 20, color: tokens.connectedAccent);
       } else if (_isViewingBookmarks) {
         leadingIcon = Icon(Icons.bookmark_rounded,
-            size: 20, color: tokens.fallbackAccent);
+            size: 20, color: tokens.starkWhite);
       } else if (_selectedChannel != null && _selectedChannel!.isOpen) {
         leadingIcon =
             Icon(Icons.forum_outlined, size: 20, color: tokens.starkWhite);
@@ -1807,9 +1895,47 @@ class FeedsPaneState extends State<FeedsPane> {
 
     // A regular list: once the scroll-away card has left the top, the list's
     // mini stack rides at the right edge, sliding up into place and back
-    // down when the card returns. It is the one door to "Manage [list]" up
-    // here; the card is the door at the top (there is no separate manage
-    // button).
+    // down when the card returns. It is the one
+    // door to "Manage [list]" up here; the card is the door at the top.
+    // Bookmarks: the list being shown (its emoji and name, or just the
+    // chevron for "all"), a door to the bookmark lists sheet.
+    if (_isViewingBookmarks) {
+      final shown = _bookmarkList;
+      trailing = InkResponse(
+        onTap: _openBookmarkLists,
+        radius: 22,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (shown != null) ...[
+                if (shown.icon != null && shown.icon!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
+                    child: Text(shown.icon!,
+                        style: const TextStyle(fontSize: 14)),
+                  ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 110),
+                  child: Text(
+                    shown.name,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: tokens.textDim,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+              Icon(Icons.expand_more_rounded, size: 20, color: tokens.textDim),
+            ],
+          ),
+        ),
+      );
+    }
+
     Widget? listStack;
     if (selList != null &&
         !selList.isSingle &&
@@ -1859,8 +1985,8 @@ class FeedsPaneState extends State<FeedsPane> {
             children: [
               Expanded(child: centerBody),
                 // Right group, in order: [refresh hint] [refresh] [new posts] [sign-in
-                // key] [list faces] [channel tune]. Each is a HeaderSlot:
-                // it rises in from the header's bottom,
+                // key] [list faces] [channel tune]. Each is a HeaderSlot
+                // that rises in from the header's bottom,
                 // and when it leaves its width closes so the others slide
                 // over. The title gives way (Expanded) instead of a fixed
                 // right inset.
@@ -1876,8 +2002,7 @@ class FeedsPaneState extends State<FeedsPane> {
                         )
                       : null,
                 ),
-                // DESKTOP DELTA: a refresh button on the feed header. A
-                // mouse cannot pull the RefreshIndicator,
+                // DESKTOP DELTA: a mouse cannot pull the RefreshIndicator,
                 // so this is its door: the same reload, newest on top (the
                 // refresh tick). It steps out while the refresh runs and the
                 // loader beside it takes the place. Explore has its own.

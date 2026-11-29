@@ -1,4 +1,5 @@
-// BookmarkPostSource — posts from the local bookmark store.
+// BookmarkPostSource — posts from the local bookmark store
+// (the DB/sweep half of the former BookmarksView).
 //
 // A bookmark is a post stored AS AN OBJECT — the full copy of something
 // someone said, kept so it renders exactly as it was seen, independent of any
@@ -22,6 +23,10 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/widgets/media_aspect_cache.dart';
 
 class BookmarkPostSource extends PostSource {
+  /// The bookmark list to show; null = every bookmark of the session.
+  final int? listId;
+  BookmarkPostSource({this.listId});
+
   /// Refresh cadence — hardcoded on purpose so the
   /// numbers are easy to find and change. A healthy bookmark re-syncs after
   /// [_staleAfter]; one the server said is GONE retries only every
@@ -63,7 +68,9 @@ class BookmarkPostSource extends PostSource {
       changed();
       return;
     }
-    final bookmarks = await PublicOS.database.getBookmarkedPosts(sessionAddr);
+    final bookmarks = listId == null
+        ? await PublicOS.database.getBookmarkedPosts(sessionAddr)
+        : await PublicOS.database.getBookmarkedPostsInList(listId!);
     if (isDisposed) return;
     final posts = <Post>[];
     final rowsByKey = <String, BookmarkedPost>{};
@@ -144,7 +151,9 @@ class BookmarkPostSource extends PostSource {
   Future<void> _reloadRowsQuiet(int gen) async {
     final sessionAddr = PublicOS.sessionBlockchainAddress;
     if (sessionAddr == null) return;
-    final bookmarks = await PublicOS.database.getBookmarkedPosts(sessionAddr);
+    final bookmarks = listId == null
+        ? await PublicOS.database.getBookmarkedPosts(sessionAddr)
+        : await PublicOS.database.getBookmarkedPostsInList(listId!);
     if (isDisposed || gen != _sweepGeneration) return;
     final posts = <Post>[];
     final rowsByKey = <String, BookmarkedPost>{};
@@ -158,6 +167,11 @@ class BookmarkPostSource extends PostSource {
     _rowsByKey = rowsByKey;
     changed();
   }
+
+  /// Rows changed underneath (a settings sync): re-read them in place. No
+  /// loading state, so cards that did not change keep theirs (a paused video
+  /// stays paused).
+  Future<void> reloadQuiet() => _reloadRowsQuiet(_sweepGeneration);
 
   /// One-post refresh — the tap/focus hook and the menu's Refresh item.
   Future<void> _refreshOne(Post post, {bool showSnack = false}) async {
@@ -202,6 +216,8 @@ class BookmarkPostSource extends PostSource {
     final key = postIdentityKey(post);
     return PostHooks(
       isUnavailable: _rowsByKey[key]?.unavailable ?? false,
+      // Bookmarks mix posts from many feeds: each card says where it is from.
+      showFeedContext: true,
       onRefreshRequested: () => _refreshOne(post, showSnack: true),
       // Focus = live data: write back a fresh snapshot while the user reads
       // the detail page, so the card is current when they return.

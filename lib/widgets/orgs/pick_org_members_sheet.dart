@@ -21,11 +21,11 @@ import 'package:publicos_desktop/utils/glass_sheet_dialog.dart';
 /// org. Returns the selected `List<Contact>` via `Navigator.pop` (null on
 /// dismiss).
 ///
-/// Grid layout is the shared contact / app grid — `SliverLayoutBuilder` +
-/// explicit math + `mainAxisExtent` + `AutomaticKeepAliveClientMixin` tiles.
-/// Reads density + text size from the same `explorer_grid_size` /
-/// `explorer_text_size` keys the Explorer uses so the picker matches the
-/// user's preferred Contacts-tab density.
+/// Grid layout:
+/// `SliverLayoutBuilder` + explicit math + `mainAxisExtent` +
+/// `AutomaticKeepAliveClientMixin` tiles. Reads density + text size from
+/// the same `explorer_grid_size` / `explorer_text_size` keys the Explorer
+/// uses so the picker matches the user's preferred Contacts-tab density.
 ///
 /// A top-level `showPickOrgMembersSheet(context, …)` that paints its own
 /// glass-dark chrome.

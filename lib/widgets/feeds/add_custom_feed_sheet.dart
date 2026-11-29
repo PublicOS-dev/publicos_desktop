@@ -106,8 +106,8 @@ class _AddCustomFeedSheetState extends State<_AddCustomFeedSheet> {
       });
     } catch (e) {
       if (!mounted) return;
-      // The check never blocks the add: a wrong address only adds a feed
-      // with no posts. A private channel the reader may
+      // The check never blocks the add: an incorrect feed only adds no posts.
+      // A private channel the reader may
       // read, or a feed that is down right now, fails here and still works
       // later. The reason stays on screen above the Add button.
       setState(() {

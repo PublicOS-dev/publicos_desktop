@@ -2043,8 +2043,8 @@ class _GroupHeaderState extends State<_GroupHeader> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        // Open = a really light `glassFill` wash, so it stands out;
-        // a hovered closed header gets half of that, so hover
+        // Open = a really light `glassFill` wash; a hovered closed header
+        // gets half of that, so hover
         // never reads as open. The 14 px inset matches the tiles below, so the
         // wash's edge lines up with theirs and the glyph lines up with their
         // text.

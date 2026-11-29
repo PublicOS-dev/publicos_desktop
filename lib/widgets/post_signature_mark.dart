@@ -6,8 +6,7 @@ import 'package:publicos_core/publicos_core.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 
-/// The post card's time segment with the signature mark. The mark flags
-/// posts that are NOT signed, to encourage signed posts.
+/// The post card's time segment with the signature mark.
 ///
 /// Negative differentiator: a verified signature shows nothing, an UNSIGNED
 /// post gets an amber `!` right of the time, a BAD signature a red one. No
@@ -351,8 +350,8 @@ class PostServerMark extends StatelessWidget {
 }
 
 /// The server dialog: a server that follows the feed protocol on its own,
-/// on the open internet, not within the PublicOS network (the wording must
-/// not make it sound rogue); plus the missing signature, in one line, when
+/// on the open internet, not within the PublicOS network; plus the missing
+/// signature, in one line, when
 /// the post is unsigned as well.
 Future<void> showPostServerDialog(BuildContext context, Post post) {
   final tokens = GlassTokens.of(context);
@@ -469,7 +468,7 @@ const List<Color> _rainbow = [
 ];
 
 /// Reader setting: whether a verified author's name shimmers on
-/// its own, and how often (every 4 to 10 seconds). The `TranslationPrefs` shape — generic settings
+/// its own, and how often. The `TranslationPrefs` shape — generic settings
 /// plus a static cache — and [changes], so names already on screen re-arm
 /// when the settings sheet moves a value.
 class SignatureShimmerPrefs {

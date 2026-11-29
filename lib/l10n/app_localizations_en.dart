@@ -290,6 +290,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errTranslateFailed => 'Couldn\'t translate this.';
 
   @override
+  String get errTranslateDownloadFailed =>
+      'Couldn\'t download the language. Try again.';
+
+  @override
   String notifComment(String name) {
     return '$name commented on your post';
   }
@@ -566,17 +570,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'An unexpected error occurred during initialization. Please try again.';
 
   @override
-  String get lockNoLockTitle => 'Windows Hello is not set up on this computer';
+  String get lockNoLockTitle => 'This phone has no screen lock';
 
   @override
   String get lockNoLockBody =>
-      'PublicOS holds the keys to your accounts. We strongly recommend setting up Windows Hello (a PIN, fingerprint or face) on this computer.\n\nIf you would rather not, you need to set a 6-digit PIN for PublicOS.';
+      'PublicOS holds the keys to your accounts. We strongly recommend setting a screen lock on this phone.\n\nIf you would rather not, you need to set a 6-digit PIN for PublicOS.';
 
   @override
-  String get lockOpenSettings => 'OPEN WINDOWS SETTINGS';
+  String get lockOpenSettings => 'OPEN PHONE SETTINGS';
 
   @override
-  String get lockIHaveSetLock => 'I SET UP WINDOWS HELLO';
+  String get lockIHaveSetLock => 'I SET A SCREEN LOCK';
 
   @override
   String get lockSetPinInstead => 'SET A PIN INSTEAD';
@@ -586,7 +590,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockSetPinBody =>
-      'You will type it every time PublicOS opens.\n\nAfter 10 wrong tries PublicOS locks. If it locks, or you forget the PIN, the only way back in is to reset PublicOS on this computer.';
+      'You will type it every time PublicOS opens.\n\nAfter 10 wrong tries PublicOS locks. If it locks, or you forget the PIN, the only way back in is to reset PublicOS on this phone.';
 
   @override
   String get lockConfirmPinTitle => 'Type the PIN again';
@@ -610,20 +614,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockLockedBody =>
-      'Too many wrong tries. The only way back in is to reset PublicOS on this computer.';
+      'Too many wrong tries. The only way back in is to reset PublicOS on this phone.';
 
   @override
-  String get lockResetButton => 'RESET PUBLICOS ON THIS COMPUTER';
+  String get lockResetButton => 'RESET PUBLICOS ON THIS PHONE';
 
   @override
-  String get lockResetTitle => 'Reset PublicOS on this computer?';
+  String get lockResetTitle => 'Reset PublicOS on this phone?';
 
   @override
   String get lockResetBody =>
-      'This deletes everything PublicOS keeps on this computer: your keys, messages and settings. It cannot be undone. PublicOS closes when it is done.\n\nYour accounts are not deleted. You get back into them the same way you would on a new computer. If this computer holds the only key to an account and you have no backup of it, you lose access to that account.';
+      'This deletes everything PublicOS keeps on this phone: your keys, messages and settings. It cannot be undone.\n\nYour accounts are not deleted. You get back into them the same way you would on a new phone. If this phone holds the only key to an account and you have no backup of it, you lose access to that account.';
 
   @override
   String get lockResetConfirm => 'RESET';
+
+  @override
+  String get lockResetDoneTitle => 'PublicOS was reset';
+
+  @override
+  String get lockResetDoneBody => 'Close the app and open it again.';
+
+  @override
+  String get settingsSecurityTitle => 'Security';
+
+  @override
+  String get securityPinOnDesc =>
+      'PublicOS asks for your 6-digit PIN every time it opens. Once this phone has a screen lock, you can turn the PIN off and PublicOS will open with the phone\'s lock instead.';
+
+  @override
+  String get securityPinOffDesc =>
+      'PublicOS opens with this phone\'s screen lock.';
+
+  @override
+  String get securityTurnOffPinButton => 'TURN OFF PIN';
+
+  @override
+  String get securityTurnOffPinTitle => 'Turn off the PIN?';
+
+  @override
+  String get securityTurnOffPinBody =>
+      'PublicOS will open with this phone\'s screen lock. If you remove the screen lock later, PublicOS will ask you to set a PIN again.\n\nType your PIN to turn it off.';
+
+  @override
+  String get securityPinNeedsLock =>
+      'Set a screen lock on this phone first. Then you can turn off the PIN.';
+
+  @override
+  String get securityPinTurnedOff => 'PIN turned off.';
 
   @override
   String get onbPublicosTitle => 'PublicOS';
@@ -1963,6 +2001,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletActivityReceivedFrom => 'Received from';
 
   @override
+  String get transferDetailFrom => 'FROM';
+
+  @override
+  String get transferDetailTo => 'TO';
+
+  @override
+  String get transferDetailSent => 'sent';
+
+  @override
+  String get transferDetailMoved => 'moved';
+
+  @override
+  String get transferDetailTime => 'Time';
+
+  @override
+  String get transferDetailBlock => 'Block';
+
+  @override
+  String get transferDetailTransaction => 'Transaction';
+
+  @override
   String get walletRemoveWallet => 'Remove wallet';
 
   @override
@@ -3032,6 +3091,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get postCardLinkCopied => 'Link copied';
+
+  @override
+  String get postTooltipComments => 'Comments';
+
+  @override
+  String get postTooltipShare => 'Share';
+
+  @override
+  String get postTooltipBookmark => 'Bookmark';
+
+  @override
+  String get postTooltipBookmarked => 'Remove bookmark';
+
+  @override
+  String get mediaTooltipPlay => 'Play';
+
+  @override
+  String get mediaTooltipLoop => 'Loop';
+
+  @override
+  String get mediaTooltipMute => 'Mute';
+
+  @override
+  String get mediaTooltipUnmute => 'Unmute';
+
+  @override
+  String get mediaTooltipExpand => 'Expand';
+
+  @override
+  String get mediaTooltipPrevious => 'Previous';
+
+  @override
+  String get mediaTooltipNext => 'Next';
 
   @override
   String postCardCouldNotOpenLink(String link) {
@@ -6614,6 +6706,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get messagesSettingsSheetShowBannersSubtitle =>
       'Display contact banner images behind conversation rows.';
+
+  @override
+  String get messagesSettingsSheetPaperMoneyLabel =>
+      'Paper money cards';
+
+  @override
+  String get messagesSettingsSheetPaperMoneySubtitle =>
+      'Receipts and payment requests on paper. Off: dark, like the rest of the chat.';
+
+  @override
+  String get messageWidgetReceiptSent =>
+      'Sent';
 
   @override
   String get messagesSettingsSheetBlockedConvosLabel => 'Blocked conversations';
@@ -10698,16 +10802,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get contactsViewSearchHint => 'Search name, address, or inbox';
 
   @override
-  String get contactsViewFilterStarred =>
-      'Starred';
+  String get contactsViewFilterStarred => 'Starred';
 
   @override
-  String get contactsViewStar =>
-      'Star';
+  String get contactsViewStar => 'Star';
 
   @override
-  String get contactsViewUnstar =>
-      'Remove star';
+  String get contactsViewUnstar => 'Remove star';
 
   @override
   String get contactsViewNoStarred =>
@@ -10718,12 +10819,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only starred contacts raise chain notifications.';
 
   @override
-  String get browserEditProfile =>
-      'Edit profile';
+  String get browserEditProfile => 'Edit profile';
 
   @override
-  String get browserStopEditing =>
-      'Stop editing';
+  String get browserStopEditing => 'Stop editing';
 
   @override
   String get browserStarTooltip =>
@@ -15963,4 +16062,207 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get desktopUpdateOpenPage => 'OPEN THE DOWNLOAD PAGE';
+
+  @override
+  String get bookmarkListsDefaultName => 'Saved';
+
+  @override
+  String get bookmarkListsTitleSave => 'Save to';
+
+  @override
+  String get bookmarkListsTitleBrowse => 'Bookmark lists';
+
+  @override
+  String get bookmarkListsAll => 'All bookmarks';
+
+  @override
+  String get bookmarkListsDone => 'Done';
+
+  @override
+  String get bookmarkListsRemove => 'Remove bookmark';
+
+  @override
+  String bookmarkListsDeleteTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String get bookmarkListsDeleteBody =>
+      'Bookmarks that are only in this list are deleted with it.';
+
+  @override
+  String bookmarkListsSavedTo(String name) {
+    return 'Saved to $name';
+  }
+
+  @override
+  String get settingsSyncTitle => 'Sync lists and bookmarks';
+
+  @override
+  String get settingsSyncSubtitle =>
+      'Keeps your lists, bookmarks and starred contacts the same on all your devices. Stored encrypted on your server.';
+
+  @override
+  String get settingsSyncNow => 'Sync now';
+
+  @override
+  String get settingsSyncRunning => 'Syncing…';
+
+  @override
+  String get settingsSyncNever => 'Not synced yet';
+
+  @override
+  String settingsSyncLast(String when) {
+    return 'Last synced $when';
+  }
+
+  @override
+  String get settingsSyncWaiting =>
+      'Waiting for another of your devices to share the key. Open the app on a device that already syncs.';
+
+  @override
+  String settingsSyncFailed(String reason) {
+    return 'Could not sync: $reason';
+  }
+
+  @override
+  String notifBurned(String amount, String wallet) {
+    return '🔥 Burned $amount from $wallet';
+  }
+
+  @override
+  String notifBurnedFor(String amount, String wallet, String reason) {
+    return '🔥 Burned $amount from $wallet for: $reason';
+  }
+
+  @override
+  String notifFeeShareFor(String amount, String wallet, String reason) {
+    return 'Sent $amount from $wallet to the citizen stipend for: $reason';
+  }
+
+  @override
+  String feeDomainYours(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months months',
+      one: '1 month',
+      zero: 'paid',
+    );
+    return 'your domain, $_temp0';
+  }
+
+  @override
+  String feeDomainOf(String name, int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months months',
+      one: '1 month',
+      zero: 'paid',
+    );
+    return '$name\'s domain, $_temp0';
+  }
+
+  @override
+  String get feeGas => 'extra gas';
+
+  @override
+  String get feePenalty => 'a penalty';
+
+  @override
+  String get feeSubdomain => 'a new subdomain';
+
+  @override
+  String get walletActivityBurned => 'Burned';
+
+  @override
+  String get walletActivityStipend => 'To the citizen stipend';
+
+  @override
+  String get desktopStickerGifToggleImage => 'IMAGE';
+
+  @override
+  String get desktopLockNoLockTitle =>
+      'Windows Hello is not set up on this computer';
+
+  @override
+  String get desktopLockNoLockBody =>
+      'PublicOS holds the keys to your accounts. We strongly recommend setting up Windows Hello (a PIN, fingerprint or face) on this computer.\n\nIf you would rather not, you need to set a 6-digit PIN for PublicOS.';
+
+  @override
+  String get desktopLockOpenSettings => 'OPEN WINDOWS SETTINGS';
+
+  @override
+  String get desktopLockIHaveSetLock => 'I SET UP WINDOWS HELLO';
+
+  @override
+  String get desktopLockSetPinBody =>
+      'You will type it every time PublicOS opens.\n\nAfter 10 wrong tries PublicOS locks. If it locks, or you forget the PIN, the only way back in is to reset PublicOS on this computer.';
+
+  @override
+  String get desktopLockLockedBody =>
+      'Too many wrong tries. The only way back in is to reset PublicOS on this computer.';
+
+  @override
+  String get desktopLockResetButton => 'RESET PUBLICOS ON THIS COMPUTER';
+
+  @override
+  String get desktopLockResetTitle => 'Reset PublicOS on this computer?';
+
+  @override
+  String get desktopLockResetBody =>
+      'This deletes everything PublicOS keeps on this computer: your keys, messages and settings. It cannot be undone. PublicOS closes when it is done.\n\nYour accounts are not deleted. You get back into them the same way you would on a new computer. If this computer holds the only key to an account and you have no backup of it, you lose access to that account.';
+
+  @override
+  String get desktopSecurityPinOnDesc =>
+      'PublicOS asks for your 6-digit PIN every time it opens. Once Windows Hello is set up on this computer, you can turn the PIN off and PublicOS will open with Windows Hello instead.';
+
+  @override
+  String get desktopSecurityPinOffDesc => 'PublicOS opens with Windows Hello.';
+
+  @override
+  String get desktopSecurityTurnOffPinBody =>
+      'PublicOS will open with Windows Hello. If you remove Windows Hello later, PublicOS will ask you to set a PIN again.\n\nType your PIN to turn it off.';
+
+  @override
+  String get desktopSecurityPinNeedsLock =>
+      'Set up Windows Hello on this computer first. Then you can turn off the PIN.';
+
+  @override
+  String notifClaimed(String amount, String wallet) {
+    return 'Claimed $amount into $wallet';
+  }
+
+  @override
+  String notifClaimedOf(String amount, String wallet, String what) {
+    return 'Claimed $amount into $wallet: $what';
+  }
+
+  @override
+  String get incomeStipend => 'citizen stipend';
+
+  @override
+  String get incomeEarnings => 'earnings';
+
+  @override
+  String get incomeBoth => 'earnings and citizen stipend';
+
+  @override
+  String get walletActivityClaimed => 'Claimed';
+
+  @override
+  String get transferDetailBurned => 'burned';
+
+  @override
+  String get transferDetailClaimed => 'claimed';
+
+  @override
+  String get transferDetailStipendParty => 'The citizen stipend';
+
+  @override
+  String get transferDetailClaimParty => 'Your earnings and stipend';
+
+  @override
+  String get transferDetailFor => 'For';
 }

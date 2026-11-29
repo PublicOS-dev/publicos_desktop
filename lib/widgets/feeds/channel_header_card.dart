@@ -12,7 +12,7 @@ import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// The scroll-away header item at the top of a single channel's feed
-/// (social-reads KPI, Session 3). Behaves like a post: it is the first item in
+/// (social-reads KPI). Behaves like a post: it is the first item in
 /// the list and scrolls off as the user moves down — no pinning, no collapse.
 ///
 /// Two independently-optional pieces:
@@ -124,9 +124,10 @@ class ChannelHeaderCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          // The layout: what it's about, who's behind it, then the numbers as
-          // one quiet right-aligned line. No line under it: the top post has
-          // no divider.
+          // Layout A: what it's about, who's behind it, then
+          // the numbers as one quiet right-aligned line. No line under it: the
+          // top post has no divider, and every gap is 4 px
+          // roomier than the first cut.
           if (hasDesc)
             Text(
               desc,
@@ -241,7 +242,8 @@ class _DetailsLine extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 // Grey like the rest of the details line: a link is not a
-                // connected/active state, so no connectedAccent.
+                // connected/active state, so no connectedAccent (styling
+                // guide § monochrome).
                 Icon(Icons.link_rounded, size: 14, color: tokens.textDim),
                 const SizedBox(width: 4),
                 Text(host!, style: dim),
@@ -430,7 +432,7 @@ class _StatsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    // Quiet on purpose, so the numbers do not get in the way: one
+    // Quiet on purpose: one
     // small right-aligned line, the numbers only a step brighter than their
     // words. Still the tap target for the breakdown dialog.
     final word = TextStyle(

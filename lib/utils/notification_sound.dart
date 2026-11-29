@@ -8,8 +8,10 @@ import 'package:publicos_core/publicos_core.dart';
 /// Singleton that generates a short bell chime in memory and plays it
 /// for incoming messages. Togglable via [enabled] / [setEnabled].
 ///
-/// The chime plays on ALL incoming messages; the toggle is in the
-/// Chat-settings dialog. The preference lives in PublicOSSettings
+/// Ported from old_lib/notification_sound.dart (the pre-glass desktop's
+/// chime, restored with Messages M3: chime on ALL
+/// incoming messages, toggle in the Chat-settings dialog). One delta: the
+/// preference moved from SharedPreferences to PublicOSSettings
 /// (`chat_chime_enabled`), the desktop's settings store. The bell itself is
 /// synthesized — C6 + G6 + C7 with exponential decay — so no audio asset
 /// exists or is needed.

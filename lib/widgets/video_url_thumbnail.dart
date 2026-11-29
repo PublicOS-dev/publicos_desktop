@@ -28,7 +28,8 @@ import 'package:zero_cached_video/zero_cached_video.dart';
 /// Cost note (the fallback): `ThumbnailSource.path` needs a local file, so the first decode
 /// pulls the **full** clip to disk via `ZeroVideoCacheManager.getFilePath`.
 /// That's shared with playback (good when the user expands) but is eager work
-/// for a poster the user may never open.
+/// for a poster the user may never open. A server-provided poster URL would be
+/// the cheaper long-term fix.
 class VideoUrlThumbnail extends StatefulWidget {
   final String videoUrl;
   final BoxFit fit;

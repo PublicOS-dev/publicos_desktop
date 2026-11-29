@@ -1,7 +1,7 @@
 // Explore.
 //
-// What the whole network is reading. The fetch lives in ExplorePostSource
-// and the posts tab is the shared
+// What the whole network is reading. Since
+// the fetch lives in ExplorePostSource and the posts tab is the shared
 // PostSurface → PostListView, so trending posts scroll, snap and play like
 // every other post list. This view keeps what is Explore's own: the window
 // chips and the feeds' channel rows (rows, not posts: they never go through
@@ -30,8 +30,9 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/router_helpers.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 
-/// One Explore row of the drawer's EXPLORE section: the rows are the choice,
-/// and the window chips sit inside the two Hot rows.
+/// One Explore row of the drawer's EXPLORE section: Hot posts, Hot feeds,
+/// Latest posts, with filter chips by time inside. The Posts | Feeds toggle
+/// went: the rows are the choice.
 enum ExploreMode { hotPosts, hotFeeds, latest }
 
 class ExploreView extends StatefulWidget {

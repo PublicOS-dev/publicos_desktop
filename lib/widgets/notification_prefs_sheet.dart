@@ -41,8 +41,8 @@ const List<_KindRow> _profileGroup = [
 const List<_KindRow> _networkGroup = [
   _KindRow(NotifKind.vouched, 'Vouches', 'When someone vouches'),
   _KindRow(NotifKind.citizenized, 'New citizens', 'When a private contact becomes a citizen'),
-  // Hidden by product decision: "Rent paid" isn't surfaced. Kept (commented)
-  // so the toggle returns with one uncomment.
+  // Hidden by product decision: "Rent paid"
+  // isn't surfaced. Kept (commented) so the toggle returns with one uncomment.
   // _KindRow(NotifKind.domainPaid, 'Rent paid', 'When a contact pays their rent'),
   _KindRow(NotifKind.evicted, 'Evictions', 'When an account is evicted'),
   _KindRow(NotifKind.nameChanged, 'Name changes', 'When someone changes their name'),

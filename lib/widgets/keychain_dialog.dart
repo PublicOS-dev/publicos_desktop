@@ -382,8 +382,8 @@ class _KeychainDialogState extends State<_KeychainDialog>
             context.l10n.keychainRecoveryWarning,
         secret: keyData['mnemonic'] as String,
       );
-      // Generating a key NEVER switches messaging on (client parity).
-      // The key is stored and listed; the user points XMTP at it
+      // Generating a key NEVER switches messaging on (client parity). The key
+      // is stored and listed; the user points XMTP at it
       // with the SIM, which is also where the publish-inbox offer fires.
       if (mounted) _snack(context.l10n.keychainKeyCreated);
       await _fetchKeys();
@@ -472,8 +472,8 @@ class _KeychainDialogState extends State<_KeychainDialog>
     }
   }
 
-  /// Unload the XMTP client WITHOUT loading another key (first unload, then
-  /// delete). Core's deleteKey only clears the loaded-key
+  /// Unload the XMTP client WITHOUT loading another key: first unload, then
+  /// delete. Core's deleteKey only clears the loaded-key
   /// fields, and only when the key is also the saved selection; it never stops
   /// the stream, closes the native client or flips the connected flag, so the
   /// UI would keep reporting a client for a key that is gone. Same calls
@@ -494,8 +494,8 @@ class _KeychainDialogState extends State<_KeychainDialog>
     PublicOS.currentXmtpKeyLabel = null;
   }
 
-  /// The loaded key's green sim, pressed: unload the key and stop the
-  /// client. Client parity (keychain_sheet._unloadKey): the delete path's
+  /// The loaded key's green sim, pressed: unload and turn the client off.
+  /// Client parity (keychain_sheet._unloadKey): the delete path's
   /// unload with no delete, the saved selection cleared so the next start
   /// does not load it back, then the dialog closes like after a load.
   Future<void> _unloadKey() async {
@@ -902,8 +902,8 @@ class _KeychainDialogState extends State<_KeychainDialog>
   /// Create-a-key dialog - the client's twin (`keychain_sheet._askNewKey`):
   /// avatar (random to start, tap to pick), label, and one line saying what
   /// generating does NOT do. Null on cancel.
-  /// [forImport]: the same prompt for an IMPORTED key (name and icon are
-  /// picked when importing too) — import title + hint, IMPORT as
+  /// [forImport]: the same prompt for an IMPORTED key (name and icon picked
+  /// when importing too) — import title + hint, IMPORT as
   /// the action, and no "generating does not…" line.
   Future<_NewKey?> _askNewKey({bool forImport = false}) {
     final controller = TextEditingController();
@@ -1066,8 +1066,9 @@ class _KeychainDialogState extends State<_KeychainDialog>
       context: context,
       builder: (ctx) {
         final tokens = GlassTokens.of(ctx);
-        // Severity rule: destructive = red icon + red uppercase title, body
-        // in textDim.
+        // Severity canon (styling_guide § severity): destructive = red icon +
+        // red uppercase title, body in textDim. Was a themed AlertDialog with
+        // a raw `Colors.red` action, the last outdated dialog in the keychain.
         final accent = destructive
             ? Theme.of(ctx).colorScheme.error
             : tokens.starkWhite;
@@ -1381,7 +1382,7 @@ class _KeychainDialogState extends State<_KeychainDialog>
         children: [
           // White, not teal: the client's keychain header draws its key glyph in
           // the plain foreground, and teal is reserved for ACTIVE/connected state
-          // — the header is not a state.
+          // (styling_guide grey-palette rule) — the header is not a state.
           Icon(Icons.vpn_key_rounded, color: tokens.starkWhite, size: 20),
           const SizedBox(width: 10),
           Text(
@@ -2106,8 +2107,7 @@ class _KeychainDialogState extends State<_KeychainDialog>
             onTap: () => _exportKey(label),
             tokens: tokens,
           ),
-          // The QR key handoff, SHOWING side only: desktop shows the QR, it
-          // does not read one; the phone scans it.
+          // The QR key handoff, SHOWING side only; the phone scans it.
           _KeychainActionRow(
             icon: Icons.qr_code_2_rounded,
             label: context.l10n.keychainActionAddToInbox,

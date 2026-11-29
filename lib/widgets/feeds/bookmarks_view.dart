@@ -31,8 +31,18 @@ class BookmarksView extends StatefulWidget {
   final bool showFullScreenLoader;
   final ValueChanged<bool>? onLoadingChanged;
 
+  /// The bookmark list to show; null = every bookmark. Give the view a key
+  /// that changes with it: the source is made once per State.
+  final int? listId;
+
+  /// Goes up when the stored bookmarks changed underneath (a settings sync):
+  /// the view re-reads them in place, keeping its cards.
+  final int reloadToken;
+
   const BookmarksView({
     super.key,
+    this.listId,
+    this.reloadToken = 0,
     this.color,
     this.titleTextSize,
     this.descriptionTextSize,
@@ -48,7 +58,14 @@ class BookmarksView extends StatefulWidget {
 }
 
 class _BookmarksViewState extends State<BookmarksView> {
-  final BookmarkPostSource _source = BookmarkPostSource();
+  late final BookmarkPostSource _source =
+      BookmarkPostSource(listId: widget.listId);
+
+  @override
+  void didUpdateWidget(BookmarksView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.reloadToken != widget.reloadToken) _source.reloadQuiet();
+  }
 
   @override
   void dispose() {

@@ -206,8 +206,9 @@ class SiteKeyPicker extends StatelessWidget {
             ),
             // The web-key pointer, drawn exactly as the keychain draws it:
             // filled globe when this is the one, outlined otherwise. Green is
-            // the ONLY thing that says "preferred" (there is no text tag),
-            // and the keychain's toggle is not the only way to move it.
+            // now the ONLY thing that says "preferred" — the text tag is gone —
+            // and with the control living here the keychain's toggle is no
+            // longer the only way to move it.
             // Two on/off glyphs, no checkbox: the KEY
             // is "active on this site" (green when on), the EYE is "visible
             // to this site". Interlocked by the host — see the sheet state.
@@ -544,9 +545,11 @@ class _SiteKeysSheetState extends State<SiteKeysSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // The rows come FIRST, with no preamble: the bottom legend
-                  // explains the two glyphs in a few words, next to the
-                  // glyphs it describes.
+                  // The rows come FIRST, with no preamble. The 55-word
+                  // paragraph that used to sit here (`siteKeysSheetSubtitle`,
+                  // kept in the arb) explained the two glyphs in prose; the
+                  // bottom legend does it in six words, next to the glyphs it
+                  // describes.
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(

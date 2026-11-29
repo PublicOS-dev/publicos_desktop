@@ -479,8 +479,8 @@ class _SubscribeSheetState extends State<_SubscribeSheet> {
       setState(() => _error = context.l10n.netNoSession);
       return;
     }
-    // An SSP's rules come right before the transaction; subscribing IS the
-    // acceptance. Closing the sheet stops here.
+    // An SSP's rules come right before
+    // the transaction; subscribing IS the acceptance. Closing the sheet stops here.
     final entry = _entry;
     if (widget.kind == ProviderKind.ssp && entry != null) {
       final go = await showServerRulesSheet(context,
@@ -682,8 +682,8 @@ class _SubscribeSheetState extends State<_SubscribeSheet> {
 
 // ─── Top-up sheet (the shared service balance) ──────────────────────────────
 
-/// Deposit into the one balance both providers draw from. By AMOUNT, not by
-/// months (months are only a way to size the deposit);
+/// Deposit into the one balance both providers draw from (subs_v2). By AMOUNT
+/// since (months were only ever a way to size the deposit);
 /// the line under the field translates it back: about N months of the services
 /// you are subscribed to, at today's fees. Below a provider's min-subscriber
 /// gate nothing is drawn, and the sheet says so instead of promising months.
@@ -1591,9 +1591,10 @@ const Set<String> kAutoProviderSlugs = {
 /// hence the fallback to the whole pool rather than a failure), then the
 /// **LOWEST** subscriber count: spread new accounts across our own nodes.
 ///
-/// Lowest, not highest: sorting highest first would concentrate accounts to
-/// get one provider over its `minSubscribers` gate, an argument about
-/// third-party providers competing for
+/// History, because this reversed a documented decision: from 09-02 to 09-06
+/// this sorted **highest** first —
+/// "concentrate to get one provider over its `minSubscribers` gate, or nobody
+/// is ever paid". That argument is about third-party providers competing for
 /// a fee floor. The auto pool is our own three slugs, so the gate is not what
 /// the pick should optimise; balancing load across the three regions is. If
 /// non-allow-listed providers ever enter the auto pool, revisit — the

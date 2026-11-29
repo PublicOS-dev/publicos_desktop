@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 /// reader's own double-tap emoji, big, rises from where the finger landed,
 /// growing the whole way and fading at the end, with a handful of confetti
 /// lines flying out of it: each a comet on its own path that shifts colour
-/// as it goes, some of them tying one loop on the way (one at most per line,
-/// not always). Every burst rolls its drift, lines, loops and colours from
+/// as it goes, some of them tying one loop on the way.
+/// Every burst rolls its drift, lines, loops and colours from
 /// [seed], so two taps never look the same. Paints only; the host places it
 /// and drops it on [onDone].
 class ReactionBurst extends StatefulWidget {

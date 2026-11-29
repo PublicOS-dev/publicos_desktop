@@ -22,6 +22,7 @@ import 'package:publicos_desktop/widgets/feeds/feeds_settings_sheet.dart'
     show parsePostLayoutMode;
 import 'package:publicos_desktop/widgets/feeds/post_card.dart';
 import 'package:publicos_desktop/widgets/feeds/post_list_view.dart';
+import 'package:publicos_desktop/widgets/feeds/bookmark_lists_sheet.dart';
 import 'package:publicos_desktop/widgets/feeds/post_source.dart';
 import 'package:publicos_desktop/widgets/pixel_rain_loading_label.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
@@ -274,9 +275,70 @@ class _PostSurfaceState extends State<PostSurface> implements PostListHost {
   bool _isBookmarked(Post post) =>
       _bookmarkedPostKeys.contains(postIdentityKey(post));
 
+  /// With more than one bookmark list the button opens the save-to-lists
+  /// sheet (the post ends in exactly the lists checked; none = removed). With
+  /// only the default list it stays the one-tap toggle it always was.
+  Future<bool> _bookmarkThroughLists(Post post) async {
+    final sessionAddr = PublicOS.sessionBlockchainAddress;
+    if (sessionAddr == null) return true;
+    final lists = await loadBookmarkLists(context);
+    if (!mounted) return true;
+    final key = postIdentityKey(post);
+    final wasBookmarked = _bookmarkedPostKeys.contains(key);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final companion = BookmarkedPostsCompanion(
+      postUid: Value(post.uid),
+      title: Value(post.title),
+      feedUrl: Value(post.feedUrl),
+      postJson: Value(jsonEncode(post.toJson())),
+      sessionAddress: Value(sessionAddr),
+      bookmarkedAt: Value(now),
+      updatedAt: Value(now),
+    );
+    Set<int> chosen;
+    if (lists.length <= 1) {
+      // One list: nothing to choose. Un-bookmarking keeps its own path.
+      if (wasBookmarked || lists.isEmpty) return false;
+      chosen = {lists.first.id};
+    } else {
+      final current = await PublicOSFeedLists.getBookmarkListIdsForPost(
+          post.uid,
+          feedUrl: post.feedUrl);
+      if (!mounted) return true;
+      final picked =
+          await showSaveToBookmarkListsSheet(context, current: current);
+      if (picked == null || !mounted) return true;
+      chosen = picked;
+    }
+    HapticFeedback.mediumImpact();
+    final ok = await PublicOSFeedLists.setBookmarkLists(companion, chosen);
+    if (!mounted) return true;
+    if (!ok) return true; // Core logged why; the button keeps its state
+    final l10n = context.l10n;
+    if (chosen.isEmpty) {
+      setState(() => _bookmarkedPostKeys.remove(key));
+      widget.source.didUnbookmark(post);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.postsListBookmarkRemoved)),
+      );
+    } else {
+      setState(() => _bookmarkedPostKeys.add(key));
+      final names = lists
+          .where((l) => chosen.contains(l.id))
+          .map((l) => l.name)
+          .join(', ');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.bookmarkListsSavedTo(names))),
+      );
+    }
+    return true;
+  }
+
   Future<void> _toggleBookmark(Post post) async {
     final sessionAddr = PublicOS.sessionBlockchainAddress;
     if (sessionAddr == null) return;
+    if (await _bookmarkThroughLists(post)) return;
+    if (!mounted) return;
     final key = postIdentityKey(post);
     final isCurrentlyBookmarked = _bookmarkedPostKeys.contains(key);
 

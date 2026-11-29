@@ -427,7 +427,7 @@ class _TipBurstState extends State<_TipBurst>
     final n = _emojiCount[lv];
     // The cone is split into n equal slices and each emoji takes one, at a
     // random spot inside it, so they always fan out (a fully random pick
-    // could send them all the same way, seen on device 11-20). Slices are
+    // could send them all the same way). Slices are
     // shuffled so the launch order doesn't sweep left to right.
     final slice = 2 * _coneHalf / n;
     final order = List.generate(n, (i) => i)..shuffle(r);

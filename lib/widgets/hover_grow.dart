@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Desktop hover feedback for an emoji cell: the hovered emoji grows and
-/// shrinks back when un-hovered, while its container keeps its size. The
-/// hover area FILLS
+/// Desktop hover feedback for an emoji cell. The hover area FILLS
 /// the cell it is placed in (the parent's max constraints), the glyph sits
 /// centred in it, so neighbouring cells hand the hover over with no dead
 /// strip between them. Scales [child] by

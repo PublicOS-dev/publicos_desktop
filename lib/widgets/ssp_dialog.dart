@@ -84,8 +84,8 @@ class _SspDialogState extends State<_SspDialog> {
   bool _isCitizen = false;
   // Operator agreement: null = not read (or not a citizen).
   bool? _operatorSigned;
-  // Registration allowlist: false = the SSP registry is invite-only and this
-  // account is not listed; null = unknown.
+  // Registration allowlist: false = the SSP
+  // registry is invite-only and this account is not listed; null = unknown.
   bool? _registrationAllowed;
   // One section open at a time, the Services / Account / Settings accordion.
   String? _openGroup = 'connection';
@@ -2025,8 +2025,8 @@ class _GroupHeaderState extends State<_GroupHeader> {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
-        // Open = a really light `glassFill` wash, so it stands out; a
-        // hovered closed header gets half of that, so hover
+        // Open = a really light `glassFill` wash so it stands out; a hovered
+        // closed header gets half of that, so hover
         // never reads as open. The 14 px inset matches the tiles below, so the
         // wash's edge lines up with theirs and the glyph lines up with their
         // text.

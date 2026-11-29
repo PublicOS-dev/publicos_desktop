@@ -108,8 +108,7 @@ class _AddToListsSheetState extends State<_AddToListsSheet> {
   /// listId → feed count for display
   final Map<int, int> _feedCount = {};
 
-  /// Who each list follows, people + feeds, for its row: a list's feed count
-  /// alone would leave out the people it follows.
+  /// Who each list follows, people + feeds, for its row.
   final Map<int, ListFollowSummary> _summaries = {};
 
   /// The single-flagged list currently containing this feed (if any).
@@ -777,7 +776,7 @@ class _ListRow extends StatelessWidget {
   });
 
   /// The header's mini stack, smaller, then the counts: the people this list
-  /// follows and its feeds, as `[icons][count]`.
+  /// follows and its feeds.
   Widget _subtitle(BuildContext context, GlassTokens tokens) {
     final s = summary;
     final style = TextStyle(color: tokens.textDim, fontSize: 12);

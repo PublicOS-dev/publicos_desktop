@@ -53,8 +53,8 @@ class NaturalRatioMedia extends StatefulWidget {
   /// The box keeps the full width even when [maxHeight] caps the height, and
   /// the media is CONTAINED, centred, on black: the pillarbox. A portrait clip
   /// in a wide reading column sits in the middle with black stripes either
-  /// side instead of hugging the left edge (desktop lone videos). A clip
-  /// that already fills the width looks the same as cover.
+  /// side instead of hugging the left edge (desktop lone videos). A clip that
+  /// already fills the width looks the same as cover.
   /// Default false.
   final bool contain;
   /// A video's expand, reachable by the host ([TappableMedia.expandHandle]).

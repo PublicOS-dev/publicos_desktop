@@ -4,10 +4,11 @@ import 'package:publicos_core/publicos_core.dart';
 import 'package:publicos_desktop/screens/channel_settings_page.dart';
 import 'package:publicos_desktop/router_helpers.dart';
 
-/// Follow notifications point at a CHANNEL, not a post: a follow request's
-/// `item_url` is the channel the stranger wants into, an approval's the
-/// channel the reader was let into. Two targeted openers, both app-internal
-/// (no publicos.dev link shape).
+/// Follow notifications point at a CHANNEL, not a post:
+/// a follow request's `item_url` is the channel the stranger
+/// wants into, an approval's the channel the reader was let into. Two
+/// targeted openers, both app-internal (no publicos.dev shape, the lobby's
+/// three identifier-class prefixes are untouched).
 
 /// Fetch the channel object behind any URL under it, signed when the reader
 /// signs there (the owner always does), so the settings page gets the full

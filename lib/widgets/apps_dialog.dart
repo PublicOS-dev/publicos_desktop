@@ -7,8 +7,8 @@ import '../screens/apps_view.dart';
 import '../theme/glass_tokens.dart';
 import '../utils/app_history.dart';
 
-/// Apps as a BIG DIALOG (the rail's pinned Apps button, under the
-/// last-visited history, opens it). Thin shell: header +
+/// Apps as a BIG DIALOG (the rail's pinned Apps
+/// button, under the last-visited history, opens it). Thin shell: header +
 /// close; every behavior lives in the ported [AppsView] (the client's explorer
 /// Apps tab — Bookmarked · My apps · All, search under All, register, grid
 /// settings). Same shell as `wallet_dialog.dart`.

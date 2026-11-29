@@ -19,8 +19,9 @@ import 'package:zero_cached_image/zero_cached_image.dart';
 /// [ListMiniStack], so the two never disagree.
 ///
 /// Both lists come out **latest poster first**: ranked by the newest post
-/// each one has in the list's cached deck, so the six tiles of a big list
-/// are the six who posted last. Anyone with no cached post keeps the follow order, behind
+/// each one has in
+/// the list's cached deck, so the six tiles of a big list are the six who
+/// posted last. Anyone with no cached post keeps the follow order, behind
 /// the ones that did.
 class ListFollowSummary {
   final List<Contact> people;
@@ -125,16 +126,15 @@ class ListFollowSummary {
 }
 
 /// The scroll-away header at the top of a LIST's feed, in the slot a single
-/// channel uses for its description ([ChannelHeaderCard]: same behaviour and
-/// placement, different contents). It is two [PhotoStack]s side by side: the
-/// people the list
+/// channel uses for its description ([ChannelHeaderCard]). Since
+/// it is two [PhotoStack]s side by side: the people the list
 /// follows and its individual feeds, each a fan of tiles over a box that
 /// carries the count. An empty side is not there at all, and a list that
 /// follows nothing shows one line inviting the first follow. Any tap opens
 /// "Manage [list]" (the Manage button itself lives in the inline header).
 ///
-/// The tiles rise from behind the boxes once their images are on disk: the
-/// card fetches the shown tiles' images first, with a
+/// Since the tiles rise from behind the boxes once their images
+/// are on disk: the card fetches the shown tiles' images first, with a
 /// ceiling so a slow host never keeps the stack empty, then plays the rise
 /// once per summary. Scrolling away and back does not replay it.
 ///
@@ -164,9 +164,8 @@ class _ListHeaderCardState extends State<ListHeaderCard>
   /// The summary whose rise already played, by WHO IS IN IT ([_signature]).
   /// Static, so the card coming back after a scroll (a fresh State) shows
   /// its tiles in place. Not by object: every reload of the feed hands the
-  /// card a fresh summary of the same list, and the rise would replay each
-  /// time one finished, e.g. on coming back from Contacts. It plays the first
-  /// time the reader lands here and not again when a load finishes.
+  /// card a fresh summary of the same list, and the rise replayed each time
+  /// one finished, e.g. on coming back from Contacts.
   static String? _played;
 
   /// The people and feeds a summary holds, order aside: a reload that only
@@ -360,10 +359,11 @@ class _ListHeaderCardState extends State<ListHeaderCard>
 }
 
 /// A handful of tiles fanned over a box, like photos spilling out of a
-/// frame. Every count from 1 to 6 has its own hand-placed shape, a symmetric
-/// arc that tilts outward from the middle and widens with the count; a
-/// formula that spreads any count over the full width would put two tiles
-/// at the far ends. The box hugs its label, the count over the word, and
+/// frame. Since every count from 1 to 6
+/// has its own hand-placed shape, a symmetric arc that tilts outward from
+/// the middle and widens with the count; the old formula spread any count
+/// over the full width, so two tiles sat at the far ends. The box hugs its
+/// label, the count over the word, and
 /// is never narrower than the fan. The tiles are whatever the caller hands
 /// in (contact icons, favicons), already sized [tileSize], latest first.
 ///
@@ -511,7 +511,7 @@ class PhotoStack extends StatelessWidget {
 }
 
 /// The same follows in one short row: the people as a small Members stack
-/// (30 px lead) and
+/// (30 px lead, 8 px up from the 10-27 header's 22) and
 /// the feeds as a favicon stack. Sits left of the Manage button in the
 /// inline header once [ListHeaderCard] has scrolled away. A tap opens
 /// "Manage [list]".
@@ -657,8 +657,8 @@ class _ListMiniStackFlyInState extends State<ListMiniStackFlyIn>
   /// Icon [i]'s horizontal offset right now (0 = at rest).
   double _dx(int i) {
     if (_leaving) {
-      // The speeds are mirrored on the way out, not just the animation:
-      // the RIGHTMOST icon is the fastest and each one to
+      // The speeds are mirrored on the way out: the RIGHTMOST icon is the
+      // fastest and each one to
       // its left a bit slower, so they leave in the reverse of the order
       // they came in and none flies across another.
       final n = math.max(1, ListMiniStack.iconCount(widget.summary));
@@ -668,7 +668,9 @@ class _ListMiniStackFlyInState extends State<ListMiniStackFlyIn>
       final p = ((1 - _c.value) / share).clamp(0.0, 1.0);
       return _travel * Curves.easeInBack.transform(p);
     }
-    // Arriving from the LEFT, fading in, leftmost icon first. A short travel,
+    // Arriving from the LEFT, fading in, leftmost icon first (;
+    // until then they
+    // flew in from past the right edge with an overshoot). A short travel,
     // so an icon never crosses the header's other buttons.
     return -_arriveTravel * (1 - Curves.easeOutCubic.transform(_arriveP(i)));
   }

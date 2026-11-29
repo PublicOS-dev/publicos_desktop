@@ -4,8 +4,8 @@ import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/utils/doc_types.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// A non-media attachment in the post carousel (a PDF or another kind of
-/// file). The family glyph and tint come from `doc_types.dart`, chosen by
+/// A non-media attachment in the post carousel.
+/// The family glyph and tint come from `doc_types.dart`, chosen by
 /// the attachment's MIME first (the server stores 23 of its 32 allowed
 /// types as `.bin`, so the extension cannot be trusted; the MIME can), then
 /// by the filename. A tap opens the URL outside the app.

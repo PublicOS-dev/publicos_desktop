@@ -104,8 +104,7 @@ class ComposePostPage extends StatefulWidget {
   });
 
   /// The channel the user last posted to from the picker, remembered per
-  /// account in a settings record (so that, with no own channel on screen,
-  /// the composer does not just open on the first channel in the list).
+  /// account in a settings record.
   /// Written on a successful NEW post from the picker; edits and community
   /// (forced-channel) posts do not count.
   static const String lastChannelKey = 'compose_last_channel_id';
@@ -399,10 +398,11 @@ class _ComposePostPageState extends State<ComposePostPage> {
     final existing = widget.existing;
     if (existing != null) {
       // The post's OWN channel, never a stand-in: the edit door (the post
-      // card's menu) passes no channel list, and a `.first` fallback would
-      // give the pill "Pick a channel" or another channel's name and privacy.
-      // On edit the channel is locked. Not in the list →
-      // read it from the post's own server below (_resolveEditChannel).
+      // card's menu) passes no channel list, and the old `.first` fallback
+      // gave the pill "Pick a channel" or another channel's name and privacy
+      // gave the pill "Pick a channel" or another channel's name and privacy.
+      // Not in the list → read it from the post's own server below
+      // (_resolveEditChannel).
       _channel = widget.channels
           .where((c) => c.id == existing.channelId)
           .cast<Channel?>()
@@ -1941,7 +1941,7 @@ class _TopBar extends StatelessWidget {
   final VoidCallback onClose;
   final VoidCallback onPost;
 
-  /// The post's targets, right of the close button (kept out
+  /// The post's targets, right of the close button (out
   /// of the preview's author line, so the card reads as it will be shown):
   /// the feed pill, the language pill, and, with a hero in the draft, the
   /// media-post toggle (`_MediaPostToggle`); null hides it.
@@ -2486,8 +2486,7 @@ class _DraftTile extends StatelessWidget {
           face,
           _UploadScrim(media: media, ringSize: natural ? 32 : 24),
           // A video's top-right corner belongs to the player's expand
-          // button, so a video's × always sits bottom-right (compact too),
-          // where it cannot overlap the expand button.
+          // button, so a video's × always sits bottom-right (compact too).
           Positioned(
             top: (removeAtBottom || media.isVideo) ? null : 8,
             bottom: (removeAtBottom || media.isVideo) ? 8 : null,

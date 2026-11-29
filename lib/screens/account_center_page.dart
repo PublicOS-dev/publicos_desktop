@@ -30,10 +30,10 @@ import 'package:publicos_desktop/widgets/flag_sheet.dart';
 /// add/remove, your recovery contacts, friend-recovery multi-step flow, accent
 /// colour, create-new-account helper.
 ///
-/// This page also carries what the browser's self-account Settings tab would
-/// (`UserAccountSettings`): the recovery-contacts and accent-colour
-/// sections, and the devices list ([_buildDevicesCard]). The browser shows
-/// no Settings tab when you
+/// It absorbed the browser's self-account
+/// Settings tab (`UserAccountSettings`): its recovery-contacts and accent-colour
+/// sections moved here, its devices list was dropped as a duplicate of
+/// [_buildDevicesCard]. The browser no longer shows a Settings tab when you
 /// browse yourself; it still does for every other contact type.
 class AccountCenterPage extends StatefulWidget {
   const AccountCenterPage({super.key});
@@ -741,8 +741,8 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
 
   // ── My recovery contacts ─────────────────────────────────────────────
   //
-  // The picker sheet is reused from UserAccountSettings' file rather than
-  // re-implemented.
+  // Absorbed from UserAccountSettings. The
+  // picker sheet is reused from that file rather than re-implemented.
 
   void _showAddRecoveryContactSheet() {
     final tokens = GlassTokens.of(context);
@@ -1264,7 +1264,7 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
       padding: EdgeInsets.zero,
       children: [
         SizedBox(height: kToolbarHeight + 60),
-        // The Services / Settings grammar:
+        // Restyled to the Services / Settings grammar:
         // the identity block stays on top, always visible (it carries the
         // domain status, so an overdue domain is never folded away); every
         // other card is a collapsible group, one open at a time.
@@ -1876,8 +1876,7 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
     );
   }
 
-  /// The citizen's own exit (renounceCitizenship). Two dialogs in front of
-  /// it, see
+  /// The citizen's own exit (renounceCitizenship). Two dialogs in front of it, see
   /// `renounce_citizenship_dialogs.dart`; the write itself is one tx, then a
   /// full reload so the pill, the ticket chip, the create-account card and
   /// the domain status all follow.
@@ -2504,11 +2503,10 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
       height: _accentSwatchSize,
       // DESKTOP DELTA: Flutter's default ScrollBehavior only lets
       // touch/stylus DRAG a scrollable, so with a mouse the swatches past the
-      // pane edge would be unreachable by dragging — and with 53 presets most
-      // of the ramp is off-screen. Same fix as the Messages
-      // chip bar (`explorer_chip.dart`). ⚠ The wheel does not work on its
-      // own either (a mouse wheel sends dy
-      // only, a horizontal list ignores it). [HorizontalWheel] fixes that.
+      // pane edge were unreachable by dragging — and with 53 presets most of
+      // the ramp is off-screen. Same fix and same precedent as the Messages
+      // chip bar (`explorer_chip.dart:177`, found 07-25). A mouse wheel sends dy
+      // only, and a horizontal list ignores it; [HorizontalWheel] fixes that.
       child: HorizontalWheel(
         child: ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(

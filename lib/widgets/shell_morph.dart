@@ -17,7 +17,7 @@ class ShellPaneShape {
 }
 
 /// Animates the shell's pane area between two pane shapes instead of hard
-/// swapping them (shell-wide, single ↔ split in both directions).
+/// swapping them (applied shell-wide, single ↔ split in both directions).
 ///
 /// **Single → split.** The outgoing single card *becomes* the content card:
 /// its left edge travels right from the rail to `listWidth + gap` while its

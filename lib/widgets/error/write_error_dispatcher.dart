@@ -8,7 +8,8 @@ import 'package:publicos_desktop/widgets/error/error_l10n.dart';
 
 /// Snackbar-level error dispatcher for signed-write failures.
 ///
-/// Routes SSP gate failures to the right Treasury affordance per code:
+/// Routes SSP gate failures to the
+/// right Treasury affordance per code:
 ///
 ///  - `SSP_NOT_SUBSCRIBED` → SUBSCRIBE → Treasury
 ///  - `SSP_WRONG`          → SWITCH    → Treasury

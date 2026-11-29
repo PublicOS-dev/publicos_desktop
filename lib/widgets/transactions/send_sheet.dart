@@ -214,9 +214,9 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
   String? _selectedTargetWalletAddress;
 
   // Exact-target callers (request-pay, tip cards): who owns the wallet being
-  // paid, looked up MainSafe first, then linked wallets (never session
-  // keys). `_exactOwnerChecked` stays false while the lookup runs and after
-  // it failed; off 4489 Send waits for it.
+  // paid, looked up MainSafe first, then linked wallets (never session keys).
+  // `_exactOwnerChecked` stays false while the
+  // lookup runs and after it failed; off 4489 Send waits for it.
   bool _exactOwnerChecked = false;
   bool _exactTargetIsMainSafe = false;
   String? _exactOwnerName; // null = the address belongs to no account
@@ -695,7 +695,7 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
         _selectedTargetWalletAddress = def['address'];
       } else {
         // Empty directory: the account's main Safe, never the account itself
-        // (OX sent to an account address is stuck).
+        // (OX sent to an account address was stuck).
         _selectedTargetWalletName = null;
         _selectedTargetWalletAddress = await _neverAnAccount(account.eip55With0x);
         if (_selectedTargetWalletAddress == null) _targetLookupFailed();

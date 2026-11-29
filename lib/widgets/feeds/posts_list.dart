@@ -1,11 +1,13 @@
 // PostsList — a feed-backed post list (feeds_view body, browser channel tab,
 // the feed reader page).
 //
-// This is a THIN wrapper: it owns one [FeedPostSource] (the fetch engine —
-// roster, cache, pages, gates, header data, verbs) and shows it through
-// [PostSurface], which switches between the whole-view screens and the
-// renderer, [PostListView]. The roster arrives as a new `feeds` value on any
-// mutation and `refreshTick` re-fetches after the host's own compose.
+// Since this is a THIN wrapper: it owns
+// one [FeedPostSource] (the fetch engine — roster, cache, pages, gates,
+// header data, verbs; the roster model, unchanged) and
+// shows it through [PostSurface], which switches between the whole-view
+// screens and the renderer, [PostListView]. Hosts construct this exactly as
+// before; the roster still arrives as a new `feeds` value on any mutation
+// and `refreshTick` still re-fetches after the host's own compose.
 //
 // Bookmarks are not a feed — see BookmarksView, which shows a
 // BookmarkPostSource through the same surface and renderer.
@@ -74,8 +76,8 @@ class PostsList extends StatefulWidget {
   /// The "N new" chip handed to a header (see [PostListView.onHeldDocked]).
   final ValueChanged<Widget?>? onHeldDocked;
 
-  /// The "Unfollow" button on the Channel-not-found screen. Null → the
-  /// screen shows no button (a
+  /// The "Unfollow" button on the Channel-not-found screen.
+  /// Null → the screen shows no button (a
   /// standalone channel pick or browser tab has nothing to unfollow here).
   final VoidCallback? onUnfollowGone;
 

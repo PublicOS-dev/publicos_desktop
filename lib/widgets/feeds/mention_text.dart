@@ -221,3 +221,120 @@ class _MentionTextState extends State<MentionText> {
     return r;
   }
 }
+
+/// A card's text, sized to the box it is given.
+///
+/// A card's text used to take its size from the card's width alone, so
+/// anything longer than a few words ended in an ellipsis. Here the text
+/// starts at [style]'s size, the largest, and steps down through [steps]
+/// until the whole text fits; it never goes under [minFontSize], and only
+/// a text that does not fit even there is cut with an ellipsis. Fixed steps,
+/// not any size, so cards side by side land on the same few sizes.
+///
+/// What is measured is what is shown: a mention counts as its name
+/// (`@assistant`), not as its 44-character token, and the size is picked
+/// again when a name arrives.
+class FittedMentionText extends StatefulWidget {
+  const FittedMentionText(
+    this.text, {
+    super.key,
+    required this.style,
+    required this.minFontSize,
+    this.textAlign,
+    this.alignment = Alignment.center,
+  });
+
+  final String text;
+  final TextStyle style;
+  final double minFontSize;
+  final TextAlign? textAlign;
+  final Alignment alignment;
+
+  static const List<double> steps = [1.0, 0.85, 0.72, 0.6];
+
+  @override
+  State<FittedMentionText> createState() => _FittedMentionTextState();
+}
+
+class _FittedMentionTextState extends State<FittedMentionText> {
+  final MentionResolver _resolver = MentionResolver();
+
+  @override
+  void initState() {
+    super.initState();
+    _resolver.addListener(_onResolved);
+  }
+
+  void _onResolved() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _resolver.removeListener(_onResolved);
+    _resolver.dispose();
+    super.dispose();
+  }
+
+  /// The text as it is painted: each mention as its name, or as the short
+  /// address while the name is not known yet.
+  String _shown() {
+    final out = StringBuffer();
+    for (final seg in parseMentions(widget.text)) {
+      switch (seg) {
+        case TextSegment(:final text):
+          out.write(text);
+        case MentionRef(:final address):
+          out.write('@${_resolver.nameOf(address) ?? truncatedAddress(address)}');
+      }
+    }
+    return out.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      final double largest = widget.style.fontSize ?? 14;
+      final double smallest =
+          widget.minFontSize < largest ? widget.minFontSize : largest;
+      double chosen = largest;
+      if (c.maxWidth.isFinite && c.maxHeight.isFinite) {
+        chosen = smallest; // what stays when nothing fits: cut at the floor
+        final shown = _shown();
+        final scaler = MediaQuery.textScalerOf(context);
+        final direction = Directionality.of(context);
+        for (final step in FittedMentionText.steps) {
+          final double size =
+              largest * step < smallest ? smallest : largest * step;
+          final painter = TextPainter(
+            text: TextSpan(
+                text: shown, style: widget.style.copyWith(fontSize: size)),
+            textAlign: widget.textAlign ?? TextAlign.start,
+            textDirection: direction,
+            textScaler: scaler,
+          )..layout(maxWidth: c.maxWidth);
+          final fits = painter.height <= c.maxHeight;
+          painter.dispose();
+          if (fits) {
+            chosen = size;
+            break;
+          }
+        }
+      }
+      final int lines = c.maxHeight.isFinite
+          ? (c.maxHeight / (chosen * 1.25)).floor().clamp(1, 1000)
+          : 3;
+      return Align(
+        alignment: widget.alignment,
+        child: MentionText(
+          widget.text,
+          resolver: _resolver,
+          style: widget.style.copyWith(fontSize: chosen),
+          textAlign: widget.textAlign,
+          maxLines: lines,
+          overflow: TextOverflow.ellipsis,
+        ),
+      );
+    });
+  }
+}

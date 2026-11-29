@@ -23,8 +23,9 @@ import 'package:publicos_desktop/widgets/wallet/transfer_detail_sheet.dart';
 /// `notification_kinds.dart` so this screen and the app-bar bell badge agree.
 /// Pushed from the bell, not a bottom-nav tab. Marks everything read on open.
 class NotificationsScreen extends StatefulWidget {
-  /// DESKTOP DELTA: render as a dialog BODY instead of a full page, a dialog
-  /// that grows taller with the list. Everything above this line — polling,
+  /// DESKTOP DELTA: render as a dialog BODY instead of a full
+  /// page, a dialogue that grows taller with the list.
+  /// Everything above this line — polling,
   /// filtering, throttling, mark-read, row taps — is untouched; only the shell
   /// changes. In this mode the widget owns a slim header (so `_openPrefs`
   /// stays where its state is) and shrink-wraps its list so the host dialog
@@ -101,13 +102,17 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           _wallets = {for (final w in known) w.address.toLowerCase(): w};
         }
       });
-      // Read is marked HERE, the moment the stored rows are on screen (a fresh
-      // install could open on many unread rows and the badge did not clear).
+      // Read is marked HERE, the moment the stored rows are on screen.
       // It used to be the last step, behind the inbox pull
       // and the wallet and counterparty lookups: closing the list before
       // those finished left every row unread, and one that hung left them so
       // for good. The accent on this session's new rows comes from the
       // snapshot taken above, so marking early costs nothing.
+      // Burns stored before they carried a reason get it now (one chain read
+      // per such transaction), and the rows repaint.
+      explainStoredBurns(raw).then((changed) {
+        if (changed && mounted) setState(() {});
+      });
       await _markRead();
     } catch (_) {
       if (!mounted) return;
@@ -116,7 +121,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
     // ── Phase 2: network, each step best-effort ────────────────────────────
     // The own-wallets lookup runs beside the inbox pull, and ONLY when a
-    // wallet row is still unnamed. Every wallet row was recorded by the
+    // wallet row is still unnamed.
+    // Every wallet row was recorded by the
     // sweep, which knew that wallet, so the remembered set normally names them
     // all and the list of the user's orgs (a chain call that grows with the
     // orgs they join) is not asked here. The Wallet tab keeps the full search.
@@ -512,9 +518,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     } else if (item.kind == NotifKind.followApproved) {
       ok = await openChannelFeedFromUrl(context, url);
     } else {
-      // A post: in the Feeds reading column, the notifications closed (not
-      // over the whole window). Fetched first, so a post that can't be read
-      // still falls back to the profile below.
+      // A post: in the Feeds reading column, the notifications closed.
+      // Fetched first, so a post
+      // that can't be read still falls back to the profile below.
       final post = await fetchPostFromUrl(url);
       if (!mounted) return;
       if (post != null) {
@@ -809,8 +815,8 @@ class _NotifRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A subtle fill under the pointer. The row's own colour hides InkWell's
-    // hover ink, so the row tracks the mouse itself.
+    // A subtle fill under the pointer. The row's own colour hid
+    // InkWell's hover ink, so the row tracks the mouse itself.
     return _Hover(
       builder: (hovered) => InkWell(
       onTap: onTap,

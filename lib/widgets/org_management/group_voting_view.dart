@@ -94,7 +94,7 @@ class _GroupVotingViewState extends State<GroupVotingView> {
   int _maxOpen = 2;
   bool _waitFull = false;
   bool _proposerCap = true;
-  // Vote cancel: the org's vetoer (null = none), its withdraw
+  // The org's vetoer (null = none), its withdraw
   // cooldown in seconds, and when this member may propose again after a withdraw.
   String? _vetoer;
   int _cancelCooldown = 0;
@@ -1466,7 +1466,7 @@ class _GroupVotingViewState extends State<GroupVotingView> {
                   )
               : null,
         ),
-        // Vote cancel: the vetoer and the withdraw cooldown, each a vote,
+        // The vetoer and the withdraw cooldown, each a vote,
         // and the cancel-a-vote picker (vote 58).
         _SettingsRow(
           tokens: tokens,
@@ -3665,7 +3665,7 @@ class _VoteHeadlineState extends State<_VoteHeadline> {
       );
 
   /// "(prefix) (avatar) name" for a vote that targets an account.
-  /// Provider allowlist: 'BSP' / 'SSP' when [tx] targets one of the
+  /// 'BSP' / 'SSP' when [tx] targets one of the
   /// provider registry Managers, else null.
   String? _providerRegistry(SafeTransactionDetails tx) {
     final to = tx.to.toLowerCase();
@@ -3945,7 +3945,7 @@ class _VoteHeadlineState extends State<_VoteHeadline> {
               symbol: 'OX'));
         }
       } else if (_providerRegistry(tx) case final registry?) {
-        // Provider allowlist: the root Safe changing a registry's allowlist
+        // The root Safe changing a registry's allowlist
         final p = tx.decodedParameters ?? const {};
         if (tx.methodName == 'setRegistrationRestricted' && p['restricted'] is bool) {
           title = t(p['restricted'] == true
@@ -4368,7 +4368,7 @@ class _TechDetailsState extends State<_TechDetails> {
   }
 }
 
-// ─── Glass dialog style ─────────────────────────────────────────────────
+// ─── Glass dialog canon ──────────────────────────────────────────────────
 // surfaceDeep · r16 · borderSubtle · SpaceGrotesk title w800 · textDim body.
 
 AlertDialog _glassDialog(

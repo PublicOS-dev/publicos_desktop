@@ -4,8 +4,8 @@ import 'package:zero_mentions/zero_mentions.dart';
 
 import 'package:publicos_desktop/widgets/feeds/mention_suggestions.dart';
 
-/// Mention support for a plain record editor (the bio, a text card's body).
-/// Same wire form as posts
+/// Mention support for a plain record editor (the bio, a text card's body),
+/// working just like post mentions. Same wire form as posts
 /// (`@[0xAddr]`), same panel and candidate rule as the post composer (stored
 /// contacts, name-contains or address-prefix, cap 8); no notification, since
 /// a record never passes a server.

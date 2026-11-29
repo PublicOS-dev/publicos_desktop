@@ -539,7 +539,9 @@ class _ProfileGridState extends State<ProfileGrid> {
   /// wasn't ported" rather than as a delay. A plain `Draggable` still loses the
   /// arena to a click that does not move, so tap-to-edit is unaffected.
   ///
-  /// A touch gesture ported verbatim is a desktop bug, not a faithful port.
+  /// Same class of delta as the pointer/right-click rules — a touch gesture
+  /// ported verbatim is a
+  /// desktop bug, not a faithful port.
   Widget _wrapDraggable(Record record, double w, double h, Widget child) {
     return Draggable<Record>(
       data: record,

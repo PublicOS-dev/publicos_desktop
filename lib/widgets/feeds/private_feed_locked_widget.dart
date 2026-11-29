@@ -39,8 +39,8 @@ class PrivateFeedLockedWidget extends StatefulWidget {
   final VoidCallback? onApproved;
   final Color? accentColor;
 
-  /// `follow_status` from the refusal body (Core
-  /// `FeedGateException.channel`). Non-null → the first paint needs no
+  /// `follow_status` from the refusal body (Core `FeedGateException.channel`,
+  /// D8). Non-null → the first paint needs no
   /// network; pull-to-refresh still re-resolves via the object route.
   final String? initialStatus;
 
@@ -94,11 +94,11 @@ class _PrivateFeedLockedWidgetState extends State<PrivateFeedLockedWidget> {
     });
 
     // Sign the request so the server returns our follow_status. Without
-    // a signed envelope the server omits per-user state entirely, so
-    // nobody can enumerate another address's status.
-    // The channel OBJECT, per channel — never the owner listing. Signs
-    // under the same rule as a read, so a denied channel never learns who
-    // is asking.
+    // a signed envelope the server (post-) omits per-user state
+    // entirely — closes the prior `?user_address=X` enumeration leak.
+    // The channel OBJECT, per channel — never the owner listing
+    // (D7/D8). Signs under the same rule as
+    // a read, so a denied channel never learns who is asking.
     final resp = await PublicOSChannels.getChannel(
       ownerAddress: owner,
       slug: widget.channel.slug,
@@ -428,8 +428,8 @@ Future<Map<String, FeedAccessState>> hydrateFeedAccess(
   final result = <String, FeedAccessState>{};
   if (feedUrls.isEmpty) return result;
 
-  // One object call PER CHANNEL — never grouped per owner: an owner listing
-  // would fetch every channel of an owner to learn about one. The object route
+  // One object call PER CHANNEL — never grouped per owner
+  // (D7: one call per wanted channel, not the whole owner). The object route
   // is not a read event, so hydrating a long list costs the owner's KPI
   // nothing; each call signs under its own channel's rule.
   await Future.wait(feedUrls.map((url) async {

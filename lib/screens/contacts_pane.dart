@@ -87,7 +87,8 @@ class _ContactsPaneState extends State<ContactsPane> {
   final DeckSelectionMemory _deckMemory = DeckSelectionMemory();
 
   // Grid/text density (shared with Apps tab via explorer_grid_size /
-  // explorer_text_size keys). Ported from the client's `contacts_view`.
+  // explorer_text_size keys). Imported from the client's `contacts_view`
+  //.
   int _gridSize = kDefaultGridSize;
   TextSizeOption _textSize = kDefaultTextSize;
   // Contacts-only layout state. Persisted under contacts_layout /
@@ -1138,10 +1139,10 @@ class _ContactsPaneState extends State<ContactsPane> {
 
     return Stack(
       children: [
-        // The right pane is the shared Browser (Profile · Chat · Feeds · Web ·
-        // Settings), landing on Profile — the Contacts door. The desktop-only
-        // width cap (Contact settings → Content width) lives inside the panel
-        // and applies to every tab body.
+        // Phase 3: the right pane is the shared Browser (Profile · Chat ·
+        // Feeds · Web · Settings), landing on Profile — the Contacts door.
+        // The desktop-only width cap (Contact settings → Content width) moved
+        // inside the panel and applies to every tab body.
         Positioned.fill(
           child: Browser(
             // Re-mount on selection change so the panel + ProfilePane
@@ -1166,8 +1167,11 @@ class _ContactsPaneState extends State<ContactsPane> {
         // screen and the chain sync lands underneath it (client parity: no
         // blocking loader on a profile).
         //
-        // Rain + the wave-animated "Loading", the same loader the feed/app
-        // tabs a click away use, so switching panes never swaps the loader.
+        // Rain + the wave-animated "Loading".
+        // It was `PhigitalLoadingWidget`, the
+        // logo mark, which is the ONE loader the profile never shares with the
+        // feed/app tabs a click away — so switching panes swapped the loader
+        // for no reason the user could see.
         //
         // `PixelRainLoadingCorner` owns its own placement (IgnorePointer →
         // SafeArea → bottomRight → the shared inset), which is why there is no

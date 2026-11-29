@@ -1,6 +1,4 @@
-// ChatNoKeyState — what a chat tab shows when no XMTP inbox is loaded
-// (the input is hidden; the tile says 'Load a key into XMTP to start
-// messaging', with a sim icon).
+// ChatNoKeyState — what a chat tab shows when no XMTP inbox is loaded.
 //
 // The chat screen itself is NOT built in this state: it resolves a DM topic
 // against the loaded inbox, and with none it threw (a red error on desktop).
@@ -13,8 +11,7 @@ import 'package:publicos_desktop/theme/glass_tokens.dart';
 
 /// DELTA (desktop): bumped whenever the loaded XMTP inbox changes from
 /// OUTSIDE the chat (the status bar's keychain, this tile). A chat tab listens
-/// and rebuilds, so the screen resumes by itself when a key is loaded from the status bar
-/// while the chat is open.
+/// and rebuilds, so the screen resumes by itself.
 final ValueNotifier<int> xmtpKeyEpoch = ValueNotifier<int>(0);
 
 class ChatNoKeyState extends StatelessWidget {

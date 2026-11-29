@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
-/// The publicos.dev constellation, live: the org profile's page background,
-/// only on the profile. A port of the publicos.dev landing canvas in the
-/// layout of the still the org's background record points at: evenly spaced
-/// nodes, a denser and brighter band across the top, which is the banner,
-/// and the links that light up as nodes drift near each other.
+/// The publicos.dev constellation, live: the org profile's page background
+/// (an Easter egg, only on the profile). A port of the landing canvas
+/// (`Publicos.dev/placeholder/landing.js` § "Planet/Moon constellation
+/// canvas") in the layout of the bandC still the org's background record
+/// points at (`media/profile_art/constellation/`): evenly spaced nodes, a
+/// denser and brighter band across the top, which is the banner, and the
+/// links that light up as nodes drift near each other.
 ///
 /// Every other surface (banner strips in lists, sheets, other apps) keeps
 /// painting the still from the record. Byte-identical twin in

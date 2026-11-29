@@ -1,6 +1,7 @@
 // DESKTOP DELTA: the client shows this as a bottom sheet
 // (components/protocol_agreement_sheet.dart); desktop shows it as
-// a centered glass dialog. The reading rule and the strings are the same.
+// a centered glass dialog. The reading rule and
+// the strings are the same.
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
@@ -8,9 +9,7 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/widgets/system_app_action_button.dart';
 
-/// The protocol agreement, shown before a NEW account is made. It is not
-/// shown when adding a client to an existing account, whose owner already
-/// saw it.
+/// The protocol agreement, shown before a NEW account is made.
 ///
 /// The new key's create-account consent carries the current PROTOCOL version
 /// (`signCreateAccountConsent` reads it live), so the account accepts this

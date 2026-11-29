@@ -442,10 +442,9 @@ class _TrustTreeScreenState extends State<TrustTreeScreen>
     }
   }
 
-  // Each contact lands on screen as soon as it resolves, so a column never
-  // waits for its slowest contact. `gen` drops answers from a load that has
-  // since been replaced (the maps are cleared and refilled for the new
-  // center).
+  // Each contact lands on screen as soon as it resolves; before, a column waited for
+  // its slowest contact. `gen` drops answers from a load that has since been
+  // replaced (the maps are cleared and refilled for the new center).
   void _resolveVouchers(List<EthereumAddress> vouchers, int gen) =>
       _resolveColumn(vouchers, _resolvedVouchers, gen);
 

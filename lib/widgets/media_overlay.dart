@@ -39,10 +39,11 @@ class MediaGalleryItem {
 }
 
 /// What travels with a video from one surface to the next (the playback
-/// position, muted or not, looping or not): read off the live player as the
-/// user leaves, applied to the next player's start. The inline tile hands
-/// one to the focused media screen and to the focused post; the focused
-/// media screen hands one back when it closes.
+/// moment and the current settings, loop or not, muted or not): read off the
+/// live player as the user leaves,
+/// applied to the next player's start. The inline tile hands one to the
+/// focused media screen and to the focused post; the focused media screen
+/// hands one back when it closes.
 class VideoHandoff {
   final Duration position;
   final bool muted;
@@ -102,24 +103,23 @@ class MediaOverlay extends StatefulWidget {
   final String heroTag;
   final VoidCallback onClose;
 
-  /// A post's whole media list: the overlay pages through it from
-  /// [initialIndex],
+  /// A post's whole media list: the overlay pages through it from [initialIndex],
   /// with navigation dots at the bottom, one hero tag per page, and a video
   /// player mounted only on the page being looked at. Null = one item.
   final List<MediaGalleryItem>? gallery;
   final int initialIndex;
 
-  /// The expand handoff: the expanded view resumes where the user was
-  /// watching, so it feels seamless. The video this overlay opens on starts as
+  /// The expand handoff (position, mute and loop travel). The video this
+  /// overlay opens on starts as
   /// [handoff] says (position, muted, looping), and when the overlay closes
   /// [onVideoHandoff] receives that same video's state, so the inline player
   /// picks it up from there. Null = the player's defaults, report nothing.
   final VideoHandoff? handoff;
   final ValueChanged<VideoHandoff>? onVideoHandoff;
 
-  /// The post's header row, data only: a copy of the post's header (contact
-  /// icon, display name), fixed in place, with no menu or other buttons. Sits
-  /// under the back row, above the media, on every page. Null = no row.
+  /// The post's header row, data only (contact icon, display name; fixed, no
+  /// '...' or other buttons). Sits under
+  /// the back row, above the media, on every page. Null = no row.
   final Widget? header;
 
   const MediaOverlay({
@@ -171,8 +171,8 @@ class _MediaOverlayState extends State<MediaOverlay> {
   int? _videoIndex;
   bool _controlsDirty = false;
 
-  /// The fixed column, from top to bottom: back row, media content,
-  /// navigation dots, controls. Every page's controls land
+  /// The fixed column (top to bottom: back row, media content, navigation
+  /// dots, controls): every page's controls land
   /// on the same line, the dots row is kept even when there is one item, so
   /// the media area is the same size on every page.
   static const double _backRow = 48;
@@ -341,14 +341,12 @@ class _MediaOverlayState extends State<MediaOverlay> {
     final ext = suggestedName.contains('.')
         ? suggestedName.split('.').last.toLowerCase()
         : null;
-    final path = await FilePicker.platform.saveFile(
+    final path = (await FilePicker.saveFile(
       dialogTitle: 'Save media',
       fileName: suggestedName,
-      type: ext == null ? FileType.any : FileType.custom,
-      allowedExtensions: ext == null ? null : [ext],
-    );
+      bytes: bytes,
+    ))?.toFilePath();
     if (path == null) return false;
-    await File(path).writeAsBytes(bytes, flush: true);
     return true;
   }
 
@@ -460,14 +458,14 @@ class _MediaOverlayState extends State<MediaOverlay> {
                   // The media area: the same box on every page, the media
                   // fitted inside it on black (the backdrop) either way. The
                   // post's header lies OVER its top in a Stack, so the media
-                  // can grow into that space: the box runs from the back row
-                  // to the dots,
+                  // can grow into that space: the box runs from the back row to the dots,
                   // the header keeps the spot it had, and a soft scrim under
                   // it keeps the name readable on a tall picture.
                   Expanded(
                     child: Stack(
                       children: [
-                        // DESKTOP DELTA: a window has room to spare, so the
+                        // DESKTOP DELTA: bottom padding, so the media sits
+                        // above the navigation dots: a window has room to spare, so the
                         // media stops where the bottom block (dots, gap,
                         // controls) starts. Mobile lets it run underneath.
                         Positioned(
@@ -482,10 +480,10 @@ class _MediaOverlayState extends State<MediaOverlay> {
                           child: ClipRect(
                             child: _items.length == 1
                                 ? _page(0, current: true)
-                                // DESKTOP DELTA: Flutter's default behaviour
-                                // drags a scrollable by touch/stylus only, so
-                                // the mouse is added here, as on the card's
-                                // hero pager.
+                                // DESKTOP DELTA: let the mouse drag the pager too.
+                                // Flutter's default behaviour drags a scrollable
+                                // by touch/stylus only; the card's hero pager
+                                // already adds the mouse, this did not.
                                 : ScrollConfiguration(
                                     behavior: ScrollConfiguration.of(context)
                                         .copyWith(dragDevices: {
@@ -564,9 +562,9 @@ class _MediaOverlayState extends State<MediaOverlay> {
                             ),
                           ),
                         // The dots and the controls row lie OVER the bottom of
-                        // the media too: a tall clip or picture does not
-                        // give up their 96 px plus the safe inset, which
-                        // would pinch 9:16 media into side bars. A scrim
+                        // the media too: a tall clip or picture no longer
+                        // gives up their 96 px plus the safe inset, which is
+                        // what pinched 9:16 media into side bars. A scrim
                         // that ignores the pointer keeps them readable; the
                         // rows themselves only hit-test their own buttons,
                         // so a tap on empty space still reaches the media.
@@ -634,8 +632,8 @@ class _MediaOverlayState extends State<MediaOverlay> {
     );
   }
 
-  /// A page arrow for a carousel, DESKTOP DELTA (for a user who doesn't
-  /// want to drag): the mute/loop disc's glass, 32 px, centred on the
+  /// A page arrow for a carousel, DESKTOP DELTA (for a user who doesn't want
+  /// to drag): the mute/loop disc's glass, 32 px, centred on the
   /// box's side.
   Widget _pageArrow({required bool left, required VoidCallback onTap}) {
     return Positioned(
@@ -651,6 +649,9 @@ class _MediaOverlayState extends State<MediaOverlay> {
               : Icons.chevron_right_rounded,
           size: 96,
           iconSize: 64,
+          tooltip: left
+              ? context.l10n.mediaTooltipPrevious
+              : context.l10n.mediaTooltipNext,
           onTap: onTap,
         ),
       ),

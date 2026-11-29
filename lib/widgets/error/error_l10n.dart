@@ -13,8 +13,8 @@ import 'package:publicos_desktop/widgets/error/revert_reason_l10n.dart';
 ///   3. [fallback] if the caller gave one, else a generic localized message.
 ///
 /// Step 2 is the brittle part — it string-matches Core's English prose. It is
-/// isolated here on purpose; if Core gains typed error codes, this can route
-/// on the code instead. Until a phrase is mapped it
+/// isolated here on purpose; when Core gets typed error codes, this routes on
+/// the code instead. Until a phrase is mapped it
 /// falls through to the generic fallback, so converting a call site (replacing
 /// `Text('Error: $e')` with `localizedError(l10n, e)`) is always safe — the
 /// worst case is the generic message, never a raw English blob in a Spanish UI.

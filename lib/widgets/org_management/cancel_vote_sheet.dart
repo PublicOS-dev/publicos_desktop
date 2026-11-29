@@ -10,8 +10,8 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/utils/glass_sheet_dialog.dart';
 
-/// What the picker returns — the open vote to cancel and the org it belongs
-/// to (this org or a real descendant).
+/// What the picker returns — the open vote to cancel
+/// and the org it belongs to (this org or a real descendant).
 class CancelVotePick {
   final ActiveVoteInfo vote;
   final Contact owner;

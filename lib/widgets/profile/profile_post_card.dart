@@ -46,9 +46,10 @@ class PostCardMeta {
 
 /// DELTA (desktop): where a pinned post opens. The `Browser` provides this
 /// around its content area, so tapping a card shows the post IN that area,
-/// over the profile, with the header collapsed. Scoped by the widget tree
-/// rather than a static `AppNav` registry because desktop mounts two
-/// Browsers at once (Contacts and Messages panes).
+/// over the profile, with the header collapsed.
+/// Scoped by the widget tree rather than a static `AppNav`
+/// registry because desktop mounts two Browsers at once (Contacts and
+/// Messages panes).
 class PostFocusScope extends InheritedWidget {
   final void Function(Widget Function(VoidCallback onBack) builder) open;
 
@@ -214,7 +215,7 @@ class _ProfilePostCardState extends State<ProfilePostCard>
   /// scroll; otherwise the profile keeps the vertical swipe.
   bool _overflows = false;
 
-  // The loading rule: the card shimmers until it has EVERYTHING its final face
+  // The loading canon: the card shimmers until it has EVERYTHING its final face
   // needs, the post AND its author's name + avatar, then the content fades in.
   // The author gets [_authorGraceDuration]; past it the post shows with the
   // short address and the name replaces it when it lands.
@@ -507,7 +508,8 @@ class _ProfilePostCardState extends State<ProfilePostCard>
     );
   }
 
-  /// The skeleton: the final face's geometry in [ShimmerBox]es: the author's
+  /// The skeleton: the final face's geometry in [ShimmerBox]es (the loading
+  /// canon): the author's
   /// squircle + name, a title bar, three body lines, the counters row. Painted
   /// on the owner's background; the lines are clipped rather than overflow on
   /// a short card.
@@ -643,8 +645,8 @@ class _ProfilePostCardState extends State<ProfilePostCard>
     final body = (post.contentText ?? post.summary ?? '').trim();
     final fg = onColor ? Colors.white : tokens.starkWhite;
     final dim = onColor ? Colors.white70 : tokens.textDim;
-    // Body text sits 3/4 of the way from the dim tone to the title's (the dim
-    // tone alone reads too dark); the title stays brighter.
+    // Body text sits 3/4 of the way from the dim tone to the title's;
+    // the title stays brighter.
     final bodyColor = Color.lerp(dim, fg, 0.75)!;
     final stamped = _stamped(post);
     final authorAddr = post.postAuthorAddress;
@@ -659,7 +661,8 @@ class _ProfilePostCardState extends State<ProfilePostCard>
           padding: const EdgeInsets.all(10),
           // The post card's OWN header row and action row, on its state (the
           // icon, the name, the "on account/feed" line, the reaction button
-          // and its sheets), laid around this card's text. Dead in edit mode and in
+          // and its sheets), laid around this card's text.
+          // Dead in edit mode and in
           // a preview, where the taps belong to the grid.
           child: IgnorePointer(
             ignoring: !widget.interactive,

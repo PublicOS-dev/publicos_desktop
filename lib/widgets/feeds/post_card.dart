@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:publicos_desktop/widgets/bounce_toggle_icon.dart';
 
 import 'package:publicos_core/publicos_core.dart';
 import 'package:flutter/cupertino.dart';
@@ -78,9 +79,8 @@ class PostCard extends StatefulWidget {
       _PostCardState._gutter;
   static const double wideContentInset = _PostCardState._hPad;
 
-  /// The card geometry the composer renders in (the compose page IS the
-  /// card while writing). Read
-  /// from here, never copied, so the two cannot drift.
+  /// The card geometry the composer renders in (the compose page IS the card
+  /// while writing). Read from here, never copied, so the two cannot drift.
   static const double hPad = _PostCardState._hPad;
   static const double hPadRight = _PostCardState._hPadRight;
   static const double avatarSize = _PostCardState._avatarSize;
@@ -100,8 +100,8 @@ class PostCard extends StatefulWidget {
       _PostCardState._singleMediaMaxHeight;
 
   /// The least a hero box is tall: room for the inline player's two stacked
-  /// discs (loop over mute) with their insets. A
-  /// wider-than-that clip is letterboxed on black to reach it.
+  /// discs (loop over mute) with their insets. A wider-than-that clip is
+  /// letterboxed on black to reach it.
   static const double heroMinHeight = 112;
 
   /// Tile width of the multi-media carousel for [count] items.
@@ -187,10 +187,11 @@ class PostCard extends StatefulWidget {
   final VideoHandoff? videoHandoff;
 
   /// Hands this card's OWN header row and action row to a host that lays
-  /// them out around its own content (the pinned post card on a profile). They are the
-  /// same widgets on this card's state, so the icon, the name, the "on
-  /// account/feed" line, the reaction button and its sheets are the feed's.
-  /// The header comes with no actions and no outer padding; the host insets.
+  /// them out around its own content (the pinned post card on a profile).
+  /// They are the same widgets on this card's state, so the icon, the name,
+  /// the "on account/feed" line, the reaction button and its sheets are the
+  /// feed's. The header comes with no actions and no outer padding; the host
+  /// insets.
   final Widget Function(BuildContext context, Widget header, Widget actions)?
       partsBuilder;
 
@@ -253,9 +254,10 @@ class _PostCardState extends State<PostCard>
   /// is the fast path (one batched pass for a whole list); these fill its gaps
   /// so every door to a post names people right: a notification tap, a deep
   /// link, a share, any caller that passes no map. Resolution order per
-  /// address: local contact cache, then `resolveByIdentifier` on the chain, saved like the list's pass does.
-  /// While an address is in flight the author slot shimmers; a miss settles on
-  /// the short address + identicon, never a borrowed name.
+  /// address: local contact cache, then `resolveByIdentifier` on the chain,
+  /// saved like the list's pass does. While an address is in flight the
+  /// author slot shimmers; a miss settles on the short address + identicon,
+  /// never a borrowed name.
   final Map<String, Contact> _selfResolved = {};
   final Set<String> _selfResolving = {};
   final Set<String> _selfFailed = {};
@@ -577,8 +579,10 @@ class _PostCardState extends State<PostCard>
     );
   }
 
-  /// Translate, collapsed to one icon left of the 3-dot menu. Its states
-  /// are icon states, with the words in the tooltip:
+  /// Translate, collapsed to one icon left of the 3-dot menu (was the
+  /// "Translate from {lang}" line above the title). The
+  /// states the old label spelled out stay, as icon states, with the words in
+  /// the tooltip:
   ///  - can translate → dim icon;
   ///  - working (download / translate) → the bare pixel rain (peripheral);
   ///  - showing the translation → accent icon (tap = show original);
@@ -671,7 +675,8 @@ class _PostCardState extends State<PostCard>
   // Wide-mode flat horizontal pad. Title/body/banner/carousel/actions all
   // sit at this inset so media + text gain the avatar column back.
   /// Wide mode's one left edge: the avatar's. Title, body, tags, carousel and
-  /// the reaction row all start where the avatar does.
+  /// the reaction row all start where the avatar does (was 16, four pixels
+  /// in from the avatar).
   static const double _widePad = _hPad;
   /// A hero that carries the header row (`_buildHeroHeader`): height of the
   /// top scrim under the overlaid row.
@@ -723,9 +728,9 @@ class _PostCardState extends State<PostCard>
   static const double _bannerVideoMaxHeight = 540;
 
   // The WIDE layout's video banner (`_buildHeroHeader`, the clip as the
-  // card's top with the header row on it): height cap only, at the
-  // clip's own ratio. The cap must not change the text width, however wide
-  // the reading setting is.
+  // card's top with the header row on it): height cap only (620), at the
+  // clip's own ratio, so it never modifies the text width under a really
+  // wide reading setting.
   static const double _wideVideoBannerMaxHeight = 620;
 
 
@@ -733,7 +738,7 @@ class _PostCardState extends State<PostCard>
   /// the single source of the under-author rhythm, identical in both layout
   /// modes. `prev == null` is the first block (gap from the author/header).
   ///
-  /// The rule: 8px author→legend, 4px legend→title, and when no
+  /// Rule: 8px author→legend, 4px legend→title, and when no
   /// legend renders, a straight 8px author→title (so the legend occupies the
   /// 8px slot rather than adding to it). Generalised: first block always 8,
   /// anything after the legend 4, title→banner 8, everything else 6.
@@ -747,8 +752,9 @@ class _PostCardState extends State<PostCard>
   /// The audio row's colour: the author's `color` record when they have one
   /// (the message bubble's rule), else the text colour.
   Color _audioColor(Post post, GlassTokens tokens) {
-    // The author's `color` record is OFF for now; the white default goes
-    // straight in. The rule stays here for when it comes back:
+    // The author's `color` record is OFF for now: the white default goes
+    // straight in.
+    // The rule stays here for when it comes back:
     // final raw = _contactFor(post.postAuthorAddress)?.getRecordValue('color');
     // final v = raw == null ? null : int.tryParse(raw);
     // return v == null ? tokens.starkWhite : Color(v);
@@ -820,7 +826,7 @@ class _PostCardState extends State<PostCard>
         ),
       ),
       // Wide only: the hero carries the header row on the media itself
-      // (compact keeps the hero inside the content column).
+      // (compact keeps the hero inside the content column, "same placement").
       child: isWide
           ? _buildWideBody(
               context, post, theme, tokens, images,
@@ -839,8 +845,9 @@ class _PostCardState extends State<PostCard>
             ),
     );
 
-    // A right click anywhere on the card opens the reaction quick bar. Tap
-    // keeps opening the post.
+    // Long-press anywhere on the card (the time slot alone was too small to
+    // find): the signature Easter egg on a verified post, the three-states
+    // dialog on the others. Tap keeps opening the post.
     if (!widget.interactive) {
       return GestureDetector(
         // DESKTOP DELTA: right click, not a hold.
@@ -849,11 +856,11 @@ class _PostCardState extends State<PostCard>
       );
     }
     // The double-tap heart lives on the hero media and the text blocks
-    // (`_doubleTapToLike`), not on this root: here its recognizer would join
-    // the arena of every tap inside the card, so the action row, the chips
-    // and the header would wait the 300 ms double-tap window before they
-    // fire, which feels laggy. The bursts still draw on this
-    // Stack, keyed so the inner detectors can place them.
+    // (`_doubleTapToLike`), not on this root: here its recognizer joined the
+    // arena of every tap inside the card, so the action row, the chips and
+    // the header waited the 300 ms double-tap window before they fired.
+    // The bursts still draw on this Stack, keyed so the inner detectors can
+    // place them.
     return Stack(
       key: _rootKey,
       clipBehavior: Clip.none,
@@ -862,8 +869,8 @@ class _PostCardState extends State<PostCard>
           color: Colors.transparent,
           child: InkWell(
             onTap: () => _showCommentsSheet(context, post),
-            // DESKTOP DELTA: a right click opens the pill at the pointer;
-            // no hold.
+            // DESKTOP DELTA: a right click opens the reaction
+            // pill at the pointer; no hold.
             onSecondaryTapUp: (d) => _holdForQuickBar(post, d.globalPosition),
             child: cardBody,
           ),
@@ -954,9 +961,8 @@ class _PostCardState extends State<PostCard>
   /// Sets the reader's [emoji] on or off in this session's layer. The layer
   /// is a delta over the server's word (`viewerReactions` + the counts): a
   /// change that lands back on the server's state CLEARS the entry, never
-  /// stacks on it. Stacking would double count: remove in the sheet (entry
-  /// false, count 0), tap the heart (entry overwritten true) = the server's
-  /// 1 + 1 = 2.
+  /// stacks on it. Otherwise: remove in the sheet (entry false, count 0), tap
+  /// the heart (entry overwritten true) = the server's 1 + 1 = 2.
   void _markMine(Post post, String emoji, bool on) {
     final server = post.viewerReactions?.contains(emoji) ?? false;
     if (on == server) {
@@ -1017,7 +1023,6 @@ class _PostCardState extends State<PostCard>
   /// plays on its own (`SignatureShimmerPrefs`), and the `!` mark keeps the
   /// three-states dialog on tap.
   void _holdForQuickBar(Post post, Offset at) {
-    final tokens = GlassTokens.of(context);
     ReactionQuickBar.showAt(
       context,
       at,
@@ -1034,7 +1039,6 @@ class _PostCardState extends State<PostCard>
           icon: widget.isBookmarked
               ? Icons.bookmark_rounded
               : Icons.bookmark_border_rounded,
-          color: widget.isBookmarked ? tokens.connectedAccent : null,
           onTap: () => widget.onBookmarkToggled?.call(),
         ),
       ],
@@ -1052,8 +1056,7 @@ class _PostCardState extends State<PostCard>
   /// picture or video, or the pager of two or more) as the card's top with
   /// the header row laid on it (`_buildHeroHeader`). The author says it, the
   /// reader never infers it (PublicOS Feed v1 § Media posts). Compact keeps
-  /// the hero in the
-  /// content column under the header.
+  /// the hero in the content column under the header.
   static bool _heroCarriesHeader(Post post) =>
       post.heroMedia.isNotEmpty && post.mediaPost;
 
@@ -1262,8 +1265,8 @@ class _PostCardState extends State<PostCard>
         ],
         // Body content — flat `_widePad` (= the avatar's edge), no avatar inset. Shares the
         // gap rhythm + widgets with compact via `_buildContentColumn`. The pad
-        // is applied per block so the banner can run edge-to-edge (wide
-        // only, square corners).
+        // is applied per block so the banner can run edge-to-edge (wide only,
+        // square corners).
         _buildContentColumn(
           post, theme, tokens,
           displayTitle: displayTitle,
@@ -1352,9 +1355,8 @@ class _PostCardState extends State<PostCard>
   }
 
   /// The post's header for the focused media screen's fixed top row: the
-  /// same row (contact icon, display name), no actions. The
-  /// overlay is black whatever the theme, so it is built on the dark tokens
-  /// (the overlay also themes it dark).
+  /// same row, no actions. The overlay is black whatever the theme, so it is
+  /// built on the dark tokens (the overlay also themes it dark).
   Widget _overlayHeader() => _buildHeaderRow(
         context,
         widget.post,
@@ -1363,8 +1365,8 @@ class _PostCardState extends State<PostCard>
         actions: false,
       );
 
-  /// The hero as the card's top with the header row ON it (the story
-  /// look): a picture at its ratio or the pager of two or more,
+  /// The hero as the card's top with the header row ON it (the story look):
+  /// a picture at its ratio or the pager of two or more,
   /// flush, the same block the content column would draw (`_buildHero`); a
   /// lone video as the inline player at the clip's natural ratio. The row
   /// keeps `_buildHeaderRow`'s offsets, so the icon and name land on the same
@@ -1387,9 +1389,8 @@ class _PostCardState extends State<PostCard>
     // CARD's width so the header row spans the post — the contact icon keeps
     // landing on the video, and the ⋯ menu sits at the card's top-right
     // corner, over the action row's far end. A picture and the pager take
-    // the card's width, so both Stacks
-    // coincide. The content column below is untouched: a wide reading setting
-    // widens the text, never the clip.
+    // the card's width, so both Stacks coincide. The content column below is
+    // untouched: a wide reading setting widens the text, never the clip.
     return SizedBox(
       width: double.infinity,
       child: Stack(
@@ -1438,16 +1439,17 @@ class _PostCardState extends State<PostCard>
             flush: true,
             menu: _buildPostMenu(context, post, theme, tokens, size: 22),
           ),
-          // TRIAL: the rail is off; a media_post's action row sits under
-          // the hero + audio instead (`_buildWideBody`). Uncomment to restore.
+          // TRIAL: the rail is off; a media_post's action row sits
+          // under the hero + audio instead (`_buildWideBody`). Uncomment to
+          // restore.
           // _tallHeroRail(post),
         ],
       ),
     );
   }
 
-  /// The tall-hero rail: on a tall media post the reader cannot see the
-  /// reaction counts, the comments or the other buttons. Wide layout
+  /// The tall-hero rail (on a tall media post the reaction counts, the
+  /// comments and other buttons are out of sight). Wide layout
   /// only, on every hero whether or not the header rides it (`media_post`
   /// plays no part). When the hero is at least [_tallHeroShare] of the screen's height
   /// the action row under it is off screen while the media shows, so the
@@ -1514,17 +1516,27 @@ class _PostCardState extends State<PostCard>
                           ? Icons.chat_bubble_rounded
                           : Icons.chat_bubble_outline_rounded,
                       count: post.commentsCount ?? 0,
+                      tooltip: context.l10n.postTooltipComments,
                       onTap: () => _showCommentsSheet(context, post),
                     ),
                   _railItem(
                     icon: Icons.ios_share_rounded,
+                    tooltip: context.l10n.postTooltipShare,
                     onTap: () => _sharePost(post),
                     onLongPress: () => _sharePost(post, plain: true),
                   ),
                   _railItem(
-                    icon: widget.isBookmarked
-                        ? Icons.bookmark_rounded
-                        : Icons.bookmark_border_rounded,
+                    icon: Icons.bookmark_border_rounded,
+                    glyph: BounceToggleIcon(
+                      on: widget.isBookmarked,
+                      onIcon: Icons.bookmark_rounded,
+                      offIcon: Icons.bookmark_border_rounded,
+                      size: 27,
+                      color: Colors.white,
+                    ),
+                    tooltip: widget.isBookmarked
+                        ? context.l10n.postTooltipBookmarked
+                        : context.l10n.postTooltipBookmark,
                     onTap: () => widget.onBookmarkToggled?.call(),
                   ),
                 ],
@@ -1538,14 +1550,37 @@ class _PostCardState extends State<PostCard>
 
   /// [emoji] replaces the glyph: the rail's like item shows the reader's
   /// double-tap emoji when it isn't the heart (`ReactionPrefs`).
+  /// [_railItemBare] with what it does on hover.
   Widget _railItem({
     required IconData icon,
+    Widget? glyph,
+    String? emoji,
+    int? count,
+    required VoidCallback onTap,
+    VoidCallback? onLongPress,
+    String? tooltip,
+  }) {
+    final item = _railItemBare(
+      icon: icon,
+      glyph: glyph,
+      emoji: emoji,
+      count: count,
+      onTap: onTap,
+      onLongPress: onLongPress,
+    );
+    return tooltip == null ? item : Tooltip(message: tooltip, child: item);
+  }
+
+  Widget _railItemBare({
+    required IconData icon,
+    Widget? glyph,
     String? emoji,
     int? count,
     required VoidCallback onTap,
     VoidCallback? onLongPress,
   }) {
-    // Ink, not a bare detector: a ripple lets the user know the tap landed.
+    // Ink, not a bare detector: a ripple tells the user the tap landed; the
+    // styling guide's icon-action pattern.
     return InkResponse(
       onTap: onTap,
       onLongPress: onLongPress,
@@ -1560,7 +1595,7 @@ class _PostCardState extends State<PostCard>
             if (emoji != null)
               Text(emoji, style: const TextStyle(fontSize: 24, height: 1.1))
             else
-              Icon(icon, size: 27, color: Colors.white),
+              glyph ?? Icon(icon, size: 27, color: Colors.white),
             if (count != null && count > 0)
               Text(
                 _formatCount(count),
@@ -1700,7 +1735,8 @@ class _PostCardState extends State<PostCard>
   /// is null.
   /// [trailing] (the header actions: translate + 3-dot menu) rides the NAME
   /// row itself, so the row's centre alignment puts it on the name whatever
-  /// the font metrics (a fixed offset from outside lands above the name).
+  /// the font metrics (a fixed offset from outside kept landing above the
+  /// name).
   Widget _buildAuthorLine(Post post, GlassTokens tokens, {Widget? trailing}) {
     final id = _identityOf(post);
     // An outside article with no author: the feed's own title stands where
@@ -1708,7 +1744,7 @@ class _PostCardState extends State<PostCard>
     final displayName =
         id.authorless ? (id.title ?? '—') : _displayedAuthorName(post);
     // "in title" rides line 1 only when line 2 is taken by the found-at and
-    // the tab does not already name the feed (post_identity, 2026-11).
+    // the tab does not already name the feed.
     final inTitleOnLine1 = widget.showFeedContext &&
         !widget.titleInBar &&
         id.hasFoundAt &&
@@ -1741,9 +1777,8 @@ class _PostCardState extends State<PostCard>
                           // The name shimmers once in rainbow when the
                           // card's long-press finds a verified signature
                           // (the Easter egg).
-                          // The name opens the author, like the avatar
-                          // with no profile to open
-                          // the tap falls through to the card.
+                          // The name opens the author, like the avatar; with
+                          // no profile to open the tap falls through to the card.
                           : GestureDetector(
                               onTap: _authorProfileTap(),
                               child: SignedAuthorName(
@@ -1897,8 +1932,8 @@ class _PostCardState extends State<PostCard>
         child: Align(
           alignment: Alignment.centerLeft,
           // An amber `!` right of the line when the post's server is not a
-          // registered SSP; outside the
-          // ink box, so its tap opens the server dialog, not the feed.
+          // registered SSP; outside the ink box, so its tap opens the server
+          // dialog, not the feed.
           child: PostServerMark(
             post: post,
             child: !canTap
@@ -1956,7 +1991,7 @@ class _PostCardState extends State<PostCard>
   Widget _feedMark(GlassTokens tokens) => Icon(Icons.rss_feed_rounded,
       size: 11, color: tokens.textDim.withValues(alpha: 0.9));
 
-  /// What the card's two lines are built from (post_identity, 2026-11).
+  /// What the card's two lines are built from.
   _PostIdentity _identityOf(Post post) {
     final outside = postIsOutside(post);
     final foundAtAddr = post.feedFoundAtAccountAddress;
@@ -2154,8 +2189,8 @@ class _PostCardState extends State<PostCard>
         media,
         _heroCorner(post, flush: flush, menu: menu),
         // Wide layout: the tall-hero rail rides any hero, `media_post` or
-        // not. The
-        // header-on-hero path adds the same rail after its row.
+        // not; the length checks the %. The header-on-hero path adds the same
+        // rail after its row.
         // TRIAL: the rail is off (see `_buildHeroHeader`).
         // if (flush) _tallHeroRail(post),
       ],
@@ -2258,9 +2293,8 @@ class _PostCardState extends State<PostCard>
   /// the playback scope sees and a swipe between two videos hands the slot
   /// over. [flush]: wide mode, edge to edge with square corners, like the
   /// banner.
-  /// A page arrow for a carousel, DESKTOP DELTA, for a reader who would
-  /// rather not drag: the mute/loop disc's glass, 32 px, centred on the
-  /// box's side.
+  /// A page arrow for a carousel, DESKTOP DELTA: the mute/loop
+  /// disc's glass, 32 px, centred on the box's side.
   Widget _pageArrow({required bool left, required VoidCallback onTap}) {
     return Positioned(
       left: left ? 10 : null,
@@ -2274,6 +2308,9 @@ class _PostCardState extends State<PostCard>
               : Icons.chevron_right_rounded,
           size: 32,
           iconSize: 22,
+          tooltip: left
+              ? context.l10n.mediaTooltipPrevious
+              : context.l10n.mediaTooltipNext,
           onTap: onTap,
         ),
       ),
@@ -2329,8 +2366,8 @@ class _PostCardState extends State<PostCard>
                         controller: _heroPages,
                         itemCount: heroes.length,
                         // The pages either side are built too, so the next picture is
-                        // decoded before the swipe lands on it and does not flicker.
-                        // Those pages are posters at most, never a player.
+                        // decoded before the swipe lands on it (no flicker). Those pages are
+                        // posters at most, never a player.
                         allowImplicitScrolling: true,
                         onPageChanged: (i) => setState(() => _heroPage = i),
                         itemBuilder: (context, i) {
@@ -2412,8 +2449,8 @@ class _PostCardState extends State<PostCard>
   }
 
   /// The pager's navigation dots, 8 px under the box's bottom edge: the
-  /// lightbox's dots, lit 8 px, dim 6 px. Many items
-  /// shrink to fit the width rather than overflow it.
+  /// lightbox's dots, lit 8 px, dim 6 px. Many items shrink to fit the width
+  /// rather than overflow it.
   Widget _heroDots(int count, GlassTokens tokens, {bool inside = false}) {
     final page = _heroPage.clamp(0, count - 1);
     return Padding(
@@ -2485,6 +2522,7 @@ class _PostCardState extends State<PostCard>
         VideoGlassPill.item(
           icon: Icons.open_in_full_rounded,
           iconSize: 22,
+          tooltip: context.l10n.mediaTooltipExpand,
           onTap: onExpand,
         ),
         if (menu != null)
@@ -2529,8 +2567,9 @@ class _PostCardState extends State<PostCard>
     // DESKTOP DELTA (compact; wide paints a video banner as the header-on-clip
     // in `_buildHero`): the column's full width, height ≤
     // `_bannerVideoMaxHeight`, the clip at its own ratio CENTRED on black,
-    // like a page of the pager. An image
-    // banner keeps the full column width at its own height.
+    // like a page of the pager (until it sat on the left at ≤ 66 %
+    // of the column). An image banner keeps the full column width at its own
+    // height.
     if (isVideoUrl(url)) {
       return NaturalRatioMedia(
         mediaUrl: url,
@@ -2548,7 +2587,7 @@ class _PostCardState extends State<PostCard>
     }
     return Container(
       decoration: BoxDecoration(
-        // border: Border.all(color: tokens.borderSubtle, width: 1), // TRIAL: ring off
+        // border: Border.all(color: tokens.borderSubtle, width: 1),
         borderRadius: radius,
       ),
       child: TappableImage(
@@ -2644,8 +2683,10 @@ class _PostCardState extends State<PostCard>
   /// Channel-owner-deleting-someone-else's-post relabels delete as "Remove
   /// from channel" so the action and confirmation copy match the role.
   /// The post's "…" button. It opens the canonical frosted [GlassContextMenu]
-  /// (the pills' glass: blur over a 30 % black wash) 6 px under itself. [size]
-  /// is the glyph: 18 in the header row, 22 in the hero's corner pill.
+  /// (the pills' glass: blur over a 30 % black wash) 6 px under itself;
+  /// before it was a Material `PopupMenuButton` on the
+  /// `surfaceDeep` panel. [size] is the glyph: 18 in the header row, 22 in
+  /// the hero's corner pill.
   Widget _buildPostMenu(
     BuildContext context,
     Post post,
@@ -2824,8 +2865,8 @@ class _PostCardState extends State<PostCard>
                                 onMore: () => _showEmojiPicker(context, post),
                               )
                           : null,
-                      // 26 so the react hitbox is big enough to hit; the
-                      // emoji 18 / count 16 of the chips.
+                      // 26 since (the react hitbox was too
+                      // small to hit); the emoji 18 / count 16 of the chips.
                       heartSize: 26,
                       emojiSize: 18,
                       countSize: 16,
@@ -2855,6 +2896,7 @@ class _PostCardState extends State<PostCard>
                 : Icons.chat_bubble_outline_rounded,
             count: post.commentsCount ?? 0,
             color: tokens.textDim,
+            tooltip: context.l10n.postTooltipComments,
             onTap: () => _showCommentsSheet(context, post),
           ),
           const SizedBox(width: 14),
@@ -2895,18 +2937,27 @@ class _PostCardState extends State<PostCard>
         ],
         _buildActionItem(
           icon: Icons.ios_share_rounded,
+          tooltip: context.l10n.postTooltipShare,
           color: tokens.textDim,
           onTap: () => _sharePost(post),
           onLongPress: () => _sharePost(post, plain: true),
         ),
         const SizedBox(width: 14),
+        // Saved = the same mark filled with the outline's own colour, no
+        // accent, and it plays the profile star's bounce when it turns on.
         _buildActionItem(
-          icon: widget.isBookmarked
-              ? Icons.bookmark_rounded
-              : Icons.bookmark_border_rounded,
-          color: widget.isBookmarked
-              ? tokens.connectedAccent
-              : tokens.textDim,
+          icon: Icons.bookmark_border_rounded,
+          glyph: BounceToggleIcon(
+            on: widget.isBookmarked,
+            onIcon: Icons.bookmark_rounded,
+            offIcon: Icons.bookmark_border_rounded,
+            size: 21,
+            color: tokens.textDim,
+          ),
+          color: tokens.textDim,
+          tooltip: widget.isBookmarked
+              ? context.l10n.postTooltipBookmarked
+              : context.l10n.postTooltipBookmark,
           onTap: () => widget.onBookmarkToggled?.call(),
         ),
       ],
@@ -2997,8 +3048,30 @@ class _PostCardState extends State<PostCard>
     return displayReactions;
   }
 
+  /// [_buildActionItemBare] with what it does on hover.
   Widget _buildActionItem({
     required IconData icon,
+    Widget? glyph,
+    required Color color,
+    int? count,
+    VoidCallback? onTap,
+    VoidCallback? onLongPress,
+    String? tooltip,
+  }) {
+    final item = _buildActionItemBare(
+      icon: icon,
+      glyph: glyph,
+      color: color,
+      count: count,
+      onTap: onTap,
+      onLongPress: onLongPress,
+    );
+    return tooltip == null ? item : Tooltip(message: tooltip, child: item);
+  }
+
+  Widget _buildActionItemBare({
+    required IconData icon,
+    Widget? glyph,
     required Color color,
     int? count,
     VoidCallback? onTap,
@@ -3010,12 +3083,13 @@ class _PostCardState extends State<PostCard>
       onLongPress: onLongPress,
       radius: 20,
       child: Padding(
-        // 21 px glyph, hitbox 4px larger (2px each side) for easier taps.
+        // 21 px glyph (17 until), hitbox 4px larger (2px each
+        // side) for easier taps.
         padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 21, color: color),
+            glyph ?? Icon(icon, size: 21, color: color),
             if (showCount) ...[
               const SizedBox(width: 6),
               Text(
@@ -3111,8 +3185,8 @@ class _PostCardState extends State<PostCard>
   ///
   /// Scoped by surface: the focused card (detail page, `interactive: false`)
   /// gets a `detail_` prefix, so its media never shares a tag with the same
-  /// post's card in the list and does NOT fly between the two on push/pop.
-  /// Each card's own tap-to-fullscreen
+  /// post's card in the list and does NOT fly between the two on push/pop
+  /// (it felt weird). Each card's own tap-to-fullscreen
   /// still animates, because the card and its overlay share that tag.
   String get _uniquePostId =>
       widget.interactive ? _basePostId : 'detail_$_basePostId';
@@ -3218,7 +3292,7 @@ class _PostCardState extends State<PostCard>
     // No on-chain author = a classic RSS / Atom / JSON Feed post: Core sets
     // `postAuthorAddress` only from PublicOS signals, so such an author never
     // has a contact. The face is the FEED's — its own image → site favicon →
-    // RSS glyph. The name slot
+    // RSS glyph (was an amber initials chip). The name slot
     // still shows the free-text <author>.
     final feedUrl = widget.post.feedUrl;
     if (feedUrl != null && feedUrl.isNotEmpty) {
@@ -3298,8 +3372,8 @@ class _PostCardState extends State<PostCard>
   /// Show reaction details sheet with who reacted
   /// Open the who-reacted card NOW on what the post card already shows
   /// (counts, the tapped emoji's tab); the sheet fetches the reactor lists and
-  /// fills itself in place (a signed GET plus serial contact
-  /// lookups before the sheet would make every tap feel stuck).
+  /// fills itself in place (a signed GET plus serial contact lookups before
+  /// the sheet made every tap feel stuck).
   void _showReactionDetails(BuildContext context, Post post, String? emoji) {
     if (!PublicOSChannels.canReact(post)) return;
 
@@ -3464,7 +3538,8 @@ class _PostCardState extends State<PostCard>
       }
       // A lone VIDEO takes the full content width in a black box capped at
       // `_singleMediaMaxHeight`, the clip contained and centred in it: a
-      // portrait clip gets black stripes either side.
+      // portrait clip gets black stripes either side instead of sitting
+      // 0.44-wide at the left edge. Images keep the scale-down rule below.
       if (isVideoUrl(items[0].url)) {
         return Padding(
           padding: EdgeInsets.only(left: startInset, right: _widePad),
@@ -3483,7 +3558,7 @@ class _PostCardState extends State<PostCard>
       // A lone IMAGE takes the full content width at its natural ratio,
       // capped at 9:16 portrait: taller media keeps the width and is cropped
       // (fillWidth); the lightbox still shows the whole file. Client parity
-      // (publicos_client post_card).
+      // (publicos_client post_card), ported.
       // The left inset is kept, so compact mode still respects its padding,
       // like the hero. The cap is computed here, not via
       // `PostCard.singleMediaMaxHeight`, which the hero pager and the
@@ -3494,7 +3569,7 @@ class _PostCardState extends State<PostCard>
           builder: (context, constraints) {
             return Container(
               decoration: BoxDecoration(
-                // border: Border.all(color: tokens.borderSubtle, width: 1), // TRIAL: ring off
+                // border: Border.all(color: tokens.borderSubtle, width: 1),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: NaturalRatioMedia(
@@ -3560,7 +3635,7 @@ class _PostCardState extends State<PostCard>
             borderRadius: BorderRadius.circular(14),
             child: Container(
               decoration: BoxDecoration(
-                // border: Border.all(color: tokens.borderSubtle, width: 1), // TRIAL: ring off
+                // border: Border.all(color: tokens.borderSubtle, width: 1),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: TappableMedia(
@@ -3640,7 +3715,7 @@ class _PostCardState extends State<PostCard>
   // threading a callback down through posts_list into this verbatim file.
 
   void _showPostSourceDetails(BuildContext context, Post post) {
-    // DELTA (desktop): inside a Browser the page opens IN that
+    // DELTA: inside a Browser the page opens IN that
     // browser, exactly like `_showCommentsSheet` below. `AppNav.toPostSource`
     // is answered only by the Feeds pane, so from a Browser it goes nowhere.
     final open = PostFocusScope.maybeOf(context)?.open ??
@@ -3661,7 +3736,7 @@ class _PostCardState extends State<PostCard>
     // DELTA (desktop): inside a Browser (a profile's feed in
     // Contacts or Messages) the post opens IN that browser, the way a pinned
     // post does ([PostFocusScope]). `AppNav.toPost` is answered only by the
-    // Feeds pane, so from Contacts the tap would go nowhere.
+    // Feeds pane, so from Contacts the tap went nowhere.
     final open = PostFocusScope.maybeOf(context)?.open ??
         (Widget Function(VoidCallback onBack) b) => AppNav.toPost(context, b);
     open(
@@ -3749,12 +3824,12 @@ class _PostCardState extends State<PostCard>
   }
 
   /// Lock or unlock commenting on this single post via `updatePost`'s
-  /// `commentPolicy` (the sole source of truth). Toggle flips between current policy and "closed" — when
-  /// unlocking from "closed", we restore "open" (the default). Author and
-  /// channel owner can both flip it; reactionPolicy is left untouched
-  /// (independently togglable). On success we trigger `onPostUpdated` so the
-  /// caller can refresh the post and the menu's lock label flips on the
-  /// next open.
+  /// `commentPolicy` (the sole source of truth). Toggle flips between current
+  /// policy and "closed" — when unlocking from "closed", we restore "open"
+  /// (the default). Author and channel owner can both flip it; reactionPolicy
+  /// is left untouched (independently togglable). On success we trigger
+  /// `onPostUpdated` so the caller can refresh the post and the menu's lock
+  /// label flips on the next open.
   Future<void> _toggleComments(Post post) async {
     final l10n = context.l10n;
     final channelSlug = post.channelSlug;

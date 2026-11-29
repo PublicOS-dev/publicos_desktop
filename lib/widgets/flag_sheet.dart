@@ -14,9 +14,9 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/widgets/error/error_l10n.dart';
 
-/// The flag sheet: the one door every flag goes through — a post or comment
-/// "⋯" menu, the flag button on a channel's counts line, the flag button on a
-/// profile.
+/// The flag sheet: the
+/// one door every flag goes through — a post or comment "⋯" menu, the flag
+/// button on a channel's counts line, the flag button on a profile.
 ///
 /// Opens on the caller's own flag when there is one, with WITHDRAW while it
 /// is open; a closed one past the re-flag cooldown opens on the categories

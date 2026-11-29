@@ -7,8 +7,9 @@ import 'package:publicos_desktop/l10n/app_localizations.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 
-/// The two dialogs in front of `PublicOSAccounts.vouch`. Returns true only
-/// when BOTH were confirmed.
+/// The two dialogs in front of `PublicOSAccounts.vouch`.
+/// Returns true
+/// only when BOTH were confirmed.
 ///
 /// Same shape as [confirmRenounceCitizenship], for the same reason: a vouch
 /// cannot be taken back, so the two steps are built to stop a reflex tap.

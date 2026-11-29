@@ -19,9 +19,8 @@ import '../theme/glass_tokens.dart';
 ///   see [borderless].
 /// - [trailing] is appended at the end of the row.
 ///
-/// **Borderless is the default**, so the shell's chip bars (contacts,
-/// messages, apps, wallets) match. Pass `borderless: false` to put a hairline
-/// back on one bar.
+/// **Borderless is the default.** Pass `borderless: false` to
+/// put a hairline back on one bar.
 class ExplorerChip extends StatelessWidget {
   final String label;
 
@@ -38,8 +37,7 @@ class ExplorerChip extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
 
-  /// Fill-only chip, no hairline — the default (the shell's borderless
-  /// direction).
+  /// Fill-only chip, no hairline — the default (shell borderless direction).
   ///
   /// ⚠ The [count] badge keeps its own hairline either way, and that is not an
   /// oversight: on an inactive borderless chip the badge's `glassFill` sits on
@@ -187,8 +185,8 @@ class _ExplorerChipBarState extends State<ExplorerChipBar> {
     }
   }
 
-  /// **Vertical wheel over the bar scrolls the chips horizontally.** Wheel
-  /// down → the bar moves toward its right end; up → back.
+  /// **Vertical wheel over the bar scrolls the chips horizontally**.
+  /// Wheel down → the bar moves toward its right end; up → back.
   ///
   /// ── WHY THIS IS NEEDED AT ALL ────────────────────────────────────────────
   /// `Scrollable` maps wheel input onto its own axis and reads **only that
@@ -253,8 +251,7 @@ class _ExplorerChipBarState extends State<ExplorerChipBar> {
             children: [
               // DELTA(desktop): Flutter's default ScrollBehavior only lets
               // touch/stylus DRAG a scrollable — with a mouse, chips past the
-              // pane edge would be unreachable. Allow mouse/trackpad drag on
-              // this bar.
+              // pane edge were unreachable. Allow mouse/trackpad drag on this bar.
               //
               // ⚠ The wheel does NOT scroll this bar through the normal
               // pointer-scroll path; see [_onPointerSignal] for why and for

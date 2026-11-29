@@ -149,8 +149,6 @@ class PublicOSWebView extends StatefulWidget {
   /// desktop provider win the race against a dApp's own scripts, and it is why
   /// forgetting this guard here would be worse than forgetting it on mobile.
   ///
-  /// ⚠ Whether *website-record* tabs should lose the bridge too is an open
-  /// question; this flag would be its mechanism.
   final bool sandboxed;
 
   /// Render as an **app card** rather than a browser page: no error screen and

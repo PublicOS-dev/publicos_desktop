@@ -113,9 +113,9 @@ class _TabIconWidgetState extends State<TabIconWidget>
 /// Tab-type mini badge — the monochrome glass notch shared across the browser
 /// header avatar (`browser.dart::_buildMiniTabIcon`), the tab-switcher sheet,
 /// and the Manage tabs sheet: solid `surfaceDeep` rounded-square so it cuts out
-/// of the artwork underneath, `starkWhite` glyph, no border (a hairline
-/// reads as a frame around the glyph). Type
-/// is carried by the glyph, never by color (the grey-palette rule).
+/// of the artwork underneath, `starkWhite` glyph, no border (dropped
+/// because the hairline read as a frame around the glyph). Type
+/// is carried by the glyph, never by color (grey-palette rule).
 /// Notch it into a leading icon's bottom-right corner via a `Stack` +
 /// `Positioned(right: -2, bottom: -2)`.
 class TabTypeBadge extends StatelessWidget {

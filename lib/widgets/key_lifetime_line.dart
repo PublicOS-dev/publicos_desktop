@@ -6,9 +6,9 @@ import 'package:publicos_core/publicos_core.dart';
 import 'package:publicos_desktop/l10n/app_localizations.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 
-/// Key lifetime helpers + the select-account countdown line. A session key is
-/// permanent (ttl 0) or expires after a ttl in seconds; the app offers four
-/// picks.
+/// Key lifetime helpers + the select-account countdown line. A session key
+/// is permanent (ttl 0) or expires after a ttl in seconds; the app offers
+/// four picks.
 const List<int> kKeyLifetimeChoices = [86400, 604800, 2592000, 0];
 
 /// "24 hours" · "1 week" · "1 month" · "Permanent", or "3d 4h" for any other.

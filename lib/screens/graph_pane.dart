@@ -6,9 +6,9 @@ import 'trust_tree_screen.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 
 /// The Social Graph pane (shell index 11) — thin host for the ported client
-/// [TrustTreeScreen]. Opens centered on the signed-in user; node taps fly
-/// through the graph, `AppNav.toContact` from the detail card lands in the
-/// Contacts pane as usual.
+/// [TrustTreeScreen]. Opens centered on the
+/// signed-in user; node taps fly through the graph, `AppNav.toContact` from
+/// the detail card lands in the Contacts pane as usual.
 class GraphPane extends StatelessWidget {
   const GraphPane({super.key});
 

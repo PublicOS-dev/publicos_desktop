@@ -111,7 +111,7 @@ class PhigitalStyle {
   static const List<Color> colorPresets = [
     // Hue sweep, snaked: families run red -> rose, and every other one is
     // listed light -> dark so the brightness carries across the boundary
-    // instead of resetting, so the grid reads as a rainbow.
+    // instead of resetting.
     // Red (dark -> light)
     Color(0xFF7f1d1d), Color(0xFFef4444), Color(0xFFfca5a5), Color(0xFFfee2e2),
     // Orange (light -> dark)

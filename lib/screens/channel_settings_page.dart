@@ -14,10 +14,12 @@ import 'package:publicos_desktop/router_helpers.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/widgets/error/write_error_dispatcher.dart';
 
-/// Channel settings — audience, then filter. A policy and its list are one
-/// decision, so the moderation tabs and the edit form fold into one screen.
+/// Channel settings — audience, then filter. REPLACES ManageChannelPage:
+/// a policy and its list are one decision, so the
+/// moderation tabs and the edit form fold into one screen.
 ///
-/// The design rules:
+/// The spec is the interactive mockup; every behavior
+/// here mirrors it deliberately:
 ///   - Basics sit flat at the top (identity, not policy), with the Secret
 ///     listing toggle beside Language.
 ///   - Six accordion drawers, one open at a time. A closed drawer's hint IS
@@ -1690,8 +1692,8 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
           onTap: () => _setReactFilter(GateTier.citizen),
         ),
       ],
-      // PublicOS Feed v1 interaction settings: what other channels may do
-      // with these posts. On = `open`;
+      // PublicOS Feed v1 interaction settings: what other
+      // channels may do with these posts. On = `open`;
       // off = `closed`, and the SSP's quote check answers no for that kind.
       _PanelSubHead(text: l10n.chsSubOtherChannels),
       _OptionRow(

@@ -9,6 +9,7 @@ import 'package:publicos_core/publicos_core.dart';
 // DELTA(desktop): share sheet → native save dialog (utils/save_file.dart).
 import 'package:publicos_desktop/utils/save_file.dart';
 
+import 'package:publicos_desktop/widgets/messages/money_cards.dart';
 import 'package:publicos_desktop/widgets/messages/sheets/denied_conversations_sheet.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
@@ -53,6 +54,7 @@ class _MessagesSettingsSheetState extends State<_MessagesSettingsSheet> {
   bool _sendReceipts = false; // Default: do not send
   bool _showReceipts = true; // Default: do display
   bool _showContactBanners = true; // Default: do show
+  bool _paperMoneyCards = true; // Default: paper (money_cards.dart)
   bool _loading = true;
 
   @override
@@ -67,12 +69,14 @@ class _MessagesSettingsSheetState extends State<_MessagesSettingsSheet> {
         PublicOSSettings.getSetting('read_receipt_send'),
         PublicOSSettings.getSetting('read_receipt_display'),
         PublicOSSettings.getSetting('messages_show_contact_banner'),
+        PublicOSSettings.getSetting(MoneyCardPrefs.key),
       ]);
       if (!mounted) return;
       setState(() {
         _sendReceipts = results[0]?.value == 'true';
         _showReceipts = results[1]?.value != 'false';
         _showContactBanners = results[2]?.value != 'false';
+        _paperMoneyCards = results[3]?.value != 'false';
         _loading = false;
       });
     } catch (_) {
@@ -147,6 +151,20 @@ class _MessagesSettingsSheetState extends State<_MessagesSettingsSheet> {
                     },
               tokens: tokens,
             ),
+            _ToggleRow(
+              label: context.l10n.messagesSettingsSheetPaperMoneyLabel,
+              subtitle: context.l10n.messagesSettingsSheetPaperMoneySubtitle,
+              value: _paperMoneyCards,
+              onChanged: _loading
+                  ? null
+                  : (v) {
+                      setState(() => _paperMoneyCards = v);
+                      // The open chat's cards repaint at once.
+                      MoneyCardPrefs.paper.value = v;
+                      _persist(MoneyCardPrefs.key, v);
+                    },
+              tokens: tokens,
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
               child: Divider(color: tokens.borderSubtle, height: 1),
@@ -200,8 +218,8 @@ class _MessagesSettingsSheetState extends State<_MessagesSettingsSheet> {
               onTap: _copyEncryptionKey,
             ),
             // The same pair, kept on the user's SSP for 24 hours: the other
-            // device finds it by itself when the key is set up there
-            // Twin of the client's row.
+            // device finds it by itself when the key is set up there. Twin of
+            // the client's row.
             _ActionTile(
               icon: Icons.cloud_upload_outlined,
               label: context.l10n.messagesSettingsSheetSspBackupLabel,

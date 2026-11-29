@@ -28,9 +28,16 @@ class ContactSettingsScreen extends StatelessWidget {
       );
     }
 
-    // The user's own profile never lands here: its settings live in the
-    // Account system app, and `browser.dart` renders no Settings tab when you
-    // browse yourself.
+    // The user's own profile used to land here on `UserAccountSettings`.
+    // As of that content lives in the Account
+    // system app, and `browser.dart` no longer renders a Settings tab when you
+    // browse yourself — so this branch is unreachable. Kept commented (with
+    // `user_account_settings.dart` still on disk) to make the move reversible.
+    //
+    // if (displayedContact.publicosAddress != null &&
+    //     displayedContact.publicosAddress == AppStateNotifier.currentMyContact?.publicosAddress) {
+    //   return const UserAccountSettings();
+    // }
 
     // Check if this is a group account (publicosAddress + isOrgAccount)
     if (displayedContact.publicosAddress != null && displayedContact.isOrgAccount == true) {

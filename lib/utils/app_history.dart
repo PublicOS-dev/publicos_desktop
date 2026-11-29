@@ -56,8 +56,9 @@ SystemApp? systemAppOf(AppBookmark app) {
 /// **Desktop-only — "last visited apps" for the rail.**
 ///
 /// The history itself lives in Core (`PublicOSAppRegistry.recordAppOpen` /
-/// `getRecentApps` / `removeFromRecentApps`, settings-backed, per session).
-/// This notifier is the desktop seam between the two places
+/// `getRecentApps` / `removeFromRecentApps`, settings-backed, per session — a
+/// v1 with the own-table decision parked). This notifier is the desktop seam
+/// between the two places
 /// that touch it: the Browser records an open when an app tab is selected,
 /// and the shell's rail paints the list. It is a domain event ("the history
 /// changed, here it is"), not a "please reload" ping — listeners receive the

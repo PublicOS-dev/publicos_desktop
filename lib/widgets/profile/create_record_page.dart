@@ -77,7 +77,7 @@ enum _Flow {
 // ---------------------------------------------------------------------------
 
 /// Glass-dark, draggable-with-pinned-action bottom sheet for creating or
-/// editing a profile record.
+/// editing a profile record. Outer structure follows the canonical Pattern A.
 Future<void> showCreateRecordSheet(
   BuildContext context, {
   Record? record,
@@ -105,6 +105,7 @@ Future<void> showCreateRecordSheet(
 enum _TapAction { none, link, tip }
 
 /// A card's background: exactly one of these is stored.
+/// Image used to be a section of its own that covered the colour.
 enum _BgMode { color, gradient, image }
 
 const _kZeroAddress = '0x0000000000000000000000000000000000000000';
@@ -149,8 +150,8 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
   String? _selectedPlatform;
   final _handleController = TextEditingController();
 
-  // Card state: the one content card (text + image in one). Read and
-  // written through `ContentCard`.
+  // Card state: the one content card (text + image merged).
+  // Read and written through `ContentCard`.
   final _titleController = TextEditingController();
   // Mentions: the body keeps `@[0xAddr]` tokens; the field shows names.
   final _descriptionController = mentionRecordController('');
@@ -169,10 +170,10 @@ class _CreateRecordSheetState extends State<CreateRecordSheet> {
   int _cardHeight = 1;
   String? _cardId;
 
-  // The image picker is a sub-page of the card form: the form slides out
-  // left and the picker comes in from the right. It must not sit inline as a
-  // box that scrolls on its own: on a phone the swipe would scroll every
-  // upload before the sheet moved.
+  // The image picker is a sub-page of the card form:
+  // the form slides out left and the picker comes in from the
+  // right. It used to sit inline as a 3-row box that scrolled on its own, so on
+  // a phone the swipe scrolled every upload before the sheet moved.
   bool _imagePage = false;
   double _formScrollOffset = 0;
   ScrollController? _sheetScroll;

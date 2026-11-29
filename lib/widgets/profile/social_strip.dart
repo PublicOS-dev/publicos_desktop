@@ -336,13 +336,14 @@ class _SocialStripState extends State<SocialStrip>
 
   /// Rich mode: two columns of link rows.
   ///
-  /// **Chromeless**: no outer container, no background colour. A rich row is
-  /// the brand tile plus its two lines sitting directly on the profile, so
-  /// the only filled shape in the block is the brand colour itself. Two
-  /// consequences worth keeping: the rows carry no horizontal padding of their
-  /// own, which is what lines their icons up with the bio and the card grid on
-  /// the shared profile gutter; and the spacings below do the separating work
-  /// borders would, so they are wider than a bordered grid would need.
+  /// **Chromeless since **: no background colour, no container.
+  /// A rich row is now the brand tile
+  /// plus its two lines sitting directly on the profile, so the only filled
+  /// shape in the block is the brand colour itself. Two consequences worth
+  /// keeping: the rows carry no horizontal padding of their own, which is what
+  /// lines their icons up with the bio and the card grid on the shared profile
+  /// gutter; and the spacings below are doing the separating work the borders
+  /// used to, so they are wider than a bordered grid would need.
   ///
   /// The **add** and **mode-toggle** cells deliberately KEEP their chrome --
   /// they are controls, not content, and an unbordered button in edit mode

@@ -301,6 +301,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get errTranslateFailed => 'No se pudo traducir esto.';
 
   @override
+  String get errTranslateDownloadFailed =>
+      'No se pudo descargar el idioma. Inténtalo de nuevo.';
+
+  @override
   String notifComment(String name) {
     return '$name comentó tu publicación';
   }
@@ -577,18 +581,17 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ocurrió un error inesperado durante el inicio. Inténtalo de nuevo.';
 
   @override
-  String get lockNoLockTitle =>
-      'Windows Hello no está configurado en esta computadora';
+  String get lockNoLockTitle => 'Este teléfono no tiene bloqueo de pantalla';
 
   @override
   String get lockNoLockBody =>
-      'PublicOS guarda las llaves de tus cuentas. Te recomendamos mucho configurar Windows Hello (un PIN, huella o rostro) en esta computadora.\n\nSi prefieres no hacerlo, necesitas poner un PIN de 6 dígitos para PublicOS.';
+      'PublicOS guarda las llaves de tus cuentas. Te recomendamos mucho poner un bloqueo de pantalla en este teléfono.\n\nSi prefieres no hacerlo, necesitas poner un PIN de 6 dígitos para PublicOS.';
 
   @override
-  String get lockOpenSettings => 'ABRIR AJUSTES DE WINDOWS';
+  String get lockOpenSettings => 'ABRIR AJUSTES DEL TELÉFONO';
 
   @override
-  String get lockIHaveSetLock => 'YA CONFIGURÉ WINDOWS HELLO';
+  String get lockIHaveSetLock => 'YA PUSE UN BLOQUEO';
 
   @override
   String get lockSetPinInstead => 'MEJOR PONER UN PIN';
@@ -598,7 +601,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get lockSetPinBody =>
-      'Lo escribirás cada vez que abras PublicOS.\n\nDespués de 10 intentos fallidos PublicOS se bloquea. Si se bloquea, o si olvidas el PIN, la única forma de volver a entrar es restablecer PublicOS en esta computadora.';
+      'Lo escribirás cada vez que abras PublicOS.\n\nDespués de 10 intentos fallidos PublicOS se bloquea. Si se bloquea, o si olvidas el PIN, la única forma de volver a entrar es restablecer PublicOS en este teléfono.';
 
   @override
   String get lockConfirmPinTitle => 'Escribe el PIN otra vez';
@@ -622,20 +625,54 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get lockLockedBody =>
-      'Demasiados intentos fallidos. La única forma de volver a entrar es restablecer PublicOS en esta computadora.';
+      'Demasiados intentos fallidos. La única forma de volver a entrar es restablecer PublicOS en este teléfono.';
 
   @override
-  String get lockResetButton => 'RESTABLECER PUBLICOS EN ESTA COMPUTADORA';
+  String get lockResetButton => 'RESTABLECER PUBLICOS EN ESTE TELÉFONO';
 
   @override
-  String get lockResetTitle => '¿Restablecer PublicOS en esta computadora?';
+  String get lockResetTitle => '¿Restablecer PublicOS en este teléfono?';
 
   @override
   String get lockResetBody =>
-      'Esto borra todo lo que PublicOS guarda en esta computadora: tus llaves, mensajes y ajustes. No se puede deshacer. PublicOS se cierra al terminar.\n\nTus cuentas no se borran. Vuelves a entrar a ellas igual que lo harías en una computadora nueva. Si esta computadora tiene la única llave de una cuenta y no tienes respaldo de ella, pierdes el acceso a esa cuenta.';
+      'Esto borra todo lo que PublicOS guarda en este teléfono: tus llaves, mensajes y ajustes. No se puede deshacer.\n\nTus cuentas no se borran. Vuelves a entrar a ellas igual que lo harías en un teléfono nuevo. Si este teléfono tiene la única llave de una cuenta y no tienes respaldo de ella, pierdes el acceso a esa cuenta.';
 
   @override
   String get lockResetConfirm => 'RESTABLECER';
+
+  @override
+  String get lockResetDoneTitle => 'PublicOS se restableció';
+
+  @override
+  String get lockResetDoneBody => 'Cierra la app y ábrela de nuevo.';
+
+  @override
+  String get settingsSecurityTitle => 'Seguridad';
+
+  @override
+  String get securityPinOnDesc =>
+      'PublicOS pide tu PIN de 6 dígitos cada vez que se abre. Cuando este teléfono tenga bloqueo de pantalla, puedes desactivar el PIN y PublicOS se abrirá con el bloqueo del teléfono.';
+
+  @override
+  String get securityPinOffDesc =>
+      'PublicOS se abre con el bloqueo de pantalla de este teléfono.';
+
+  @override
+  String get securityTurnOffPinButton => 'DESACTIVAR PIN';
+
+  @override
+  String get securityTurnOffPinTitle => '¿Desactivar el PIN?';
+
+  @override
+  String get securityTurnOffPinBody =>
+      'PublicOS se abrirá con el bloqueo de pantalla de este teléfono. Si después quitas el bloqueo de pantalla, PublicOS te pedirá poner un PIN otra vez.\n\nEscribe tu PIN para desactivarlo.';
+
+  @override
+  String get securityPinNeedsLock =>
+      'Primero pon un bloqueo de pantalla en este teléfono. Después podrás desactivar el PIN.';
+
+  @override
+  String get securityPinTurnedOff => 'PIN desactivado.';
 
   @override
   String get onbPublicosTitle => 'PublicOS';
@@ -1990,6 +2027,27 @@ class AppLocalizationsEs extends AppLocalizations {
   String get walletActivityReceivedFrom => 'Recibido de';
 
   @override
+  String get transferDetailFrom => 'DE';
+
+  @override
+  String get transferDetailTo => 'PARA';
+
+  @override
+  String get transferDetailSent => 'envió';
+
+  @override
+  String get transferDetailMoved => 'movió';
+
+  @override
+  String get transferDetailTime => 'Fecha';
+
+  @override
+  String get transferDetailBlock => 'Bloque';
+
+  @override
+  String get transferDetailTransaction => 'Transacción';
+
+  @override
   String get walletRemoveWallet => 'Quitar billetera';
 
   @override
@@ -3085,6 +3143,39 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get postCardLinkCopied => 'Enlace copiado';
+
+  @override
+  String get postTooltipComments => 'Comentarios';
+
+  @override
+  String get postTooltipShare => 'Compartir';
+
+  @override
+  String get postTooltipBookmark => 'Guardar';
+
+  @override
+  String get postTooltipBookmarked => 'Quitar de guardados';
+
+  @override
+  String get mediaTooltipPlay => 'Reproducir';
+
+  @override
+  String get mediaTooltipLoop => 'Repetir';
+
+  @override
+  String get mediaTooltipMute => 'Silenciar';
+
+  @override
+  String get mediaTooltipUnmute => 'Activar sonido';
+
+  @override
+  String get mediaTooltipExpand => 'Expandir';
+
+  @override
+  String get mediaTooltipPrevious => 'Anterior';
+
+  @override
+  String get mediaTooltipNext => 'Siguiente';
 
   @override
   String postCardCouldNotOpenLink(String link) {
@@ -6736,6 +6827,18 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get messagesSettingsSheetShowBannersSubtitle =>
       'Muestra las imágenes de banner de contacto detrás de las filas de conversación.';
+
+  @override
+  String get messagesSettingsSheetPaperMoneyLabel =>
+      'Tarjetas de dinero en papel';
+
+  @override
+  String get messagesSettingsSheetPaperMoneySubtitle =>
+      'Recibos y solicitudes de pago en papel. Apagado: oscuras, como el resto del chat.';
+
+  @override
+  String get messageWidgetReceiptSent =>
+      'Enviado';
 
   @override
   String get messagesSettingsSheetBlockedConvosLabel =>
@@ -10891,16 +10994,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get contactsViewSearchHint => 'Busca por nombre, dirección o inbox';
 
   @override
-  String get contactsViewFilterStarred =>
-      'Favoritos';
+  String get contactsViewFilterStarred => 'Favoritos';
 
   @override
-  String get contactsViewStar =>
-      'Agregar a favoritos';
+  String get contactsViewStar => 'Agregar a favoritos';
 
   @override
-  String get contactsViewUnstar =>
-      'Quitar de favoritos';
+  String get contactsViewUnstar => 'Quitar de favoritos';
 
   @override
   String get contactsViewNoStarred =>
@@ -10911,12 +11011,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Solo tus favoritos generan notificaciones de la cadena.';
 
   @override
-  String get browserEditProfile =>
-      'Editar perfil';
+  String get browserEditProfile => 'Editar perfil';
 
   @override
-  String get browserStopEditing =>
-      'Dejar de editar';
+  String get browserStopEditing => 'Dejar de editar';
 
   @override
   String get browserStarTooltip =>
@@ -16205,4 +16303,209 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get desktopUpdateOpenPage => 'ABRIR LA PÁGINA DE DESCARGA';
+
+  @override
+  String get bookmarkListsDefaultName => 'Guardados';
+
+  @override
+  String get bookmarkListsTitleSave => 'Guardar en';
+
+  @override
+  String get bookmarkListsTitleBrowse => 'Listas de guardados';
+
+  @override
+  String get bookmarkListsAll => 'Todos los guardados';
+
+  @override
+  String get bookmarkListsDone => 'Listo';
+
+  @override
+  String get bookmarkListsRemove => 'Quitar de guardados';
+
+  @override
+  String bookmarkListsDeleteTitle(String name) {
+    return '¿Eliminar \"$name\"?';
+  }
+
+  @override
+  String get bookmarkListsDeleteBody =>
+      'Los guardados que solo están en esta lista se eliminan con ella.';
+
+  @override
+  String bookmarkListsSavedTo(String name) {
+    return 'Guardado en $name';
+  }
+
+  @override
+  String get settingsSyncTitle => 'Sincronizar listas y guardados';
+
+  @override
+  String get settingsSyncSubtitle =>
+      'Mantiene tus listas, guardados y contactos favoritos iguales en todos tus dispositivos. Se guardan cifrados en tu servidor.';
+
+  @override
+  String get settingsSyncNow => 'Sincronizar ahora';
+
+  @override
+  String get settingsSyncRunning => 'Sincronizando…';
+
+  @override
+  String get settingsSyncNever => 'Aún sin sincronizar';
+
+  @override
+  String settingsSyncLast(String when) {
+    return 'Última sincronización $when';
+  }
+
+  @override
+  String get settingsSyncWaiting =>
+      'Esperando a que otro de tus dispositivos comparta la llave. Abre la app en un dispositivo que ya sincroniza.';
+
+  @override
+  String settingsSyncFailed(String reason) {
+    return 'No se pudo sincronizar: $reason';
+  }
+
+  @override
+  String notifBurned(String amount, String wallet) {
+    return '🔥 Se quemaron $amount de $wallet';
+  }
+
+  @override
+  String notifBurnedFor(String amount, String wallet, String reason) {
+    return '🔥 Se quemaron $amount de $wallet por: $reason';
+  }
+
+  @override
+  String notifFeeShareFor(String amount, String wallet, String reason) {
+    return 'Enviaste $amount desde $wallet al estipendio ciudadano por: $reason';
+  }
+
+  @override
+  String feeDomainYours(int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months meses',
+      one: '1 mes',
+      zero: 'pagado',
+    );
+    return 'tu dominio, $_temp0';
+  }
+
+  @override
+  String feeDomainOf(String name, int months) {
+    String _temp0 = intl.Intl.pluralLogic(
+      months,
+      locale: localeName,
+      other: '$months meses',
+      one: '1 mes',
+      zero: 'pagado',
+    );
+    return 'el dominio de $name, $_temp0';
+  }
+
+  @override
+  String get feeGas => 'gas extra';
+
+  @override
+  String get feePenalty => 'una multa';
+
+  @override
+  String get feeSubdomain => 'un subdominio nuevo';
+
+  @override
+  String get walletActivityBurned => 'Quemado';
+
+  @override
+  String get walletActivityStipend => 'Al estipendio ciudadano';
+
+  @override
+  String get desktopStickerGifToggleImage => 'IMAGEN';
+
+  @override
+  String get desktopLockNoLockTitle =>
+      'Windows Hello no está configurado en esta computadora';
+
+  @override
+  String get desktopLockNoLockBody =>
+      'PublicOS guarda las llaves de tus cuentas. Te recomendamos mucho configurar Windows Hello (un PIN, huella o rostro) en esta computadora.\n\nSi prefieres no hacerlo, necesitas poner un PIN de 6 dígitos para PublicOS.';
+
+  @override
+  String get desktopLockOpenSettings => 'ABRIR AJUSTES DE WINDOWS';
+
+  @override
+  String get desktopLockIHaveSetLock => 'YA CONFIGURÉ WINDOWS HELLO';
+
+  @override
+  String get desktopLockSetPinBody =>
+      'Lo escribirás cada vez que abras PublicOS.\n\nDespués de 10 intentos fallidos PublicOS se bloquea. Si se bloquea, o si olvidas el PIN, la única forma de volver a entrar es restablecer PublicOS en esta computadora.';
+
+  @override
+  String get desktopLockLockedBody =>
+      'Demasiados intentos fallidos. La única forma de volver a entrar es restablecer PublicOS en esta computadora.';
+
+  @override
+  String get desktopLockResetButton =>
+      'RESTABLECER PUBLICOS EN ESTA COMPUTADORA';
+
+  @override
+  String get desktopLockResetTitle =>
+      '¿Restablecer PublicOS en esta computadora?';
+
+  @override
+  String get desktopLockResetBody =>
+      'Esto borra todo lo que PublicOS guarda en esta computadora: tus llaves, mensajes y ajustes. No se puede deshacer. PublicOS se cierra al terminar.\n\nTus cuentas no se borran. Vuelves a entrar a ellas igual que lo harías en una computadora nueva. Si esta computadora tiene la única llave de una cuenta y no tienes respaldo de ella, pierdes el acceso a esa cuenta.';
+
+  @override
+  String get desktopSecurityPinOnDesc =>
+      'PublicOS pide tu PIN de 6 dígitos cada vez que se abre. Cuando Windows Hello esté configurado en esta computadora, puedes desactivar el PIN y PublicOS se abrirá con Windows Hello.';
+
+  @override
+  String get desktopSecurityPinOffDesc => 'PublicOS se abre con Windows Hello.';
+
+  @override
+  String get desktopSecurityTurnOffPinBody =>
+      'PublicOS se abrirá con Windows Hello. Si después quitas Windows Hello, PublicOS te pedirá poner un PIN otra vez.\n\nEscribe tu PIN para desactivarlo.';
+
+  @override
+  String get desktopSecurityPinNeedsLock =>
+      'Primero configura Windows Hello en esta computadora. Después podrás desactivar el PIN.';
+
+  @override
+  String notifClaimed(String amount, String wallet) {
+    return 'Reclamaste $amount en $wallet';
+  }
+
+  @override
+  String notifClaimedOf(String amount, String wallet, String what) {
+    return 'Reclamaste $amount en $wallet: $what';
+  }
+
+  @override
+  String get incomeStipend => 'estipendio ciudadano';
+
+  @override
+  String get incomeEarnings => 'ganancias';
+
+  @override
+  String get incomeBoth => 'ganancias y estipendio ciudadano';
+
+  @override
+  String get walletActivityClaimed => 'Reclamado';
+
+  @override
+  String get transferDetailBurned => 'quemó';
+
+  @override
+  String get transferDetailClaimed => 'reclamó';
+
+  @override
+  String get transferDetailStipendParty => 'El estipendio ciudadano';
+
+  @override
+  String get transferDetailClaimParty => 'Tus ganancias y estipendio';
+
+  @override
+  String get transferDetailFor => 'Por';
 }

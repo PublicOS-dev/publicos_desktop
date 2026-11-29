@@ -26,8 +26,8 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 /// glass-dark bottom sheet, same origin line, same network pill, same
 /// approve/reject shape. It states the cost of the action before it is
 /// committed and NOTHING more — it does not
-/// adjudicate whether a key is linked to an account (the indicator gives no
-/// such verdict on purpose; the signature consumer decides).
+/// adjudicate whether a key is linked to an account (that verdict was removed
+/// from the indicator on purpose; the signature consumer decides).
 ///
 /// ── IT ANSWERS WITH A SET ───────────────────────────────────────────────────
 /// Permission is per-site and per-key, so the answer is `Set<String>?`, not a

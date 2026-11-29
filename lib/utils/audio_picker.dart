@@ -37,14 +37,15 @@ Future<PickedAudio?> pickAudio({
   required BuildContext context,
   double maxMb = 100,
 }) async {
-  final result = await FilePicker.platform.pickFiles(
+  final one = await FilePicker.pickFile(
     type: FileType.custom,
     allowedExtensions: audioMimeByExtension.keys.toList(),
-    withData: false,
   );
-  if (!context.mounted || result == null || result.files.isEmpty) return null;
+  final result = [?one];
+  if (!context.mounted || result.isEmpty) return null;
 
-  final picked = result.files.first;
+  final picked = result.first;
+  final pickedSize = picked.lengthSync() ?? await picked.length() ?? 0;
   final filename = picked.name;
   final ext = filename.contains('.') ? filename.toLowerCase().split('.').last : '';
   final mime = audioMimeByExtension[ext];
@@ -54,8 +55,8 @@ Future<PickedAudio?> pickAudio({
   }
 
   final maxBytes = (maxMb * 1024 * 1024).round();
-  if (picked.size > maxBytes) {
-    final sizeMb = (picked.size / 1024 / 1024).toStringAsFixed(1);
+  if (pickedSize > maxBytes) {
+    final sizeMb = (pickedSize / 1024 / 1024).toStringAsFixed(1);
     _toast(
       context,
       context.l10n.documentPickerTooLarge(sizeMb, maxMb.toStringAsFixed(0)),
@@ -63,7 +64,7 @@ Future<PickedAudio?> pickAudio({
     return null;
   }
 
-  Uint8List? bytes = picked.bytes;
+  Uint8List? bytes = picked.path == null ? await picked.readAsBytes() : null;
   if (bytes == null && picked.path != null) {
     try {
       bytes = await File(picked.path!).readAsBytes();

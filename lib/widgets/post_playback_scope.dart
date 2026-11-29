@@ -6,8 +6,9 @@ import 'package:flutter/scheduler.dart';
 
 /// One inline video plays at a time on a post list.
 ///
-/// It is owned by the post-list renderer and knows nothing about feeds —
-/// bookmarks and Explore ride it too.
+/// `PostPlaybackScope` since (was `FeedPlaybackScope`): it is
+/// owned by the post-list renderer and knows nothing about feeds — bookmarks
+/// and Explore ride it too.
 ///
 /// The list that scrolls owns one [PostPlaybackController] and places it above
 /// its scroll view with [PostPlaybackScope]. Every inline video tile under it
@@ -15,9 +16,9 @@ import 'package:flutter/scheduler.dart';
 /// frame and reports its visible fraction; the controller picks the single
 /// **active** tile, and only the active tile mounts a player. The others show
 /// their poster frame and hold no decoder at all (a paused ExoPlayer keeps its
-/// buffers on the Java heap, enough of them to run the app out of memory).
-/// Two things carry across the hand-over: the user's mute choice for the
-/// session, and the position each clip was at.
+/// buffers on the Java heap).
+/// Two things carry across the hand-over: the
+/// user's mute choice for the session, and the position each clip was at.
 ///
 /// Rules:
 /// - A tile needs at least [winFraction] of itself on screen to win; among
@@ -217,8 +218,7 @@ class PostPlaybackScope extends InheritedNotifier<PostPlaybackController> {
 ///
 /// [of] measures ANOTHER widget's box (the post card) against the scrollable
 /// found from [context]: the audio row reports its whole post, not its own
-/// 50 px, so the sound track plays while the post is on screen and stops
-/// only when the POST is out of screen.
+/// 50 px, so the sound track plays while the post is on screen.
 ///
 /// The fraction is of the box OR of the viewport, whichever is shorter: a
 /// post taller than the screen filling the whole viewport reads 1.0, where a

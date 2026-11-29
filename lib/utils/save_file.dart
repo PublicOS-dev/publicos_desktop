@@ -13,12 +13,12 @@ Future<String?> saveFileWithDialog({
   required String sourcePath,
   String? suggestedName,
 }) async {
-  final target = await FilePicker.platform.saveFile(
+  // file_picker 13 writes the bytes itself and returns the saved Uri.
+  final target = (await FilePicker.saveFile(
     fileName:
         suggestedName ?? sourcePath.split(Platform.pathSeparator).last,
-  );
-  if (target == null) return null;
-  await File(sourcePath).copy(target);
+    bytes: await File(sourcePath).readAsBytes(),
+  ))?.toFilePath();
   return target;
 }
 
@@ -31,8 +31,6 @@ Future<String?> saveBytesWithDialog({
   required String filename,
 }) async {
   final safe = filename.replaceAll(RegExp(r'[\\/:*?"<>|]'), '_');
-  final target = await FilePicker.platform.saveFile(fileName: safe);
-  if (target == null) return null;
-  await File(target).writeAsBytes(bytes, flush: true);
-  return target;
+  return (await FilePicker.saveFile(fileName: safe, bytes: bytes))
+      ?.toFilePath();
 }

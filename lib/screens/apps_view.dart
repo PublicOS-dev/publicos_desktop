@@ -12,9 +12,9 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/router_helpers.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 
-/// **Port from publicos_client** (`lib/pages/explorer_views/apps_view.dart`)
-/// — imports repointed, body verbatim except the DELTA-marked lines.
-/// Desktop hosts it inside the Apps big dialog
+/// **Tier-4 port from publicos_client** (`lib/pages/explorer_views/apps_view.dart`,
+///) — imports repointed, body verbatim
+/// except the DELTA-marked lines. Desktop hosts it inside the Apps big dialog
 /// (`widgets/apps_dialog.dart`, opened from the rail's pinned Apps button);
 /// opening an app goes through `AppNav.toApp`, whose desktop shim lands the
 /// Contacts pane on the owner's profile at that app's tab, like the client's
@@ -284,9 +284,9 @@ class _AppsViewState extends State<AppsView> {
     );
   }
 
-  // DELTA (desktop): right-click on a tile. Long-press (the client's details
-  // gesture) is a touch idiom, and without this menu the dialog has no way
-  // to drop a bookmark short of opening the details sheet — same shape
+  // DELTA (desktop): right-click on a tile. Long-press
+  // (the client's details gesture) is a touch idiom, and the dialog had no
+  // way to drop a bookmark short of opening the details sheet — same shape
   // as the rail history's "Remove from history". Details stays reachable
   // from the same menu so nothing the long-press offered is lost.
   void _showAppMenu(AppBookmark app, Offset position) {
@@ -797,11 +797,13 @@ class _SystemAppEntry {
   const _SystemAppEntry(this.label, this.icon, {this.asset});
 }
 
-// DELTA (desktop): a subset of the client's five system tiles. Treasury and
-// Social Graph are apps here, not rail destinations: they open their full
-// panes and land in the rail history (`utils/app_history.dart` `kSystemApps`,
-// wired by `apps_dialog`). Account Center + Settings are rail-footer rows, so
-// they stay out. The tile widget and its launch switch are verbatim.
+// DELTA (desktop): THREE of the client's five system tiles. emptied
+// the list because all five were rail destinations;
+// moved Treasury · Social Graph · Nodes off the
+// rail and back here as apps. They open their full panes and land in the rail
+// history (`utils/app_history.dart` `kSystemApps`, wired by `apps_dialog`).
+// Account Center + Settings stay rail-footer rows, so they stay out. The tile
+// widget and its launch switch are verbatim.
 const List<_SystemAppEntry> _systemApps = [
   _SystemAppEntry('Treasury', Icons.account_balance_rounded,
       asset: 'assets/system_apps/treasury.png'),
@@ -1129,6 +1131,8 @@ class _SystemAppTileState extends State<_SystemAppTile>
   /// An entry with an [_SystemAppEntry.asset] paints that papercraft artwork
   /// edge-to-edge, since the art supplies its own background and frame.
   /// Everything else keeps the static glyph on the bordered surface tile.
+  /// (Social Graph's animated [LiveGraphIcon] tile was replaced by art
+  ///; the widget file is kept.)
   Widget _iconBox(BuildContext context, GridGeom geom, double cornerRadius) {
     final glyph = Icon(
       widget.icon,

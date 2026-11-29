@@ -8,9 +8,10 @@ import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/utils/glass_sheet_dialog.dart';
 import 'package:publicos_desktop/widgets/error/error_l10n.dart';
 
-/// Minimal channel create: name, address (slug) and server — nothing else.
-/// Lists cannot exist before the channel does, so every policy, gate and
-/// list lives on ChannelSettingsPage, one tap away once the channel is real.
+/// Minimal channel create:
+/// name, address (slug) and server — nothing else. Lists cannot exist
+/// before the channel does, so every policy, gate and list lives on
+/// ChannelSettingsPage, one tap away once the channel is real.
 ///
 /// This page has no edit mode — ChannelSettingsPage is the one editing
 /// surface.

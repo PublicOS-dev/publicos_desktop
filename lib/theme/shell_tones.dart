@@ -53,7 +53,7 @@ class ShellTones {
       Theme.of(context).brightness == Brightness.light ? light : dark;
 }
 
-/// Shell frame metrics, single source so rail/panels/status bar agree.
+/// Shell frame metrics — the mock's numbers, single source so rail/panels/status bar agree.
 abstract final class ShellMetrics {
   /// Gap between floating surfaces and against the window edges.
   static const double gap = 10.0;

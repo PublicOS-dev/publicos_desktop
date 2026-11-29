@@ -10,7 +10,8 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 
 /// An SSP's house rules + privacy notice, shown right before the subscribe
-/// transaction: subscribing means accepting the terms. The text comes from the
+/// transaction: subscribing means accepting the terms.
+/// The text comes from the
 /// server itself, `GET <apiUrl>/privacy_and_agreements`; nothing is signed or
 /// sent back, the subscribe transaction that follows IS the acceptance.
 ///

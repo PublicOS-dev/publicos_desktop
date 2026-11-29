@@ -237,6 +237,101 @@ String? transferCounterpartyWallet(ActivityEvent e) {
   }
 }
 
+/// What a fee paid for, in words: "your domain, 12 months", "MonsterRanch's
+/// domain, 12 months", "extra gas". [data] is a transfer event's `data`, or
+/// the map `PublicOSWalletActivity.feeOfTx` returns. Null when it names no
+/// fee.
+String? transferFeeReason(Map<String, dynamic> data, AppLocalizations l10n) {
+  final kind = data['fee'] as String?;
+  if (kind == null) return null;
+  final account = (data['feeAccount'] as String?) ?? '';
+  final mine = account.isNotEmpty &&
+      account.toLowerCase() == (PublicOS.myPublicosAddress ?? '').toLowerCase();
+  final name = (data['feeAccountName'] as String?)?.trim();
+  final who = (name != null && name.isNotEmpty)
+      ? name
+      : (account.isEmpty ? null : shortAddr(account));
+  switch (kind) {
+    case PublicOSWalletActivity.feeDomain:
+      final months = _asInt(data['feeMonths']) ?? 0;
+      return mine || who == null
+          ? l10n.feeDomainYours(months)
+          : l10n.feeDomainOf(who, months);
+    case PublicOSWalletActivity.feeGas:
+      return l10n.feeGas;
+    case PublicOSWalletActivity.feePenalty:
+      return l10n.feePenalty;
+    case PublicOSWalletActivity.feeSubdomain:
+      return l10n.feeSubdomain;
+  }
+  return null;
+}
+
+/// What a claim was made of, in words: "citizen stipend", "earnings", or
+/// both. [data] as for [transferFeeReason]. Null when it is not a claim.
+String? transferIncomeText(Map<String, dynamic> data, AppLocalizations l10n) {
+  if (data['income'] == null) return null;
+  bool some(String key) =>
+      (BigInt.tryParse('${data[key] ?? ''}') ?? BigInt.zero) > BigInt.zero;
+  final earnings = some('incomeEarnings'), stipend = some('incomeStipend');
+  if (earnings && stipend) return l10n.incomeBoth;
+  if (stipend) return l10n.incomeStipend;
+  if (earnings) return l10n.incomeEarnings;
+  return null;
+}
+
+/// Give the burns among [events] their reason when they have none yet.
+/// (And, the same way, the claims among them: money that arrived from the
+/// pool and was stored as received from nobody.)
+///
+/// A burn swept since arrives with its reason stamped by Core. One
+/// stored before that (and its sibling, the share of the same fee that went
+/// to the citizen stipend) has only the zero address to show; this asks the
+/// chain what each such transaction paid for (`feeOfTx`: one read per
+/// transaction, kept for the life of the app) and marks the rows in place.
+/// Returns true when a row changed, so the caller can repaint.
+Future<bool> explainStoredBurns(List<ActivityEvent> events) async {
+  const zero = '0x0000000000000000000000000000000000000000';
+  bool isBurn(ActivityEvent e) => (e.target ?? '').toLowerCase() == zero;
+  var changed = false;
+  try {
+    final txs = <String>{
+      for (final e in events)
+        if (e.eventType == ActivityEventType.transferOut &&
+            isBurn(e) &&
+            e.data['fee'] == null)
+          e.txHash,
+    };
+    for (final tx in txs) {
+      final fee = await PublicOSWalletActivity.feeOfTx(tx);
+      if (fee == null || fee['fee'] == null) continue;
+      for (final e in events) {
+        if (e.txHash != tx || e.eventType != ActivityEventType.transferOut) {
+          continue;
+        }
+        e.data[isBurn(e) ? 'burned' : 'feeShare'] = true;
+        e.data.addAll(fee);
+        changed = true;
+      }
+    }
+    for (final e in events) {
+      if (e.eventType != ActivityEventType.transferIn ||
+          e.data['income'] != null ||
+          e.data['counterpartyAccount'] != null ||
+          e.actor.toLowerCase() == zero) {
+        continue;
+      }
+      final why = await PublicOSWalletActivity.feeOfTx(e.txHash);
+      if (why == null || why['income'] == null) continue;
+      e.data.addAll(why);
+      changed = true;
+    }
+  } catch (_) {
+    // decoration only: the rows stand as they were
+  }
+  return changed;
+}
+
 String shortAddr(String hex) =>
     hex.length <= 10 ? hex : '${hex.substring(0, 6)}…${hex.substring(hex.length - 4)}';
 
@@ -310,8 +405,8 @@ int unreadNotifCount(List<NotifItem> items) =>
     items.where((i) => !i.isRead).length;
 
 /// Reads every kind's toggle from the settings extension (default ON when the
-/// key is absent, except reactions: OFF by default). One DB read per kind —
-/// cheap, contact-scoped data.
+/// key is absent, except reactions: OFF by default).
+/// One DB read per kind — cheap, contact-scoped data.
 Future<Set<NotifKind>> loadEnabledNotifKinds() async {
   final enabled = <NotifKind>{};
   for (final k in NotifKind.values) {
@@ -363,11 +458,35 @@ String notifSentence(
 
     switch (item.kind) {
       case NotifKind.transferIn:
+        // Money claimed from the pool (earnings, citizen stipend) says so.
+        if (e.data['income'] != null) {
+          final what = transferIncomeText(e.data, l10n);
+          return what != null
+              ? l10n.notifClaimedOf(amount, wallet(to), what)
+              : l10n.notifClaimed(amount, wallet(to));
+        }
         final sender = counterpartyNameOf?.call(from);
         return sender != null
             ? l10n.notifTransferInFrom(sender, amount, wallet(to))
             : l10n.notifTransferIn(amount, wallet(to));
       case NotifKind.transferOut:
+        // Money that left for a fee says so: burned, or the share of a fee
+        // that goes to the citizen stipend, each with what it paid for.
+        // (A row stored before carries no mark: the zero address
+        // alone still reads as a burn, without its reason.)
+        if (e.data['burned'] == true ||
+            to.toLowerCase() == '0x0000000000000000000000000000000000000000') {
+          final reason = transferFeeReason(e.data, l10n);
+          return reason != null
+              ? l10n.notifBurnedFor(amount, wallet(from), reason)
+              : l10n.notifBurned(amount, wallet(from));
+        }
+        if (e.data['feeShare'] == true) {
+          final reason = transferFeeReason(e.data, l10n);
+          if (reason != null) {
+            return l10n.notifFeeShareFor(amount, wallet(from), reason);
+          }
+        }
         final recipient = counterpartyNameOf?.call(to);
         return recipient != null
             ? l10n.notifTransferOutTo(amount, wallet(from), recipient)

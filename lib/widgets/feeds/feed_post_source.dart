@@ -1,6 +1,7 @@
 // FeedPostSource — posts from a roster of feeds.
 //
-// Everything about FETCHING lives here. The source takes a roster of
+// Everything PostsList did about FETCHING, moved here as is: the roster
+// model. The source takes a roster of
 // [FeedSource]s and FETCHES — it knows nothing about lists, follows, or
 // resolution (the HOST derives the roster and hands a new one on any roster
 // mutation). Every url is fetched through the one Core path, cache-first;
@@ -262,8 +263,7 @@ class FeedPostSource extends PostSource {
   /// remove a feed, add one) and comes back to it. The deck they were reading
   /// stays where it is: posts of feeds that left are taken out, the feeds that
   /// arrived are fetched on their own and their posts slotted in by date. No
-  /// reload, no loader, no scroll reset: the deck is not rebuilt, the new
-  /// items are inserted where they belong, so the screen does not flicker.
+  /// reload, no loader, no scroll reset.
   ///
   /// Only a settled multi-feed list surface patches. A roster going to or from
   /// one feed changes SHAPE (the one-feed path paginates and carries the
@@ -496,7 +496,7 @@ class FeedPostSource extends PostSource {
       // leaves the follow-up to the owner.
       if (!isDisposed && gen == _loadGeneration) {
         // The sign-in row is re-read after EVERY settled load — served or
-        // refused — and the ask fires from here (the browser renders this
+        // refused — and the ask fires from here (C1: the browser renders this
         // list with no feed header, so the one asker lives in the source, not
         // the header).
         unawaited(_refreshSigninAndMaybeAsk());
@@ -630,8 +630,8 @@ class FeedPostSource extends PostSource {
       // Warm: keep the cached copy on screen — stale beats empty. Cold:
       // rethrow so `load` surfaces the private-feed gate / error.
       // EXCEPT a REFUSAL, warm or cold: the server just said "you may not
-      // read this", and a stale (possibly signed) body would contradict it
-      // (Deny on a paid channel would leave the feed visible).
+      // read this", and a stale (possibly signed) body would contradict it.
+      // Deny on a paid channel must not leave the feed visible.
       // And never on GONE: the feed no longer exists.
       if (hadCache &&
           !PublicOSFeedLists.isFeedRefusal(e) &&
@@ -698,7 +698,7 @@ class FeedPostSource extends PostSource {
     return [for (final p in shown) byKey[postIdentityKey(p)] ?? p];
   }
 
-  /// **Merged roster — two-phase, cached.**
+  /// **Merged roster — two-phase, cached**.
   ///
   /// Phase 1 paints whatever is on disk — instantly, no network. Phase 2
   /// revalidates every feed with an HTTP conditional GET behind the reader

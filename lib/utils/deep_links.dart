@@ -156,8 +156,24 @@ abstract final class DeepLinks {
     }
   }
 
+  /// The parameters the link being opened carries for the website its tab
+  /// or app shows (`…/app/<name>?table=1234`). Held here between the dispatch
+  /// and the Browser's landing, which takes them with [takeLinkParams]: the
+  /// Browser is mounted several widgets away, by the shell.
+  static Map<String, String> _linkParams = const {};
+
+  /// The waiting link parameters, handed over once.
+  static Map<String, String> takeLinkParams() {
+    final params = _linkParams;
+    _linkParams = const {};
+    return params;
+  }
+
   static Future<void> _dispatchAddress(context, DeepLink link) async {
     final address = EthereumAddress.fromHex(link.identifier);
+    // Set for every link, so a link without any clears what an earlier one
+    // left when its tab was not found.
+    _linkParams = link.params;
 
     switch (link.type) {
       // `/chat/:label` — the DURABLE inbox address. The label is resolved

@@ -1,5 +1,3 @@
-import 'dart:math' show max;
-
 import 'package:publicos_core/publicos_core.dart';
 import 'package:zero_cached_image/zero_cached_image.dart';
 import 'package:publicos_desktop/widgets/feeds/mention_text.dart';
@@ -696,8 +694,8 @@ class RecordButton extends StatelessWidget {
         : content != null
         // Content card: the card's ACTION is its tap -- the tip sheet, else the
         // link -- and the image opens full size only when there is no action.
-        // Same order as the client's; otherwise the image opens by
-        // click-and-hold and from the right-click menu.
+        // Ported from the client's order;
+        // the image moved to click-and-hold and the right-click menu.
         ? (isEditMode
               ? null
               : content.hasTip
@@ -729,7 +727,7 @@ class RecordButton extends StatelessWidget {
       child: GestureDetector(
         onTap: primaryOnTap, // Use the determined primary tap action
         onLongPress: contentLongPress,
-        // DELTA (desktop): right-click, the desktop's long-press.
+        // DELTA (desktop): right-click, the desktop's long-press
         onSecondaryTapDown: content != null && !isEditMode
             ? (d) => _showContentMenu(context, content, d.globalPosition)
             : null,
@@ -1308,29 +1306,24 @@ class RecordButton extends StatelessWidget {
   /// A content card's body in the box it was given: as many whole lines as fit
   /// at [size], then an ellipsis. Never fewer than one line.
   Widget _fittedBody(String text, double size, String? fontFamily,
-      TextAlign align, Alignment alignment) {
-    return LayoutBuilder(builder: (context, c) {
-      final double lineH = size * 1.25;
-      final int lines = c.maxHeight.isFinite
-          ? max(1, (c.maxHeight / lineH).floor())
-          : 3;
-      return Align(
-        alignment: alignment,
-        child: Text(
-          text,
-          textAlign: align,
-          maxLines: lines,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontFamily: fontFamily,
-            fontSize: size,
-            height: 1.2,
-            fontWeight: FontWeight.w600,
-            color: Colors.white,
-          ),
-        ),
-      );
-    });
+      TextAlign align, Alignment alignment, double minSize) {
+    // The text picks its own size from the box: [size] when it fits, smaller
+    // in fixed steps when it does not, never under [minSize], and an ellipsis
+    // only for a text too long even then. A mention shows as the account's
+    // name and opens its profile. See FittedMentionText.
+    return FittedMentionText(
+      text,
+      minFontSize: minSize,
+      textAlign: align,
+      alignment: alignment,
+      style: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: size,
+        height: 1.2,
+        fontWeight: FontWeight.w600,
+        color: Colors.white,
+      ),
+    );
   }
 
   /// Content card (content_card.dart): the merged text + image card.
@@ -1349,7 +1342,8 @@ class RecordButton extends StatelessWidget {
     return ClipRRect(
       borderRadius: BorderRadius.circular(record.borderRadius),
       child: LayoutBuilder(builder: (context, constraints) {
-        // Type and marks scale with the CELL, not with the screen. The
+        // Type and marks scale with the CELL, not with the screen.
+        // The
         // per-width sizes below are the phone's, where one cell is ~88 px; a
         // 720 px desktop pane or the website gives a cell twice that, so
         // unscaled, the same 14 pt title would sit on a 180 px card and read
@@ -1360,8 +1354,7 @@ class RecordButton extends StatelessWidget {
             ? (constraints.maxWidth - 4 * (w - 1)) / w
             : 88;
         final double s = (cell / 88).clamp(1.0, 2.0);
-        // The tip mark grows at half the type's rate (at the full scale it
-        // reads overdone on the desktop pane).
+        // The tip mark grows at half the type's rate.
         final double ms = 1 + (s - 1) / 2;
         final double titleSize =
             (record.textElementFontSize ?? const [14.0, 17.0, 19.0, 23.0][w - 1]) * s;
@@ -1442,7 +1435,7 @@ class RecordButton extends StatelessWidget {
               right: 10,
               bottom: card.hasTip ? 34 * ms : 8,
               child: _fittedBody(card.body.trim(), heroSize, fontFamily,
-                  TextAlign.left, Alignment.centerLeft),
+                  TextAlign.left, Alignment.centerLeft, 11.0 * s),
             ),
           ] else if (card.hasTitle)
             Positioned.fill(
@@ -1472,7 +1465,7 @@ class RecordButton extends StatelessWidget {
               top: 8,
               bottom: card.hasTip ? 34 * ms : 8,
               child: _fittedBody(card.body.trim(), heroSize, fontFamily,
-                  TextAlign.center, Alignment.center),
+                  TextAlign.center, Alignment.center, 11.0 * s),
             ),
           // The tip marker: the post tip button's glyph in a
           // borderless circle, bottom-left, clear of the edit buttons. Only a

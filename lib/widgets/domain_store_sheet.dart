@@ -492,9 +492,8 @@ class _DomainStoreSheetState extends State<_DomainStoreSheet> {
                           name: _query.isNotEmpty ? _query : _ownName,
                           searching: _searching,
                           // A searched name that is taken: the card is its
-                          // holder, and opens them (the searcher may want to
-                          // get in touch). Not in
-                          // onboarding, where the sheet has one job.
+                          // holder, and opens them. Not in onboarding, where
+                          // the sheet has one job.
                           opensProfile: _query.isNotEmpty &&
                               _searchedContact != null &&
                               !widget.closeOnPaid,

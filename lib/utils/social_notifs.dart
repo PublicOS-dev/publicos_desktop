@@ -43,9 +43,9 @@ const firstPullUnread = 3;
 
 /// The FIRST pull of an account's inbox on this device (no cursor stored):
 /// the whole inbox goes into the list, but only the newest [firstPullUnread]
-/// rows stay unread and only those are returned as new (a new install must
-/// not replay every old notification as unread), so they see where they
-/// left off. Everything older is
+/// rows stay unread and only those are returned as new, so they see where
+/// they left off.
+/// Everything older is
 /// stored already read. The rule is here, in the pull, so it holds for
 /// whichever caller reaches a new install first.
 ///

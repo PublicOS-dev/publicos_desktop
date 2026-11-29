@@ -3,7 +3,7 @@ import 'package:publicos_desktop/theme/glass_tokens.dart';
 
 /// The desktop shell for a widget the client shows as a bottom sheet.
 ///
-/// **The standing rule: bottom sheets are rare on desktop —
+/// **Bottom sheets are rare on desktop —
 /// a big centred dialog is the right container, and we have the space.** So a
 /// port keeps the sheet's BODY verbatim (including a `DraggableScrollableSheet`
 /// where the client used one — it sizes against the constraints it is given,

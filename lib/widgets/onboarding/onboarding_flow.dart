@@ -34,12 +34,14 @@ import 'package:publicos_desktop/widgets/system_app_scaffold.dart';
 //  "Watch onboarding" replays it in `previewMode`. A guided "build your
 //  account" flow.
 //
-//  Built in the app's glass-dark style.
+//  Built in the app's CURRENT glass-dark style. The bubble / device art
+//  is a separate, later question and is NOT a
+//  dependency here: flow first, skin second.
 //
 //  THE TEN STEPS — `enum _Step` is display order; the names are historical
-//  (`yours` is S3 the inbox, and it comes BEFORE S4b/S4d/S4c so the card
-//  fill can write a "text me" card):
-//    S0  publicOs   PublicOS            — the intro
+// (`yours` is S3 the inbox, and since it comes BEFORE S4b/S4d/S4c
+//  so the card fill can write a "text me" card):
+//    S0  publicOs   PublicOS            — carried over from the old page 0
 //    S1  domain     Your Domain         — skipped when the domain is compliant
 //    S2  account    An account          — the org's card; must open its tabs
 //    S3  yours      A way in            — the coached inbox stage; must land
@@ -85,8 +87,11 @@ String _s2Account(AppLocalizations l) => l.onbAccountBody;
 // screens of "an account looks like this", the user's own card in the same
 // frame reads as "…and this one is mine".
 //
-// It, not S3, carries the "you already have a name and an address" reveal;
-// putting that line on both would fire the same reveal twice.
+// It sits BETWEEN S2 and S3, which makes it the first
+// screen in the tour that shows the user their own account — so it, not S3,
+// carries the "you already have a name and an address" reveal. S3 inherited
+// that line when it was the first such screen; leaving it there would have
+// fired the same reveal twice.
 String _s4bProfile(AppLocalizations l) => l.onbProfileBody;
 
 // S4d · A gift for citizens. Sits between the bio and the cards, and is a
@@ -97,10 +102,11 @@ String _s4bProfile(AppLocalizations l) => l.onbProfileBody;
 // rather than instead of it.
 String _s4dGift(AppLocalizations l) => l.onbGiftBody;
 
-// S4c · The profile cards. A page of its own so the bio page can be about
-// the bio and nothing else: an account card, a nine-tile kit block, body
-// copy AND a bio picker on one screen crowd out the bio — the only thing
-// that page actually asks the user FOR.
+// S4c · The profile cards. Split out of S4b so the bio
+// page can be about the bio and nothing else: S4b was carrying an account
+// card, a nine-tile kit block, body copy AND a bio picker on one screen, and
+// the bio — the only thing it actually asks the user FOR — was the part that
+// got crowded out.
 String _s4cCards(AppLocalizations l) => l.onbCardsBody;
 
 // S5 · What else a tab can be. **Show only — nothing on this page writes.**
@@ -600,9 +606,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
 
   /// An eligible private who dismissed the sheet (or has not seen it yet) may
   /// continue as a private — allowed, and not much use — so the bottom bar
-  /// keeps a second door open above CONTINUE (it relaunches the sheet) for as
-  /// long as the claim is pending. Keyed on eligibility, not on the
-  /// dismissal, so the slot is
+  /// keeps a second door open above CONTINUE for as long as the claim is
+  /// pending.
+  /// Keyed on eligibility, not on the dismissal, so the slot is
   /// there from the first chain read and nothing shifts when the sheet closes;
   /// it leaves with the citizen re-read after a landed claim.
   bool get _claimPending =>
@@ -632,10 +638,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   /// The tour's copy reads [_chain.isCitizen] live, but every avatar (this
   /// tour's cards, the explorer icon, the wallet) paints the contact row's
   /// `isCitizen`, a **durable** flag `fetchContact` never re-reads unless told
-  /// to. Without this, an account that logged in as a private, got vouched
-  /// and restarted walks the whole tour with copy saying *citizen* over a
-  /// ghost avatar, and keeps the ghost in the app until it opens its own
-  /// profile. Same truth as that profile visit: `fetchContact(self,
+  /// to. So an account that logged in as a private, got vouched and restarted
+  /// walked the whole tour with copy saying *citizen* over a ghost avatar, and
+  /// kept the ghost in the app until it opened its own profile.
+  /// Same truth as that profile visit: `fetchContact(self,
   /// forceMembership: true)` re-reads membership, saves the row and emits on
   /// `selfContactUpdates`, which repaints every self surface at once.
   ///
@@ -744,9 +750,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   String? _s6Country(BuildContext context) =>
       Localizations.localeOf(context).countryCode;
 
-  // The allow-list and the resolver live in `network_access_sheets.dart`
-  // (`kAutoProviderSlugs` / `resolveAutoProvider`). Ordering: region first,
-  // then LOWEST subscriber count.
+  // The allow-list and the resolver moved to `network_access_sheets.dart`
+  // (`kAutoProviderSlugs` / `resolveAutoProvider`) on so the
+  // desktop mirror of that file carries the same algorithm. Ordering flipped
+  // the same day: region first, then LOWEST subscriber count.
 
   /// **The auto path.** BSP first, then SSP; one period each; and it stops dead
   /// on the first failure rather than carrying on to the next axis — one
@@ -814,7 +821,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         }
       }
 
-      // The SSP's rules are shown right before
+      // The SSP's rules right before
       // its subscribe; subscribing IS the acceptance. Closing the sheet stops
       // the step the same way declining a deposit does.
       if (kind == ProviderKind.ssp) {
@@ -1218,8 +1225,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   }
 
   /// Roll the prefill's special cards: which ones, their footprints and their
-  /// content. Every call is a fresh draw — S4c's RANDOMIZE re-rolls content
-  /// as well as layout.
+  /// content. Every call is a fresh draw —
+  /// S4c's RANDOMIZE re-rolls content as well as layout (D20).
   ///
   /// - **PublicOS** — always: one of five image + line pairs, 1×1 · 1×2 · 2×1 ·
   ///   2×2 (never 2×1 for the astronaut), linking the publicos org.
@@ -1542,11 +1549,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   /// Set once S4d has been on screen this run, and never cleared.
   ///
   /// **The live step list must not change under the PageView.** S4d is in it
-  /// only while `showGift` holds, and the mint itself turns that false, so
-  /// without this the page would vanish the moment its own button succeeds.
-  /// `_page` would keep its index, which then names S4c: the reveal never
-  /// plays, and since no page change happens, `onPageChanged` never seeds the
-  /// cards. Once shown, the gift stays for the rest of the run.
+  /// only while `showGift` holds, and the mint itself turns that false, so the
+  /// page used to vanish the moment its own button succeeded. `_page` kept
+  /// its index, which then named S4c: the reveal never played, and since no
+  /// page change happened, `onPageChanged` never seeded the cards.
+  /// Once shown, the gift stays for the rest of the run.
   bool _giftReached = false;
 
   /// Whether the page should be drawn open.
@@ -1680,7 +1687,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   /// kit. Runs in the background the moment S4b is reached.
   ///
   /// **Each slot is judged on its own, and nothing already set is touched.**
-  /// The rule per slot:
+  /// The rule:
   ///
   /// | slot | rule |
   /// |---|---|
@@ -1702,9 +1709,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   /// they look at it. A failure leaves the profile exactly as it was.
   // ── The one definition of "what a kit looks like on a profile" ───────────
   //
-  // The theme toggle changes the source used to fill, not the logic of
-  // filling. These three builders are what make that true in code rather
-  // than in a comment. Both callers — S4b's
+  // The toggle changes the source used to fill, not the logic of filling.
+  // These three builders are
+  // what make that true in code rather than in a comment. Both callers — S4b's
   // silent fill and S4c's save — produce their records here, so the two pages
   // cannot drift into writing different shapes for the same thing.
   //
@@ -1830,7 +1837,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       bool isSet(String key) =>
           records.any((r) => r.key == key && r.value.isNotEmpty);
 
-      // **The fill is SOULBOUND and stays soulbound.** Its
+      // **The fill is SOULBOUND and stays soulbound**. Its
       // job is not to place a theme — it is to make sure an account that never
       // personalises anything still has a profile worth looking at. The
       // citizen tier is offered one page later, as a gift, and swapped in only
@@ -1860,9 +1867,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       // card dropped into a ranked grid reorders it, and these arrive
       // together, so their order is ours to fix.
       //
-      // The cards are a random layout with the prefill's special cards in
-      // it. The all-or-nothing rule holds: a profile with even one card of
-      // its own gets none of this.
+      // Since the cards are a random layout with the prefill's
+      // special cards in it rather than the fixed
+      // starter arrangement. The all-or-nothing rule is unchanged: a profile
+      // with even one card of its own gets none of this (D16).
       final hasAnyCard =
           records.any((r) => r.profileSubtype == ProfileSubtype.card);
       if (!hasAnyCard) {
@@ -2064,9 +2072,9 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   /// Seed the saved arrangement once, when S4c is first shown — and, for a
   /// citizen who holds their kit, **open on the citizen theme**.
   ///
-  /// **One rule serves both populations** (an account with a citizen
-  /// collection defaults to citizen), which is why it is a default rather
-  /// than a special case:
+  /// **One rule serves both populations** (a citizen collection means a
+  /// citizen default), which is why it is a
+  /// default rather than a special case:
   ///
   /// | who | on chain | opens on | dirty? |
   /// |---|---|---|---|
@@ -2112,7 +2120,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       ];
 
   /// A new layout AND new special cards: RANDOMIZE re-rolls the specials'
-  /// image, line, gradient and background too.
+  /// image, line, gradient and background too (D20).
   void _randomizeCards() {
     setState(() => _cardSpecsDraft =
         _randomLayout(_rng, _cardSource, _rollPrefills()));
@@ -2260,8 +2268,8 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
 
   /// Persist what the screen is showing — arrangement **and** theme.
   ///
-  /// **All three surfaces move together**: the toggle moves pfp, banner and
-  /// cards, matching what the fill covers.
+  /// **All three surfaces move together**: the toggle moves
+  /// pfp, banner and cards, matching what the fill covers.
   /// A profile wearing a citizen avatar over soulbound cards is not a theme,
   /// it is a half-applied one.
   ///
@@ -2586,8 +2594,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
 
     // S4b's primary is a TWO-STAGE button, which is why it cannot just be a
     // label: with unsaved changes it SAVES and stays put, and only once the
-    // write has landed does it become the plain continue. The user watches
-    // the save finish rather than have it slip out the door behind them.
+    // write has landed does it become the plain continue.
     // Both S4b and S4c use the same two-stage primary: with unsaved changes
     // it SAVES and stays put, and only once the write lands does it become the
     // plain continue.
@@ -2810,11 +2817,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                                 // gets squeezed to nothing and shows no text.
                                 bio: _bioCurrent,
                                 bioEmptyLabel: l10n.onbProfileBioEmpty,
-                                // The picker is PERMANENT. Hiding it once a
-                                // bio exists would leave a user who comes
-                                // back from the cards page no way to change
-                                // their mind — the page would go read-only
-                                // behind them.
+                                // The picker is PERMANENT.
+                                // Hiding it once a bio existed meant a user
+                                // who came back from the cards page found no
+                                // way to change their mind — the page went
+                                // read-only behind them.
                                 options: _BioPicker(
                                   // The key carries the saved bio's VALUE, not
                                   // just the undo epoch. The picker seeds
@@ -2861,10 +2868,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                           );
                         case _Step.cards:
                           // The theme toggle is PINNED under the scroll, not
-                          // inside it: as the last thing in the page, a tall
-                          // profile would push it off screen and the user
-                          // would have to scroll the whole profile away to
-                          // find it.
+                          // inside it: it was the last
+                          // thing in the page, so a tall profile pushed it off
+                          // screen and the user had to scroll the whole
+                          // profile away to find it.
                           return Column(
                             children: [
                               Expanded(
@@ -3837,9 +3844,11 @@ class _OutroEntry {
   });
 }
 
-/// The three things the outro introduces: Manual, Library, Support. The
-/// Library's art is the classical building. Same list as the client's
-/// `_outroCopy`.
+/// The three things the outro introduces: Manual, Library, Support (Quests
+/// retired; the Library joined). The
+/// Library's art is the classical building that was the Services icon until
+/// (Services became a space utility station). Same list as the
+/// client's `_outroCopy`.
 List<_OutroEntry> _outroCopy(AppLocalizations l) => <_OutroEntry>[
       _OutroEntry(
         asset: 'assets/onboarding/manual.png',
@@ -4184,9 +4193,8 @@ const int _kKitSquareOffset = 4;
 
 /// Which collection a profile's kit art comes from.
 ///
-/// **Everything about the layout is shared; only the SOURCE differs.** The
-/// toggle changes the source used to fill, and [_KitSource] is what makes
-/// that true in code rather than
+/// **Everything about the layout is shared; only the SOURCE differs.**
+/// [_KitSource] is what makes that true in code rather than
 /// in a comment: the arrangement, the footprints, the packing and the record
 /// shape all live in one place, and the theme only decides which contract and
 /// which token id each piece resolves to.
@@ -4278,9 +4286,9 @@ class _KitSource {
   /// construction rather than by matching cases.
   ///
   /// A 1×1 draws from [squares] at random. Under tier 1 that is a pool of one,
-  /// so there is nothing to draw; under tier 2 it is a free draw from nine,
-  /// **repeats allowed and leftovers allowed**, which keeps a single code
-  /// path across both tiers.
+  /// so the behaviour is unchanged; under tier 2 it is a free draw from nine,
+  /// **repeats allowed and leftovers allowed** — the one
+  /// that keeps a single code path across both tiers.
   int offsetForShape(int w, int h, Random rng) {
     if (w > 1) return horizontal;
     if (h > 1) return vertical;
@@ -4362,7 +4370,7 @@ typedef _CardSpec = ({int offset, int w, int h, Record? prefill});
 
 /// A random arrangement of the kit that tiles the 4×4 block exactly.
 ///
-/// **Every tile is 1×N or N×1 — never 2×2 or larger.** That is not
+/// **Every tile is 1×N or N×1 — never 2×2 or larger**. That is not
 /// only taste: each kit has one horizontal, one vertical and (at least) one
 /// square piece, and a chunky block has no art that fits it. Shape and art are
 /// chosen together here, so a horizontal SVG never lands in a tall slot.
@@ -4576,10 +4584,11 @@ const Color _kTipColor = Color(0xFF0F766E);
 
 /// The five PublicOS cards: an image and the line it carries.
 ///
-/// Hosted under **jmsl's** SSP account. Deleting them from jmsl's media list
-/// breaks this card on every profile that has it. Square art with the
-/// subject in the centre, so it survives a 1×1, 1×2, 2×1 or 2×2 crop —
-/// except the astronaut, whose head and feet a 2×1 cuts ([wide] false).
+/// Hosted under **jmsl's** SSP account.
+/// Deleting them from jmsl's media list breaks
+/// this card on every profile that has it. Square art with the subject in the
+/// centre, so it survives a 1×1, 1×2, 2×1 or 2×2 crop — except the astronaut,
+/// whose head and feet a 2×1 cuts ([wide] false).
 const List<({String url, String line, bool wide})> _kPrefillImages = [
   (
     url: 'https://feeds.publicos.dev/media/a6d42d73.1791064909.jpg',
@@ -4612,10 +4621,10 @@ const List<({String url, String line, bool wide})> _kPrefillImages = [
 ///
 /// **Hardcoded on purpose, not in the .arb files**: the app ships en + es only
 /// and Flutter resolves every other locale to en, but these cards are written
-/// to chain in the language of the *device* (the languages covering most
-/// people, English for the rest). Chinese and Hindi are left out
-/// deliberately. Everything outside es and en is a machine translation
-/// awaiting a native read.
+/// to chain in the language of the *device*: the languages covering most
+/// people, English for the rest. Chinese and Hindi were left
+/// out deliberately. Everything outside
+/// es and en is a machine translation awaiting a native read.
 const Map<String, Map<String, String>> _kPrefillCopy = {
   'en': {
     'inbox': 'Text me 📬',
@@ -5770,9 +5779,9 @@ class _BioPresetRow extends StatelessWidget {
                 ]
               : null,
         ),
-        // ONE indicator: the highlight above (fill + bright border + glow)
-        // is it. No accent bar and no check circle; the text keeps its
-        // weight shift.
+        // ONE indicator: the
+        // highlight above (fill + bright border + glow) is it. The accent
+        // bar and the check circle are gone; the text keeps its weight shift.
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Text(
@@ -6470,10 +6479,11 @@ class _PrimaryButton extends StatelessWidget {
         filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
         child: ElevatedButton(
           style: ElevatedButton.styleFrom(
-            // The ghost is borderless. With no ring to keep it from reading
-            // as disabled, its FILL takes that job: 10% white. Disabled is
-            // the dashed outline with no fill at all, so a filled, ringless
-            // pill stays tellable apart from it.
+            // The ghost is borderless.
+            // The ring had been what kept it from
+            // reading as disabled, so its FILL takes that job over: stepped up
+            // from 6% to 10% white. Disabled is the dashed outline with no fill
+            // at all, so a filled, ringless pill stays tellable apart from it.
             backgroundColor: solid
                 ? tokens.starkWhite
                 : Colors.white.withValues(alpha: 0.10),
@@ -6850,8 +6860,8 @@ class _TabsSheet extends StatelessWidget {
 /// the client — so it is not listed. A teaching screen that names a control
 /// the user cannot find teaches them the app is broken.
 ///
-/// The rule: *when a screen imitates an existing surface, read that
-/// surface, not an older imitation of it.*
+/// The rule: *when a screen imitates
+/// an existing surface, read that surface, not an older imitation of it.*
 class _TabKindList extends StatelessWidget {
   /// Whether the account actually publishes an inbox. Drives the badge only —
   /// the row is listed either way, because "an inbox" is a thing a tab can be

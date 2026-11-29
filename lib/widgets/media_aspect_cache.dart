@@ -123,7 +123,7 @@ class MediaAspectCache {
   }
 
   /// Private (envelope-gated) video can't be probed by a raw network player
-  /// (401 → initialize throws → the tile would stay a skeleton forever).
+  /// (401 → initialize throws → the tile stayed a skeleton forever).
   /// Order: the cached file if any
   /// earlier play or poster left one (exact, hook-safe) → the raw network
   /// probe (public URLs, as always) → for a URL that answers the 401
