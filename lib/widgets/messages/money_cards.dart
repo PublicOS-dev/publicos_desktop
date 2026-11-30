@@ -108,13 +108,16 @@ class _CardTop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
+      // The label may take two lines ("TRANSACTION / REQUEST") on a narrow
+      // card; the network's mark stays on the first one.
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Text(label.toUpperCase(),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _labelStyle.copyWith(color: skin.inkDim)),
+              maxLines: 2,
+              style: _labelStyle.copyWith(color: skin.inkDim, height: 1.35)),
         ),
+        const SizedBox(width: 10),
         if (networkIcon != null) ...[
           // The marks are drawn for a dark surface: tint them to the ink.
           ColorFiltered(
@@ -271,6 +274,12 @@ class ReceiptSlip extends StatelessWidget {
   final MoneyParty? payer;
   final MoneyParty? payee;
 
+  /// When the transaction happened, as the chain says, ready to show. Null
+  /// while it is read; [timeUnknown] when the chain does not know it.
+  final String? time;
+  final String timeLabel;
+  final bool timeUnknown;
+
   /// The transaction hash, already shortened for display.
   final String transaction;
   final String transactionLabel;
@@ -287,6 +296,9 @@ class ReceiptSlip extends StatelessWidget {
     required this.symbol,
     required this.payer,
     required this.payee,
+    required this.time,
+    required this.timeLabel,
+    this.timeUnknown = false,
     required this.transaction,
     required this.transactionLabel,
     required this.sentLabel,
@@ -332,6 +344,25 @@ class ReceiptSlip extends StatelessWidget {
             ),
             _DashedLine(skin.line),
             const SizedBox(height: 11),
+            Row(
+              children: [
+                Text(timeLabel.toUpperCase(),
+                    style: _labelStyle.copyWith(
+                        color: skin.inkDim, fontSize: 10, letterSpacing: 1.4)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(time ?? (timeUnknown ? '—' : '…'),
+                      textAlign: TextAlign.right,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          color: skin.ink,
+                          fontSize: 11.5,
+                          fontFamily: 'monospace')),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
             Row(
               children: [
                 Text(transactionLabel.toUpperCase(),

@@ -5876,6 +5876,30 @@ abstract class AppLocalizations {
   /// **'The agreement could not be loaded. Check your connection and try again.'**
   String get protocolAgreementLoadFailed;
 
+  /// No description provided for @agreementUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The agreement has been updated'**
+  String get agreementUpdateTitle;
+
+  /// No description provided for @agreementUpdateLead.
+  ///
+  /// In en, this message translates to:
+  /// **'A new version of the PublicOS agreement is in force. Read it to the end and accept it to continue.'**
+  String get agreementUpdateLead;
+
+  /// No description provided for @agreementUpdateSending.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording your acceptance…'**
+  String get agreementUpdateSending;
+
+  /// No description provided for @agreementUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your acceptance could not be recorded. Check your connection and try again.'**
+  String get agreementUpdateFailed;
+
   /// No description provided for @noticeServicesRow.
   ///
   /// In en, this message translates to:

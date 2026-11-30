@@ -20,21 +20,36 @@ import 'package:publicos_desktop/widgets/system_app_action_button.dart';
 /// scrolling counts as read.
 ///
 /// Returns `true` only when the user accepted.
+///
+/// [wall] is the new-version case (`agreement_gate.dart`): the dialog cannot be
+/// dismissed, has no close button, and shows [title] and [lead] in place of
+/// the new-account wording.
 Future<bool> showProtocolAgreementDialog(
   BuildContext context, {
   required ({BigInt version, String text}) agreement,
+  bool wall = false,
+  String? title,
+  String? lead,
 }) async {
   final accepted = await showDialog<bool>(
     context: context,
-    barrierDismissible: true,
-    builder: (_) => _ProtocolAgreementDialog(agreement: agreement),
+    barrierDismissible: !wall,
+    builder: (_) => PopScope(
+      canPop: !wall,
+      child: _ProtocolAgreementDialog(
+          agreement: agreement, wall: wall, title: title, lead: lead),
+    ),
   );
   return accepted == true;
 }
 
 class _ProtocolAgreementDialog extends StatefulWidget {
   final ({BigInt version, String text}) agreement;
-  const _ProtocolAgreementDialog({required this.agreement});
+  final bool wall;
+  final String? title;
+  final String? lead;
+  const _ProtocolAgreementDialog(
+      {required this.agreement, this.wall = false, this.title, this.lead});
 
   @override
   State<_ProtocolAgreementDialog> createState() =>
@@ -105,7 +120,7 @@ class _ProtocolAgreementDialogState extends State<_ProtocolAgreementDialog> {
                     children: [
                       Expanded(
                         child: Text(
-                          l10n.protocolAgreementTitle,
+                          widget.title ?? l10n.protocolAgreementTitle,
                           style: TextStyle(
                             fontFamily: 'SpaceGrotesk',
                             color: tokens.starkWhite,
@@ -115,15 +130,16 @@ class _ProtocolAgreementDialogState extends State<_ProtocolAgreementDialog> {
                           ),
                         ),
                       ),
-                      IconButton(
-                        icon: Icon(Icons.close_rounded, color: tokens.starkWhite),
-                        onPressed: () => Navigator.of(context).pop(false),
-                      ),
+                      if (!widget.wall)
+                        IconButton(
+                          icon: Icon(Icons.close_rounded, color: tokens.starkWhite),
+                          onPressed: () => Navigator.of(context).pop(false),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    l10n.protocolAgreementLead,
+                    widget.lead ?? l10n.protocolAgreementLead,
                     style: TextStyle(
                       fontFamily: 'SpaceGrotesk',
                       color: tokens.starkWhite.withValues(alpha: 0.85),

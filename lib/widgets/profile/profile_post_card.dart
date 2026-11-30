@@ -319,7 +319,11 @@ class _ProfilePostCardState extends State<ProfilePostCard>
   }
 
   Future<void> _resolveAuthor(Post post) async {
-    final addr = post.postAuthorAddress ?? post.channelOwnerAddress;
+    // With no signed author, the face shown is the channel's PROVED owner
+    // (its signed claim), never the owner part of the address.
+    final addr = post.postAuthorAddress ??
+        await ChannelClaims.provenOwner(post.url ?? post.feedUrl);
+    if (!mounted) return;
     if (addr == null || addr.isEmpty) return _settleAuthor();
     if (_author?.publicosAddress?.eip55With0x.toLowerCase() ==
         addr.toLowerCase()) {

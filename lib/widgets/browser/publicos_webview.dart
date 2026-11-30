@@ -10,7 +10,9 @@
 //                              scroll callback. Also the in-webview debug panel,
 //                              which exists because a phone has no console.
 //   DELTA 4  route interception dropped — the client pushes first-party links
-//                              into GoRouter; desktop has no router.
+//                              into GoRouter; desktop has no router and no
+//                              request gate. A link that asks for a NEW WINDOW
+//                              is caught instead ([_onNewWindow]).
 //
 // **Presentation only.** The EIP-1193 provider, the dispatch, the grant gate
 // and every line that touches a key live in `publicos_web3_bridge`, shared with
@@ -19,14 +21,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:publicos_core/publicos_core.dart' show AppCardRef, PublicOS;
+import 'package:publicos_core/publicos_core.dart'
+    show AppCardRef, PublicOS, isAddressedToPublicOs;
 import 'package:publicos_web3_bridge/publicos_web3_bridge.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:web3dart/web3dart.dart' show EthPrivateKey;
 import 'package:zero_webview_windows/zero_webview_windows.dart';
 
 import 'package:publicos_desktop/data/chain_registry.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
+import 'package:publicos_desktop/utils/deep_links.dart';
 import 'package:publicos_desktop/widgets/browser/web3_adapters.dart';
 import 'package:publicos_desktop/widgets/browser/web3_host.dart';
 import 'package:publicos_desktop/widgets/pixel_rain_loading_widget.dart';
@@ -280,6 +285,7 @@ class _PublicOSWebViewState extends State<PublicOSWebView> {
   StreamSubscription<WebViewEvent>? _eventSub;
   StreamSubscription<String>? _messageSub;
   StreamSubscription<HistoryChanged>? _historySub;
+  StreamSubscription<NewWindowRequest>? _newWindowSub;
 
   String get _chainId => _chains.currentChainId;
 
@@ -360,6 +366,35 @@ class _PublicOSWebViewState extends State<PublicOSWebView> {
       _host?.canGoBackNow = h.canGoBack;
       widget.onCanGoBackChanged?.call(h.canGoBack);
     });
+
+    _newWindowSub = _controller.newWindowRequested.listen(_onNewWindow);
+  }
+
+  /// A link that asked for a new window (`target="_blank"`, `window.open`).
+  ///
+  /// The popup policy is `deny`, so no window is ever made; the engine hands
+  /// over the address it refused. A PublicOS link goes where a link clicked
+  /// anywhere else on this PC goes, [DeepLinks.handle] (a profile, a tab, an
+  /// app, a chat, a post). Any other web address opens in the system
+  /// browser; on a card that is the card's own off-origin path.
+  ///
+  /// Only for a window a person asked for: a script that opens windows by
+  /// itself gets nothing, or a page could launch the system browser at will.
+  void _onNewWindow(NewWindowRequest request) {
+    if (!mounted || !request.isUserInitiated) return;
+    final url = request.url;
+    final uri = Uri.tryParse(url);
+    if (uri == null || (uri.scheme != 'https' && uri.scheme != 'http')) return;
+    _log('[PublicOSWebView] new window asked for: $url');
+    if (isAddressedToPublicOs(url)) {
+      DeepLinks.handle(url);
+      return;
+    }
+    if (widget.allowedOrigin != null) {
+      widget.onOffOriginNavigation?.call(url);
+      return;
+    }
+    launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   /// The origin lock. Returns true when [url] was refused.
@@ -780,6 +815,7 @@ class _PublicOSWebViewState extends State<PublicOSWebView> {
     _eventSub?.cancel();
     _messageSub?.cancel();
     _historySub?.cancel();
+    _newWindowSub?.cancel();
     _host?.dispose();
     _host = null;
     _dispatcher = null;

@@ -6,6 +6,7 @@ import 'package:publicos_desktop/widgets/hover_grow.dart';
 import 'package:publicos_core/publicos_core.dart';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -1143,6 +1144,9 @@ class _MessageWidgetState extends State<MessageWidget>
       _resolveParty(from),
       _resolveParty(to),
       _receiptWhatFuture(ref, chainId, meta),
+      // The transaction's own time, from its block: a receipt has none, and
+      // without it an old payment could pass for a new one.
+      PublicOSWallets.fetchTxTime(chainId, ref.reference),
     ]);
     return ValueListenableBuilder<bool>(
       valueListenable: MoneyCardPrefs.paper,
@@ -1153,6 +1157,8 @@ class _MessageWidgetState extends State<MessageWidget>
           final payer = parts?[0] as Contact?;
           final payee = parts?[1] as Contact?;
           final what = parts?[2] as ({String symbol, String amount})?;
+          final at = parts?[3] as DateTime?;
+          final locale = Localizations.localeOf(context).toLanguageTag();
           return _moneyCardFrame(ReceiptSlip(
             skin: MoneyCardPrefs.skin,
             label: context.l10n.messageWidgetTransactionReceipt,
@@ -1162,6 +1168,11 @@ class _MessageWidgetState extends State<MessageWidget>
             symbol: what?.symbol ?? '',
             payer: noAddresses ? _moneyParty(sender, null) : _moneyParty(payer, from),
             payee: _moneyParty(payee, to),
+            time: at == null
+                ? null
+                : DateFormat('d MMM y, HH:mm', locale).format(at.toLocal()),
+            timeLabel: context.l10n.transferDetailTime,
+            timeUnknown: parts != null && at == null,
             transaction: _shortHex(ref.reference, head: 10, tail: 8),
             transactionLabel: context.l10n.signatureRequestSheetSectionTransaction,
             sentLabel: context.l10n.messageWidgetReceiptSent,
@@ -1224,7 +1235,7 @@ class _MessageWidgetState extends State<MessageWidget>
             amount: what == null ? null : _amountNumber(what.amount, what.symbol),
             symbol: what?.symbol ?? '',
             accountLine: accountLine,
-            payLabel: context.l10n.messageWidgetPayRequestConfirm,
+            payLabel: context.l10n.walletActionSend,
             // Only the recipient pays; an invoice you sent shows read-only.
             onPay: isMe ? null : () => _payRequestViaSendSheet(wsc),
           ));
@@ -1310,7 +1321,7 @@ class _MessageWidgetState extends State<MessageWidget>
         tipChips: const [1.0, 1.10, 1.15, 1.20],
         lockChainToken: true,
         title: context.l10n.messageWidgetPayRequestTitle,
-        confirmLabel: context.l10n.messageWidgetPayRequestConfirm,
+        confirmLabel: context.l10n.walletActionSend,
         confirmIcon: Icons.check_rounded,
         // Post the on-chain receipt back to the chat. (Stage 4 makes this a
         // reply to the request so the card can flip to "Paid".)

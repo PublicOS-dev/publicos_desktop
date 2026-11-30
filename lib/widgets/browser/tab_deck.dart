@@ -577,6 +577,9 @@ class _UrlIcon extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
+          // Explicit: an InkWell no longer gets the hand by default on
+          // desktop.
+          mouseCursor: SystemMouseCursors.click,
           borderRadius: BorderRadius.circular(5),
           hoverColor: tokens.glassFillHover,
           child: Padding(

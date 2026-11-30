@@ -684,6 +684,21 @@ class _BrowserState extends State<Browser>
       duration: _kCapDuration,
       value: 1,
     );
+    _markInteracted();
+  }
+
+  bool _interactionMarked = false;
+
+  /// Stamp this contact as interacted with (the Contacts list's Recent
+  /// order). Once per Browser, from either door (a chat counts). A contact
+  /// opened for the first time is not stored yet: tried again when it comes
+  /// back from its chain sync, saved. Core leaves the user's own account
+  /// alone.
+  Future<void> _markInteracted() async {
+    if (_interactionMarked) return;
+    if (await PublicOSContacts.markInteracted(widget.contact.publicosAddress)) {
+      _interactionMarked = true;
+    }
   }
 
   /// Everything the panel seeds at mount that needs localized strings runs
@@ -760,6 +775,7 @@ class _BrowserState extends State<Browser>
     // records only when EMPTY — never stomp tabs the chain fetch already
     // confirmed (that's the local→chain→local flicker).
     if (widget.contact != oldWidget.contact) {
+      _markInteracted();
       if (widget.contact.publicosAddress != oldWidget.contact.publicosAddress) {
         _refreshAccountFollowState();
       }
@@ -2827,8 +2843,12 @@ class _BrowserState extends State<Browser>
     // The active tab shows its URL for every kind that HAS one (feeds and
     // web tabs — a `RouterSubtype.tab` record's value is the page URL the
     // webview renders).
+    // App tabs too: an app that renders in place shows its `url` pointer,
+    // the address the webview has up. One that only launches outside never
+    // becomes the active tab, so it still carries none.
     final url = switch (t.kind) {
       _TabKind.feeds || _TabKind.web => t.record?.value,
+      _TabKind.app => _renderableUrl(t),
       _ => null,
     };
     return (url == null || url.isEmpty) ? null : url;
@@ -2839,12 +2859,21 @@ class _BrowserState extends State<Browser>
   /// which opens this same tab in the app. The key goes in exactly as it is
   /// on chain, because the landing match is `record.key == key`. Null (the
   /// copy falls back to the raw URL) when the contact has no account address.
+  /// An app tab hands out `/app/<app name>` instead, the client's
+  /// `_tabShareLink` rule.
   String? _shareLinkOf(_PanelTab t) {
     final address = widget.contact.publicosAddress?.eip55With0x;
+    if (address == null) return null;
+    final base = 'https://publicos.dev/publicosAddress/$address';
     final key = t.record?.key;
-    if (address == null || key == null || key.isEmpty) return null;
-    return 'https://publicos.dev/publicosAddress/$address/tab/'
-        '${Uri.encodeComponent(key)}';
+    if (key != null && key.isNotEmpty) {
+      return '$base/tab/${Uri.encodeComponent(key)}';
+    }
+    final app = t.app?.appName;
+    if (app != null && app.isNotEmpty) {
+      return '$base/app/${Uri.encodeComponent(app)}';
+    }
+    return null;
   }
 
   /// The constant surface the active tab fuses into — a slim edge painted in

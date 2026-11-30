@@ -37,6 +37,12 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 const String _previewContactAddress =
     '0x814f894Eb8F1B36b615baeCB7c4a35eBACa739bD';
 
+/// The list's order (client twin: `ContactSort`). `recent` is where the pane
+/// opens: the contacts the user last opened or sent money to, newest first
+/// (`recentOldest` turns that history around). Contacts never touched follow
+/// in A-Z, in both.
+enum _ContactSort { recent, recentOldest, nameAsc, nameDesc }
+
 class ContactsPane extends StatefulWidget {
   /// The list card's width — public so the shell can morph into it.
   static const double listWidth = 380;
@@ -78,7 +84,8 @@ class ContactsPane extends StatefulWidget {
   State<ContactsPane> createState() => _ContactsPaneState();
 }
 
-class _ContactsPaneState extends State<ContactsPane> {
+class _ContactsPaneState extends State<ContactsPane>
+    with SingleTickerProviderStateMixin {
 
   /// Where the Browser deck's selection slab last rested. Held here because
   /// the Browser remounts per contact and this pane does not: contact →
@@ -115,7 +122,16 @@ class _ContactsPaneState extends State<ContactsPane> {
   /// contact. On by default, kept on the device under [_starredOnlyKey].
   bool _starredOnly = true;
   static const String _starredOnlyKey = 'contacts_starred_only';
-  bool _sortAsc = true;
+  // Opens on Recent. Opening a contact moves its row to
+  // the top of Recent at once ([_bumpToTop]): the rows above its old place
+  // slide down one row and it comes in from above the list.
+  //
+  // The shell rebuilds this pane when the user comes back from another rail
+  // section, so the chosen order is kept in [_keptSort] for the run: pick
+  // A-Z, go to Feeds, open a contact from there, and Contacts is still A-Z.
+  // A new launch of the app starts on Recent again.
+  static _ContactSort _keptSort = _ContactSort.recent;
+  _ContactSort _sort = _keptSort;
   String _query = '';
   final TextEditingController _searchCtrl = TextEditingController();
 
@@ -281,6 +297,7 @@ class _ContactsPaneState extends State<ContactsPane> {
   void dispose() {
     _searchCtrl.removeListener(_onSearchChanged);
     _searchCtrl.dispose();
+    _bumpAnim.dispose();
     super.dispose();
   }
 
@@ -307,6 +324,18 @@ class _ContactsPaneState extends State<ContactsPane> {
         if (myAddr != null && addr == myAddr) return false;
         return true;
       }).toList();
+
+      // The contact open in the profile pane is the most recent one by
+      // definition. A load can land before the Browser's own stamp is in the
+      // database (the pane mounted to show a contact opened from Feeds).
+      final open = _selected;
+      if (open != null) {
+        final k = _keyOf(open);
+        final i = filtered.indexWhere((x) => _keyOf(x) == k);
+        if (i >= 0) {
+          filtered[i] = filtered[i].copyWith(lastInteractedAt: DateTime.now());
+        }
+      }
 
       setState(() {
         _all = filtered;
@@ -396,6 +425,51 @@ class _ContactsPaneState extends State<ContactsPane> {
     });
   }
 
+  // ── Recent: the opened contact moves to the top ─────────────────────────────
+
+  /// Drives the slide after a contact moved to the top of Recent. While it
+  /// runs, the rows at index <= [_bumpThrough] (the moved row, now first, and
+  /// every row that was above its old place) start one row height up and
+  /// settle down into place. The list clips, so the first row is seen coming
+  /// in from above; the last of them covers the place the contact left.
+  late final AnimationController _bumpAnim = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 320),
+  )..addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) {
+        setState(() => _bumpThrough = -1);
+      }
+    });
+  int _bumpThrough = -1;
+
+  /// [c] was just opened: give its row the time "now" (the Browser writes the
+  /// same to the database), so Recent puts it first. Called inside [_select],
+  /// right before its setState. Slides only in the rows layout, newest-first,
+  /// with no search typed; in every other case the row just changes place.
+  void _bumpToTop(Contact c) {
+    final key = _keyOf(c);
+    final i = _all.indexWhere((x) => _keyOf(x) == key);
+    if (i < 0) return; // not a row of this list (own profile, a stranger)
+    final slides = _sort == _ContactSort.recent &&
+        _layout == ContactsLayout.rows &&
+        _query.trim().isEmpty;
+    final from =
+        slides ? _filteredContacts.indexWhere((x) => _keyOf(x) == key) : -1;
+    final next = List<Contact>.of(_all);
+    next[i] = next[i].copyWith(lastInteractedAt: DateTime.now());
+    _all = next;
+    if (from > 0) {
+      _bumpThrough = from;
+      _bumpAnim.forward(from: 0);
+    }
+  }
+
+  void _setSort(_ContactSort value) {
+    _keptSort = value;
+    setState(() => _sort = value);
+    _loadContacts(showSpinner: false);
+  }
+
   List<Contact> get _filteredContacts {
     Iterable<Contact> view = _all;
 
@@ -436,10 +510,28 @@ class _ContactsPaneState extends State<ContactsPane> {
     }
 
     final list = view.toList();
+    int byName(Contact a, Contact b) =>
+        a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
     list.sort((a, b) {
-      final cmp =
-          a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
-      return _sortAsc ? cmp : -cmp;
+      switch (_sort) {
+        case _ContactSort.nameAsc:
+          return byName(a, b);
+        case _ContactSort.nameDesc:
+          return -byName(a, b);
+        case _ContactSort.recent:
+        case _ContactSort.recentOldest:
+          // Touched contacts first, by time; the rest follow A-Z.
+          final ta = a.lastInteractedAt, tb = b.lastInteractedAt;
+          if (ta != null && tb != null) {
+            final c = _sort == _ContactSort.recent
+                ? tb.compareTo(ta)
+                : ta.compareTo(tb);
+            return c != 0 ? c : byName(a, b);
+          }
+          if (ta != null) return -1;
+          if (tb != null) return 1;
+          return byName(a, b);
+      }
     });
 
     if (_searchResult != null && _query.trim().isNotEmpty) {
@@ -471,6 +563,7 @@ class _ContactsPaneState extends State<ContactsPane> {
   /// (`_loadGen`).
   void _select(Contact c, {AppBookmark? landingApp, String? landingTabKey}) {
     final gen = ++_selectGen;
+    _bumpToTop(c);
     setState(() {
       _selected = c;
       _syncing = true;
@@ -838,13 +931,33 @@ class _ContactsPaneState extends State<ContactsPane> {
           onTap: () => _setShowOrgs(!_showOrgs),
         ),
         const SizedBox(width: 16),
+        // Two sort chips. A tap on the one in use turns
+        // it around; a tap on the other switches to it. Either tap reloads
+        // the list, so the times are the stored ones.
         ExplorerChip(
-          label: _sortAsc ? context.l10n.contactsViewSortAsc : context.l10n.contactsViewSortDesc,
-          icon: _sortAsc
+          label: context.l10n.createGroupPageSortRecent,
+          icon: _sort == _ContactSort.recentOldest
               ? Icons.arrow_upward_rounded
               : Icons.arrow_downward_rounded,
-          active: true,
-          onTap: () => setState(() => _sortAsc = !_sortAsc),
+          active: _sort == _ContactSort.recent ||
+              _sort == _ContactSort.recentOldest,
+          onTap: () => _setSort(_sort == _ContactSort.recent
+              ? _ContactSort.recentOldest
+              : _ContactSort.recent),
+        ),
+        const SizedBox(width: 8),
+        ExplorerChip(
+          label: _sort == _ContactSort.nameDesc
+              ? context.l10n.contactsViewSortDesc
+              : context.l10n.contactsViewSortAsc,
+          icon: _sort == _ContactSort.nameDesc
+              ? Icons.arrow_downward_rounded
+              : Icons.arrow_upward_rounded,
+          active: _sort == _ContactSort.nameAsc ||
+              _sort == _ContactSort.nameDesc,
+          onTap: () => _setSort(_sort == _ContactSort.nameAsc
+              ? _ContactSort.nameDesc
+              : _ContactSort.nameAsc),
         ),
         const SizedBox(width: 16),
         ExplorerChip(
@@ -918,7 +1031,7 @@ class _ContactsPaneState extends State<ContactsPane> {
             // mouse the native gesture is right-click, so it hangs off
             // onSecondaryTapDown (which carries the pointer position the menu
             // anchors to).
-            return GestureDetector(
+            final row = GestureDetector(
               onSecondaryTapDown: (d) => _showContactMenu(c, d.globalPosition),
               child: DiscoverContactRow(
                 key: ValueKey(_keyOf(c)),
@@ -927,6 +1040,20 @@ class _ContactsPaneState extends State<ContactsPane> {
                 showChevron: false,
                 selected: _isSelected(c),
                 onTap: () => _select(c),
+              ),
+            );
+            if (i > _bumpThrough) return row;
+            // A contact just moved to the top of Recent: this row starts one
+            // row height up and slides down into place (see [_bumpAnim]).
+            return AnimatedBuilder(
+              animation: _bumpAnim,
+              child: row,
+              builder: (_, child) => FractionalTranslation(
+                translation: Offset(
+                  0,
+                  Curves.easeOutCubic.transform(_bumpAnim.value) - 1,
+                ),
+                child: child,
               ),
             );
           },

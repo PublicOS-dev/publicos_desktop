@@ -1351,6 +1351,13 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
         }
       }
 
+      // The Contacts tab's Recent order: this contact was just sent to. A raw
+      // address is not a stored contact (nothing happens), and a send from an
+      // org wallet only starts a vote, so it is not counted in this version.
+      if (!isGroupAccount) {
+        PublicOSContacts.markInteracted(_selectedContact?.publicosAddress);
+      }
+
       // Post-send hook (chat receipt). Only for a real, immediate transfer — an
       // org-account send starts a governance vote (funds move later), so there's
       // no tx to reference yet. Best-effort: the transfer already landed, so a

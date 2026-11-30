@@ -36,6 +36,9 @@ class _PostSourceDetailsPageState extends State<PostSourceDetailsPage> {
   final Map<String, Contact> _resolved = {};
   bool _resolving = true;
 
+  // The channel's owner as its signed claim proves it; null when unproved.
+  String? _provenOwner;
+
   /// Core's verdict on the signature (the once-per-post check, content off
   /// thread then the signer's account on chain); null while it runs.
   PostVerificationResult? _signature;
@@ -43,6 +46,10 @@ class _PostSourceDetailsPageState extends State<PostSourceDetailsPage> {
   @override
   void initState() {
     super.initState();
+    ChannelClaims.provenOwner(widget.post.url ?? widget.post.feedUrl)
+        .then((owner) {
+      if (mounted && owner != null) setState(() => _provenOwner = owner);
+    }).catchError((_) {});
     _resolveContacts();
     PostSignatureVerifier.verdictOf(widget.post).then((r) {
       if (mounted) setState(() => _signature = r);
@@ -151,7 +158,7 @@ class _PostSourceDetailsPageState extends State<PostSourceDetailsPage> {
                 resolving: _resolving,
               ),
             _WhoSection(
-              ownerAddress: post.channelOwnerAddress,
+              ownerAddress: _provenOwner,
               // No owner fallback. The author is resolved on its own; an
               // unresolved author shows its short address and a missing author
               // drops the row entirely (handled in _WhoSection). The channel
@@ -160,7 +167,7 @@ class _PostSourceDetailsPageState extends State<PostSourceDetailsPage> {
               // under the owner's name).
               authorAddress: post.postAuthorAddress,
               signerAddress: post.signerAddress,
-              ownerContact: _contactFor(post.channelOwnerAddress),
+              ownerContact: _contactFor(_provenOwner),
               authorContact: _contactFor(post.postAuthorAddress),
               signerContact: _contactFor(post.signerAddress),
               signature: _signature,

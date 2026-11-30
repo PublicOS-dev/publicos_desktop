@@ -294,6 +294,7 @@ class _PostCardState extends State<PostCard>
       duration: const Duration(milliseconds: 1400),
     );
     _ensurePeople();
+    _ensureProvenOwner();
     _syncShimmer();
     _detectPostLanguage();
   }
@@ -302,6 +303,7 @@ class _PostCardState extends State<PostCard>
   void didUpdateWidget(PostCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     _ensurePeople();
+    _ensureProvenOwner();
     _syncShimmer();
     if (oldWidget.post.uid != widget.post.uid ||
         oldWidget.post.url != widget.post.url) {
@@ -369,6 +371,23 @@ class _PostCardState extends State<PostCard>
   /// channel owner. Skipped while the parent's own pass is in flight (it owns
   /// the shimmer then); runs once per address per card, misses are remembered
   /// so a card never re-hammers the chain.
+  // The channel's owner as PROVED by the channel's signed claim, null until
+  // read and when there is none. The owner part of the post's address is not
+  // used to pay or to report: whoever serves that address wrote it.
+  String? _provenOwner;
+  String? _provenOwnerFor;
+
+  void _ensureProvenOwner() {
+    final url = widget.post.url ?? widget.post.feedUrl;
+    if (url == _provenOwnerFor) return;
+    _provenOwnerFor = url;
+    _provenOwner = null;
+    ChannelClaims.provenOwner(url).then((owner) {
+      if (!mounted || _provenOwnerFor != url || owner == _provenOwner) return;
+      setState(() => _provenOwner = owner);
+    }).catchError((_) {});
+  }
+
   void _ensurePeople() {
     if (widget.awaitingContacts) return;
     final post = widget.post;
@@ -376,6 +395,7 @@ class _PostCardState extends State<PostCard>
       post.postAuthorAddress,
       post.feedFoundAtAccountAddress,
       post.channelOwnerAddress,
+      _provenOwner,
     ]) {
       if (address == null || address.isEmpty) continue;
       if (_contactFor(address) != null) continue;
@@ -3174,8 +3194,8 @@ class _PostCardState extends State<PostCard>
     add(SendRole.foundVia, post.feedFoundAtAccountAddress, _foundAtContact);
     add(
       SendRole.channelOwner,
-      post.channelOwnerAddress,
-      _contactFor(post.channelOwnerAddress),
+      _provenOwner,
+      _contactFor(_provenOwner),
     );
     return out;
   }
@@ -3205,9 +3225,9 @@ class _PostCardState extends State<PostCard>
       AppStateNotifier.currentMyContact?.publicosAddress?.eip55With0x;
 
   /// Whose content a flag on this post names: the chain author, else the
-  /// channel owner. Null for an external RSS item (no account to name).
+  /// channel's PROVED owner (its signed claim, never the address alone). Null for an external RSS item (no account to name).
   EthereumAddress? _flagOwner(Post post) {
-    final a = post.postAuthorAddress ?? post.channelOwnerAddress;
+    final a = post.postAuthorAddress ?? _provenOwner;
     if (a == null || !RegExp(r'^0x[0-9a-fA-F]{40}$').hasMatch(a)) return null;
     return EthereumAddress.fromHex(a);
   }

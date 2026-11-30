@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/material.dart';
+import 'package:publicos_desktop/widgets/agreement_gate.dart';
 import 'package:publicos_core/publicos_core.dart';
 
 import '../data/shell_prefs.dart';
@@ -228,6 +229,10 @@ class _AppShellState extends State<AppShell> {
     _startActivitySweeps();
     // Self-update check: off in debug builds (no build id), never blocks boot.
     AppUpdate.start();
+    // A newer agreement version in force: the wall, once the shell is drawn.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) AgreementGate.check(context);
+    });
 
     // Desktop's stand-in for the client's router. Ported widgets call
     // `AppNav.toContact(...)` (tap a post's author avatar) and `AppNav.toTreasury(...)`

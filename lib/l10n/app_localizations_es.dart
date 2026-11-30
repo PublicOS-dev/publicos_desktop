@@ -3444,6 +3444,22 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo cargar el acuerdo. Revisa tu conexión e intenta de nuevo.';
 
   @override
+  String get agreementUpdateTitle =>
+      'El acuerdo se actualizó';
+
+  @override
+  String get agreementUpdateLead =>
+      'Hay una nueva versión del acuerdo de PublicOS en vigor. Léela hasta el final y acéptala para continuar.';
+
+  @override
+  String get agreementUpdateSending =>
+      'Registrando tu aceptación…';
+
+  @override
+  String get agreementUpdateFailed =>
+      'No se pudo registrar tu aceptación. Revisa tu conexión e inténtalo de nuevo.';
+
+  @override
   String get noticeServicesRow => 'Enviar aviso a un SSP';
 
   @override
