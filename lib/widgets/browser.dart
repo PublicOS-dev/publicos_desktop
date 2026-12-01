@@ -1022,6 +1022,11 @@ class _BrowserState extends State<Browser>
   Map<String, String> _linkParams = const {};
   String? _linkParamsTab;
 
+  /// The text a chat link carried for the chat's box, and the key of the chat
+  /// tab it landed on. See `DeepLinks.takeMessageDraft`.
+  String? _messageDraft;
+  String? _messageDraftTab;
+
   static String? _renderableUrl(_PanelTab t) {
     switch (t.kind) {
       case _TabKind.web:
@@ -1273,6 +1278,13 @@ class _BrowserState extends State<Browser>
             ? null
             : chat.where((t) => t.inboxId?.toLowerCase() == arrived).firstOrNull;
         _currentKey = (match ?? (chat.isNotEmpty ? chat.first : tabs.first)).key;
+        // A chat link's `?message=`: taken once, for the chat it was written
+        // for. The box shows it and never sends it.
+        final draft = DeepLinks.takeMessageDraft(match?.inboxId);
+        if (draft != null) {
+          _messageDraft = draft;
+          _messageDraftTab = match!.key;
+        }
       } else {
         // An XMTP contact (no PublicOS address) has no profile to land on, so
         // it opens on its conversation. Port of the client's
@@ -3036,6 +3048,8 @@ class _BrowserState extends State<Browser>
                   topic: widget.topic,
                   onActiveKeyChanged: widget.onActiveKeyChanged,
                   onChatSettingsAvailable: _onChatSettingsAvailable,
+                  messageDraft:
+                      tab.key == _messageDraftTab ? _messageDraft : null,
                 ),
         );
 

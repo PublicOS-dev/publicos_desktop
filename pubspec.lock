@@ -922,7 +922,7 @@ packages:
     description:
       path: "."
       ref: HEAD
-      resolved-ref: "096cbb2f50e811e83bcb349b75c2e00fbfce303d"
+      resolved-ref: "9b339ff96ee3d46074bb2bb37eed89b1131fea31"
       url: "https://github.com/PublicOS-dev/PublicOS_Core.git"
     source: git
     version: "0.8.0"

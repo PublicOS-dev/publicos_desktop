@@ -219,4 +219,27 @@ class AppNav {
   static void toInbox(BuildContext context, String inboxId) {
     onOpenInbox?.call(inboxId);
   }
+
+  /// Set by `AppShell`. Show the Messages pane on [contact]'s chat at
+  /// [inboxId], whichever pane is up.
+  static void Function(Contact contact, String inboxId)? onOpenChat;
+
+  /// Open the chat with an account at one of its inboxes: the landing of a
+  /// `/publicosAddress/:address/chat/:label` link, once the label has been
+  /// resolved to [inboxId].
+  ///
+  /// Not [toInbox]: that one is registered by `MessagesPane` only while it
+  /// is the pane on screen, and it finds the contact by inbox in the local
+  /// store, so a link to someone never written to did nothing. Here the
+  /// shell switches to Messages itself, and the contact is resolved like
+  /// [toTab] does: stored copy first, then a chain fetch.
+  static Future<void> toChat(
+      BuildContext context, String address, String inboxId) async {
+    try {
+      final owner = EthereumAddress.fromHex(address);
+      final contact = await PublicOSContacts.getContact(owner) ??
+          await PublicOSContacts.fetchContact(owner);
+      onOpenChat?.call(contact, inboxId);
+    } catch (_) {}
+  }
 }

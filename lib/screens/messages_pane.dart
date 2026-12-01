@@ -26,7 +26,19 @@ class MessagesPane extends StatefulWidget {
   /// The list card's width — public so the shell can morph into it.
   static const double listWidth = 380;
 
-  const MessagesPane({super.key});
+  const MessagesPane({
+    super.key,
+    this.focusContact,
+    this.focusInboxId,
+    this.focusToken = 0,
+  });
+
+  /// A chat the shell asks this pane to open (`AppNav.toChat`, a chat link):
+  /// [focusContact]'s chat at [focusInboxId]. [focusToken] grows with every
+  /// request, and each one is opened once.
+  final Contact? focusContact;
+  final String? focusInboxId;
+  final int focusToken;
 
   @override
   State<MessagesPane> createState() => _MessagesPaneState();
@@ -64,6 +76,35 @@ class _MessagesPaneState extends State<MessagesPane> {
     AppNav.onOpenConversationTopic = _openByTopic;
     AppNav.onOpenInbox = _openByInbox;
     _loadWidthSetting();
+    _applyFocus();
+  }
+
+  @override
+  void didUpdateWidget(covariant MessagesPane oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.focusToken != oldWidget.focusToken) {
+      setState(_applyFocus);
+    }
+  }
+
+  /// The newest request already opened. Static: the pane is built again each
+  /// time Messages is shown, and coming back to it must not open an old
+  /// request again.
+  static int _focusApplied = 0;
+
+  /// Open the chat the shell asked for, once per request. Sets fields only:
+  /// the caller is `initState`, or a `setState`.
+  void _applyFocus() {
+    final contact = widget.focusContact;
+    final inboxId = widget.focusInboxId;
+    if (widget.focusToken <= _focusApplied) return;
+    _focusApplied = widget.focusToken;
+    if (contact == null || inboxId == null) return;
+    _selectGen++;
+    _selected = contact;
+    _selectedInboxId = inboxId;
+    _selectedTopic = null;
+    _syncing = false;
   }
 
   @override

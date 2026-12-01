@@ -169,11 +169,33 @@ abstract final class DeepLinks {
     return params;
   }
 
+  /// The text a `chat` link carries for the chat's box (`?message=`), and the
+  /// inbox it is for. Parked like [_linkParams]; the Browser takes it once,
+  /// when it lands on that inbox's chat, with [takeMessageDraft].
+  static String? _messageDraft;
+  static String? _messageInbox;
+
+  /// The waiting message for the chat at [inboxId], handed over once. Null
+  /// when there is none, or it was meant for another inbox.
+  static String? takeMessageDraft(String? inboxId) {
+    final draft = _messageDraft;
+    if (draft == null ||
+        inboxId == null ||
+        _messageInbox?.toLowerCase() != inboxId.toLowerCase()) {
+      return null;
+    }
+    _messageDraft = null;
+    _messageInbox = null;
+    return draft;
+  }
+
   static Future<void> _dispatchAddress(context, DeepLink link) async {
     final address = EthereumAddress.fromHex(link.identifier);
     // Set for every link, so a link without any clears what an earlier one
     // left when its tab was not found.
     _linkParams = link.params;
+    _messageDraft = null;
+    _messageInbox = null;
 
     switch (link.type) {
       // `/chat/:label` — the DURABLE inbox address. The label is resolved
@@ -204,7 +226,12 @@ abstract final class DeepLinks {
           // second behaviour for the same link.
           break;
         }
-        AppNav.toInbox(context, inboxId);
+        final message = link.message;
+        if (message != null && message.isNotEmpty) {
+          _messageDraft = message;
+          _messageInbox = inboxId;
+        }
+        await AppNav.toChat(context, link.identifier, inboxId);
         return;
 
       // `/app/:name` — the URL carries only the app's NAME, never the

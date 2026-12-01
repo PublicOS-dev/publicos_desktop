@@ -11,6 +11,40 @@ import 'package:publicos_desktop/router.dart' show appRouteObserver;
 import 'package:publicos_desktop/widgets/post_playback_scope.dart';
 import 'package:publicos_desktop/widgets/video_controls_pill.dart';
 import 'package:video_player/video_player.dart';
+import 'package:zero_cached_image/zero_cached_image.dart' show ZeroCacheManager;
+
+/// The posts' sound tracks on disk: their own folder and budget, so audio
+/// never evicts the feed's images or videos (each zero_cached cache keeps
+/// its own). Least recently played goes first past the budget.
+const Set<String> _audioExtensions = {'.mp3', '.m4a', '.wav', '.ogg', '.oga', '.aac'};
+final ZeroCacheManager _audioCache = ZeroCacheManager(
+  cacheDirName: 'zero_cached_audio',
+  maxCacheSize: 300 * 1024 * 1024,
+  extensionAllowlist: _audioExtensions,
+  evictionCheckInterval: 40,
+);
+
+/// The extension a player expects for an audio MIME (the SSP allow-list's four
+/// families). Null = unknown, leave the file as it is.
+String? _extForMime(String? mime) {
+  switch ((mime ?? '').toLowerCase()) {
+    case 'audio/mpeg':
+    case 'audio/mp3':
+      return '.mp3';
+    case 'audio/mp4':
+    case 'audio/x-m4a':
+    case 'audio/m4a':
+    case 'audio/aac':
+      return '.m4a';
+    case 'audio/wav':
+    case 'audio/x-wav':
+    case 'audio/wave':
+      return '.wav';
+    case 'audio/ogg':
+      return '.ogg';
+  }
+  return null;
+}
 
 /// The post's one sound track (PublicOS Feed v1 `audio`), drawn as ONE row
 /// on every post: under the hero when there is one, in the same spot (above
@@ -38,6 +72,10 @@ class PostAudioRow extends StatefulWidget {
   /// played from there. Not on web, where the row waits for the URL.
   final Uint8List? bytes;
   final String? filename;
+
+  /// The media object's `mime_type`. Names the played copy of a cached file
+  /// whose URL carries no audio extension (the SSPs store audio as `.bin`).
+  final String? mimeType;
 
   /// Shown at the left of the line. The media object's `title`, else the
   /// file's name.
@@ -82,6 +120,7 @@ class PostAudioRow extends StatefulWidget {
     this.url,
     this.bytes,
     this.filename,
+    this.mimeType,
     required this.title,
     this.durationHint,
     this.loop = false,
@@ -297,6 +336,33 @@ class _PostAudioRowState extends State<PostAudioRow>
     c?.dispose();
   }
 
+  /// The post's track from the disk cache, fetched whole on the first play
+  /// and played from the file after that, like the feed's images and videos.
+  /// Null on web, or when the fetch fails: the caller streams the URL instead.
+  Future<VideoPlayerController?> _cachedController(String url) async {
+    if (kIsWeb) return null;
+    try {
+      var path = await _audioCache.getFilePath(url);
+      // The cache keeps an audio extension only when the URL has one; the
+      // SSPs name audio `.bin`. AVPlayer picks the decoder from the file's
+      // name, so iOS and macOS play a named copy from the temp dir.
+      final ext = _extForMime(widget.mimeType);
+      final lower = path.toLowerCase();
+      if ((Platform.isIOS || Platform.isMacOS) &&
+          ext != null &&
+          !_audioExtensions.any(lower.endsWith)) {
+        final dir = await getTemporaryDirectory();
+        final named = File('${dir.path}${Platform.pathSeparator}'
+            'pac_${path.split(Platform.pathSeparator).last}$ext');
+        if (!await named.exists()) await File(path).copy(named.path);
+        path = named.path;
+      }
+      return VideoPlayerController.file(File(path));
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Open the file once. Local bytes go to the temp dir first (video_player
   /// reads files and URLs, not memory).
   Future<void> _open() {
@@ -316,7 +382,8 @@ class _PostAudioRowState extends State<PostAudioRow>
           }
           c = VideoPlayerController.file(file);
         } else if (url != null) {
-          c = VideoPlayerController.networkUrl(Uri.parse(url));
+          c = await _cachedController(url) ??
+              VideoPlayerController.networkUrl(Uri.parse(url));
         } else {
           throw StateError('no audio source yet');
         }

@@ -32,6 +32,9 @@ class _CreateChannelPageState extends State<CreateChannelPage> {
   bool _slugDirty = false; // becomes true once user edits slug manually
   bool _isSaving = false;
 
+  // How readers' apps draw the channel; a feed unless the owner picks forum.
+  String _layout = ChannelLayouts.feed;
+
   // Server state — populated from SSP + registered feed servers on mount.
   List<({String label, String url})> _servers = [];
   String? _selectedServerUrl;
@@ -119,6 +122,7 @@ class _CreateChannelPageState extends State<CreateChannelPage> {
         description: '',
         slug: slug,
         serverAddress: _selectedServerUrl,
+        layout: _layout,
       );
 
       if (!mounted) return;
@@ -238,6 +242,11 @@ class _CreateChannelPageState extends State<CreateChannelPage> {
             _ServerSection(
               label: serverLabel,
               onTap: _pickServer,
+            ),
+            const SizedBox(height: 8),
+            _LayoutSection(
+              layout: _layout,
+              onChanged: (v) => setState(() => _layout = v),
             ),
           ],
         ),
@@ -674,6 +683,93 @@ class _ServerRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+// ============================================================================
+// How it looks: feed or forum
+// ============================================================================
+
+/// The owner picks how readers' apps draw the channel, here at creation and
+/// later in the channel's settings (the same two choices and wording).
+class _LayoutSection extends StatelessWidget {
+  final String layout;
+  final ValueChanged<String> onChanged;
+
+  const _LayoutSection({required this.layout, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = GlassTokens.of(context);
+    final l10n = context.l10n;
+    Widget row(String value, String label, String subtitle) {
+      final on = layout == value;
+      return InkWell(
+        onTap: () => onChanged(value),
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Icon(
+                on
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 18,
+                color: on ? tokens.starkWhite : tokens.textDim,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: TextStyle(
+                        color: tokens.starkWhite,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(color: tokens.textDim, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionHeader(label: l10n.chsSubLayout.toUpperCase()),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+          child: Material(
+            color: tokens.surfaceElevated,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+              side: BorderSide(color: tokens.borderSubtle, width: 1),
+            ),
+            child: Column(
+              children: [
+                row(ChannelLayouts.feed, l10n.chsLayoutFeed,
+                    l10n.chsLayoutFeedSub),
+                Divider(height: 1, color: tokens.borderSubtle),
+                row(ChannelLayouts.forum, l10n.chsLayoutForum,
+                    l10n.chsLayoutForumSub),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -2226,6 +2226,10 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
                   // Send — glass icon-only tap target
                   _anchored(InkResponse(
                     radius: 22,
+                    // The hand over Send whenever there is something to send.
+                    mouseCursor: canSend
+                        ? SystemMouseCursors.click
+                        : SystemMouseCursors.basic,
                     onTap: canSend
                         ? () => _handleSubmitted(_textController.text)
                         : null,

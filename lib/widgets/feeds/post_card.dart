@@ -789,6 +789,7 @@ class _PostCardState extends State<PostCard>
     return PostAudioRow(
       key: ValueKey('audio_${post.uid}_${a.url}'),
       url: a.url,
+      mimeType: a.mimeType,
       title: (a.title ?? '').isNotEmpty ? a.title! : name,
       durationHint: a.durationInSeconds,
       loop: a.loop,

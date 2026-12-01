@@ -159,6 +159,12 @@ class _AppShellState extends State<AppShell> {
   /// keep showing the previous key's list. Opening the
   /// keychain from inside Messages is already handled there.
   int _messagesEpoch = 0;
+
+  /// The chat the Messages pane is asked to open (`AppNav.toChat`, a chat
+  /// link). [_chatToken] bumps on every request; the pane opens each one once.
+  Contact? _chatContact;
+  String? _chatInboxId;
+  int _chatToken = 0;
   bool _inboxLookupDone = false;
 
   // ── Provider indicator state (client explorer pattern) ────────────────────
@@ -271,6 +277,18 @@ class _AppShellState extends State<AppShell> {
         _focusApp = null;
         _focusTabKey = tabKey;
         _focusToken++;
+      });
+    };
+    // A chat link (`/publicosAddress/:address/chat/:label`): the Messages
+    // pane, on that contact's chat at that inbox.
+    AppNav.onOpenChat = (contact, inboxId) {
+      if (!mounted) return;
+      setState(() {
+        _selectedIndex = _messagesIndex;
+        _messagesBadge = 0;
+        _chatContact = contact;
+        _chatInboxId = inboxId;
+        _chatToken++;
       });
     };
     // Go to feed with no tab to land on: the
@@ -1153,7 +1171,12 @@ class _AppShellState extends State<AppShell> {
       return const GraphPane(key: ValueKey('graph'));
     }
     if (d.index == _messagesIndex) {
-      return MessagesPane(key: ValueKey('messages:$_messagesEpoch'));
+      return MessagesPane(
+        key: ValueKey('messages:$_messagesEpoch'),
+        focusContact: _chatContact,
+        focusInboxId: _chatInboxId,
+        focusToken: _chatToken,
+      );
     }
     if (d.index == _feedsIndex) {
       return FeedsPane(
