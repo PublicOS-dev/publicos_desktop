@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:publicos_desktop/widgets/feeds/channel_tab_dialog.dart';
 import 'package:publicos_core/publicos_core.dart';
 import 'package:flutter/material.dart';
 import 'package:publicos_desktop/widgets/feeds/header_slot.dart';
@@ -838,12 +839,15 @@ class FeedsPaneState extends State<FeedsPane> {
         ? (sspInfo!.title.isNotEmpty ? sspInfo.title : sspInfo.slug)
         : resolvedAddress;
 
-    _openFlowPage(ManageServerPage(
+    await _openFlowPage(ManageServerPage(
       serverUrl: resolvedAddress,
       serverLabel: label,
       isSSP: isSSP,
       sspSlug: isSSP ? sspInfo!.slug : null,
     ));
+    // Channels are made, deleted and put on the profile in there: the list
+    // of channels and their tab marks are read again on the way back.
+    if (mounted) await _loadData(silent: true);
   }
 
   /// Opens the glass ChannelSettingsPage for a channel the user owns.
@@ -886,7 +890,11 @@ class FeedsPaneState extends State<FeedsPane> {
   /// `_tabUrls`. Called from `_loadData()` and after each tab mutation
   /// so the drawer rows can render their isInTabs state from membership
   /// on a synced Set.
-  Future<void> _loadExistingTabUrls() async {
+  ///
+  /// [added] / [removed]: the change a write just confirmed. It is applied
+  /// on top of what the chain answers, because the node asked here may not
+  /// have the new block yet and would give back the list as it was.
+  Future<void> _loadExistingTabUrls({String? added, String? removed}) async {
     try {
       final records =
           await PublicOSContacts.getRecordsByType(RecordType.router);
@@ -894,6 +902,8 @@ class FeedsPaneState extends State<FeedsPane> {
           .where((r) => r.routerSubtype == RouterSubtype.channel)
           .map((r) => r.value)
           .toSet();
+      if (added != null) urls.add(added);
+      if (removed != null) urls.remove(removed);
       if (mounted) setState(() => _tabUrls = urls);
     } catch (_) {}
   }
@@ -910,7 +920,7 @@ class FeedsPaneState extends State<FeedsPane> {
       name: channel.name,
     );
     final ok = await PublicOSContacts.setRecord(record);
-    if (ok && mounted) await _onTabsChanged();
+    if (ok && mounted) await _onTabsChanged(added: url);
   }
 
   /// Remove the router tab pointing at [channel]'s JSON URL. Mirrors
@@ -926,7 +936,7 @@ class FeedsPaneState extends State<FeedsPane> {
         orElse: () => throw StateError('Tab not found'),
       );
       final ok = await PublicOSContacts.deleteRecord(tab.key);
-      if (ok && mounted) await _onTabsChanged();
+      if (ok && mounted) await _onTabsChanged(removed: url);
     } catch (_) {
       // Record was already gone — refresh anyway to drop any stale state.
       if (mounted) await _onTabsChanged();
@@ -936,15 +946,32 @@ class FeedsPaneState extends State<FeedsPane> {
   /// A channel was added to or removed from the profile's tabs: refresh the
   /// drawer's indicators AND re-derive the roster, so an open MY CHANNELS
   /// pick picks up (or drops) its tab right away and a pin made now is right.
-  Future<void> _onTabsChanged() async {
-    await _loadExistingTabUrls();
+  Future<void> _onTabsChanged({String? added, String? removed}) async {
+    await _loadExistingTabUrls(added: added, removed: removed);
     if (mounted && _selected is Channel) await _deriveRoster();
   }
 
   /// Hosted in the reading column.
   Future<void> _showCreateChannelPage() async {
     final created = await _openFlowPage(const CreateChannelPage());
-    if (created != null && mounted) _loadData();
+    if (created == null || !mounted) return;
+    await _loadData();
+    if (mounted && created is Channel) await _askAddAsTab(created);
+  }
+
+  /// A new channel is on nobody's profile until its owner adds it as a tab,
+  /// so nobody else finds it. Asked once, right after the channel is made.
+  Future<void> _askAddAsTab(Channel created) async {
+    // The row as the list now has it: it carries the server the tab's
+    // address is built from.
+    final channel = _channels.firstWhere((c) => c.id == created.id,
+        orElse: () => created);
+    final url = _channelJsonUrl(channel);
+    if (url == null) return;
+    // The dialog checks the tab's name and makes the write itself.
+    final added =
+        await showChannelTabDialog(context, channel: channel, url: url);
+    if (added == true && mounted) await _onTabsChanged(added: url);
   }
 
   // The DEFAULT list \u2014 the one onboarding seeds and the empty state
@@ -1371,6 +1398,10 @@ class FeedsPaneState extends State<FeedsPane> {
       list: list,
       onChanged: () {},
     );
+    // The nav's row for this list (a single's icon and title) is read
+    // again too, not only the roster.
+    if (!mounted) return;
+    await _loadData(silent: true);
     await _rederiveAfterListChange();
   }
 

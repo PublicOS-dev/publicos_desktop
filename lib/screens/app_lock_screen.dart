@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/l10n_ext.dart';
 import '../theme/glass_tokens.dart';
 import '../theme/shell_tones.dart';
+import '../widgets/browser/web3_adapters.dart' show DesktopWebStorage;
 
 /// The app's own lock, shown at boot in place of the Windows Hello prompt
 /// when Windows Hello is not set up, or when an app PIN already exists.
@@ -171,6 +172,8 @@ class _AppLockScreenState extends State<AppLockScreen> {
     if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
     await PublicOSAuth.wipeLocalData();
+    // The in-app browser's profiles live outside Core's folders.
+    await DesktopWebStorage.wipeProfiles();
     // Core is closed and its files are gone: this process cannot go on.
     exit(0);
   }

@@ -66,7 +66,7 @@ const List<_KindRow> _walletGroup = [
 ];
 
 /// Social events from any registered SSP, delivered by the account's home.
-/// Reactions are OFF by default.
+/// The Reactions row also covers the counts a busy post sends in their place.
 /// The toggles also write the `kinds` filter on the official push target at
 /// the home, so a kind switched off here is never pushed to the phone.
 const List<_KindRow> _socialGroup = [

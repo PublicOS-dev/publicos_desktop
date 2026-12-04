@@ -13,6 +13,7 @@ import 'package:publicos_desktop/widgets/reaction_burst.dart';
 import 'package:publicos_desktop/screens/compose_post_page.dart';
 import 'package:publicos_desktop/widgets/feeds/comment_rules_sheet.dart';
 import 'package:publicos_desktop/widgets/feeds/post_detail_page.dart';
+import 'package:publicos_desktop/widgets/feeds/quoted_post.dart';
 import 'package:publicos_desktop/widgets/feeds/go_to_feed.dart';
 import 'package:publicos_desktop/widgets/feeds/pin_post.dart';
 import 'package:publicos_desktop/widgets/feeds/post_source_details_page.dart';
@@ -199,6 +200,11 @@ class PostCard extends StatefulWidget {
   /// paints them over a picture or a colour passes the dark set.
   final GlassTokens? partsTokens;
 
+  /// Set on the original's card when it is drawn under the reader's OWN
+  /// repost: that repost. The "…" menu then offers "Undo repost", since the
+  /// "name reposted" row has no menu of its own.
+  final Post? undoRepost;
+
   const PostCard({
     super.key,
     required this.post,
@@ -230,6 +236,7 @@ class PostCard extends StatefulWidget {
     this.videoHandoff,
     this.partsBuilder,
     this.partsTokens,
+    this.undoRepost,
   });
 
   @override
@@ -661,7 +668,155 @@ class _PostCardState extends State<PostCard>
       _localUserVote = widget.post.userVote;
       _voteInitialized = true;
     }
+    if (widget.post.isRepost && widget.partsBuilder == null) {
+      return _buildRepost(context);
+    }
     return _buildPostCard(context);
+  }
+
+  /// A repost: one row, "[icon] name reposted", then the original post
+  /// exactly as it is. The row has no menu; a tap opens the reposter's
+  /// profile. Everything under it is the original's own card, so its
+  /// menu, reactions, votes and comments are the original's (spec
+  /// § Quotes and reposts).
+  Widget _buildRepost(BuildContext context) {
+    final repost = widget.post;
+    final tokens = GlassTokens.of(context);
+    final line = Padding(
+      padding: const EdgeInsets.fromLTRB(_hPad, 10, _hPadRight, 0),
+      child: RepostLine(
+        address: repost.postAuthorAddress,
+        contact: _authorContact,
+        fallbackName: _displayedAuthorName(repost),
+        onTap: _authorProfileTap(),
+      ),
+    );
+    return FutureBuilder<Post?>(
+      future: QuotedPosts.read(repost.quote!),
+      builder: (context, snap) {
+        final original = snap.data;
+        final waiting = snap.connectionState != ConnectionState.done;
+        // Undone: gone at once, the list reloads behind it.
+        if (_repostUndone) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            line,
+            if (original != null)
+              PostCard(
+                key: ValueKey('reposted:${original.url ?? original.uid}'),
+                post: original,
+                theme: widget.theme,
+                resolvedContacts: widget.resolvedContacts,
+                titleTextSize: widget.titleTextSize,
+                descriptionTextSize: widget.descriptionTextSize,
+                showCommentsIndicator: widget.showCommentsIndicator,
+                interactive: widget.interactive,
+                titleInBar: widget.titleInBar,
+                isBookmarked: widget.isBookmarked,
+                onBookmarkToggled: widget.onBookmarkToggled,
+                bodyMaxChars: widget.bodyMaxChars,
+                // As on the opened post: the original says where it was
+                // found ("on profile / tab") or its channel ("in title").
+                showFeedContext: true,
+                layoutMode: widget.layoutMode,
+                onPostDeleted: () {
+                  if (mounted) setState(() => _repostUndone = true);
+                  widget.onPostDeleted?.call();
+                },
+                onPostUpdated: widget.onPostUpdated,
+                undoRepost: _isPostAuthor ? repost : null,
+              )
+            else
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(_hPad, 8, _hPadRight, 10),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 10, vertical: 14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: tokens.borderMedium, width: 1),
+                ),
+                child: waiting
+                    ? Center(
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 1.6, color: tokens.textDim),
+                        ),
+                      )
+                    : Text(
+                        context.l10n.quoteNotAvailable,
+                        style: TextStyle(
+                          color: tokens.textDim,
+                          fontSize: widget.descriptionTextSize,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+              ),
+            if (original == null)
+              Divider(height: 0.5, thickness: 0.5, color: tokens.borderSubtle),
+          ],
+        );
+      },
+    );
+  }
+
+  bool _repostUndone = false;
+
+  /// Repost and quote are offered on a post that has an address of its
+  /// own, to a signed-in reader.
+  /// Also on the opened post.
+  bool _canPoint(Post post) =>
+      PublicOS.isAuthenticated &&
+      PostPointer.of(post) != null;
+
+  Future<void> _repostPost(Post post) async {
+    final done = await showRepostSheet(context,
+        post: post, authorName: _displayedAuthorName(post));
+    if (done && mounted) widget.onPostUpdated?.call();
+  }
+
+  bool _openingQuote = false;
+
+  /// Quote: the composer, with this post under the draft. The original's
+  /// server is asked first, so nobody writes a quote that is refused.
+  Future<void> _quotePost(Post post) async {
+    final pointer = PostPointer.of(post);
+    if (pointer == null || _openingQuote) return;
+    _openingQuote = true;
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final nav = Navigator.of(context);
+    try {
+      final allowed = await PublicOSChannels.quoteCheck(pointer, 'quote');
+      if (!allowed) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.quoteNotAllowed)));
+        return;
+      }
+      final r = await PublicOSChannels.getChannelsFromAllServers();
+      final channels = r.data?.channels ?? const <Channel>[];
+      if (channels.isEmpty) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.repostNoFeeds)));
+        return;
+      }
+      final initial = await ComposePostPage.lastPostedChannel(channels);
+      if (!mounted) return;
+      nav.push(
+        CupertinoPageRoute(
+          builder: (_) => ComposePostPage(
+            channels: channels,
+            initialChannel: initial ?? channels.first,
+            quote: pointer,
+            onPostSaved: widget.onPostUpdated,
+          ),
+        ),
+      );
+    } finally {
+      _openingQuote = false;
+    }
   }
 
   void _handleVote(int value) {
@@ -1146,6 +1301,16 @@ class _PostCardState extends State<PostCard>
                       onPressed: () => _openLink(context, post.externalUrl),
                     ),
                   ],
+                  // Compact: share and save sit under the author's icon, so
+                  // the action row is not cramped now that repost and quote
+                  // are in it.
+                  // On the opened post too.
+                  ...[
+                    const SizedBox(height: 12),
+                    _buildShareItem(post, tokens),
+                    const SizedBox(height: 12),
+                    _buildSaveItem(tokens),
+                  ],
                 ],
               ),
               const SizedBox(width: _gutter),
@@ -1188,6 +1353,20 @@ class _PostCardState extends State<PostCard>
           const SizedBox(height: 12),
           _buildImageScroller(post.carouselItems, startInset: _textInset),
         ],
+        // The quoted post: a small post where attachment media sits, as
+        // wide as the text column.
+        if (post.quote != null)
+          Padding(
+            padding: const EdgeInsets.only(
+                left: _textInset, right: _hPadRight, top: 12),
+            child: QuotedPostCard(
+              pointer: post.quote!,
+              descriptionTextSize: descriptionTextSize,
+              layoutMode: widget.layoutMode,
+              // Tappable on the opened post too.
+              interactive: true,
+            ),
+          ),
         // External link the author attached (post.externalUrl, NOT the
         // canonical post URL). Sits between the body/carousel and tags so
         // it reads as "here's the thing this micropost is pointing at".
@@ -1230,7 +1409,8 @@ class _PostCardState extends State<PostCard>
             right: _hPad,
             bottom: 8,
           ),
-          child: _buildActionRow(post, theme, tokens, isWide: false),
+          child: _buildActionRow(post, theme, tokens,
+              isWide: false, shareAndSave: false),
         ),
       ],
     );
@@ -1304,6 +1484,17 @@ class _PostCardState extends State<PostCard>
           const SizedBox(height: 12),
           _buildImageScroller(post.carouselItems, startInset: _widePad),
         ],
+        if (post.quote != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_widePad, 12, _widePad, 0),
+            child: QuotedPostCard(
+              pointer: post.quote!,
+              descriptionTextSize: descriptionTextSize,
+              layoutMode: widget.layoutMode,
+              // Tappable on the opened post too.
+              interactive: true,
+            ),
+          ),
         // External link pill the author attached (post.externalUrl). Distinct
         // from the launcher icon — the pill renders the URL itself; the
         // launcher folds into the action row below in wide mode.
@@ -2743,6 +2934,12 @@ class _PostCardState extends State<PostCard>
       position: position,
       frosted: true,
       items: [
+        if (widget.undoRepost != null)
+          GlassContextMenuItem(
+            icon: Icons.repeat_rounded,
+            label: l10n.postCardUndoRepost,
+            onTap: () => _deletePost(widget.undoRepost!),
+          ),
         if (_isPostAuthor)
           GlassContextMenuItem(
             icon: Icons.edit_outlined,
@@ -2836,7 +3033,7 @@ class _PostCardState extends State<PostCard>
   /// launcher into this row — they have no avatar column to live in. Score
   /// renders inline between the up/down arrows.
   Widget _buildActionRow(Post post, ThemeData theme, GlassTokens tokens,
-      {bool isWide = false}) {
+      {bool isWide = false, bool shareAndSave = true}) {
     final showComments =
         widget.showCommentsIndicator && post.commentPolicy != 'closed';
     final canReact = PublicOSChannels.canReact(post);
@@ -2922,6 +3119,21 @@ class _PostCardState extends State<PostCard>
           ),
           const SizedBox(width: 14),
         ],
+        // Repost, then quote, right of the comments.
+        if (_canPoint(post)) ...[
+          _buildActionItem(
+            icon: Icons.repeat_rounded,
+            color: tokens.textDim,
+            onTap: () => _repostPost(post),
+          ),
+          const SizedBox(width: 14),
+          _buildActionItem(
+            icon: Icons.format_quote_rounded,
+            color: tokens.textDim,
+            onTap: () => _quotePost(post),
+          ),
+          const SizedBox(width: 14),
+        ],
         if (tipCandidates.isNotEmpty) ...[
           // Click: the tip sheet. Long press: quick tip, when on in reader
           // settings.
@@ -2956,34 +3168,40 @@ class _PostCardState extends State<PostCard>
           ),
           const SizedBox(width: 14),
         ],
-        _buildActionItem(
-          icon: Icons.ios_share_rounded,
-          tooltip: context.l10n.postTooltipShare,
-          color: tokens.textDim,
-          onTap: () => _sharePost(post),
-          onLongPress: () => _sharePost(post, plain: true),
-        ),
-        const SizedBox(width: 14),
-        // Saved = the same mark filled with the outline's own colour, no
-        // accent, and it plays the profile star's bounce when it turns on.
-        _buildActionItem(
-          icon: Icons.bookmark_border_rounded,
-          glyph: BounceToggleIcon(
-            on: widget.isBookmarked,
-            onIcon: Icons.bookmark_rounded,
-            offIcon: Icons.bookmark_border_rounded,
-            size: 21,
-            color: tokens.textDim,
-          ),
-          color: tokens.textDim,
-          tooltip: widget.isBookmarked
-              ? context.l10n.postTooltipBookmarked
-              : context.l10n.postTooltipBookmark,
-          onTap: () => widget.onBookmarkToggled?.call(),
-        ),
+        if (shareAndSave) ...[
+          _buildShareItem(post, tokens),
+          const SizedBox(width: 14),
+          _buildSaveItem(tokens),
+        ],
       ],
     );
   }
+
+  Widget _buildShareItem(Post post, GlassTokens tokens) => _buildActionItem(
+        icon: Icons.ios_share_rounded,
+        tooltip: context.l10n.postTooltipShare,
+        color: tokens.textDim,
+        onTap: () => _sharePost(post),
+        onLongPress: () => _sharePost(post, plain: true),
+      );
+
+  // Saved = the same mark filled with the outline's own colour, no
+  // accent, and it plays the profile star's bounce when it turns on.
+  Widget _buildSaveItem(GlassTokens tokens) => _buildActionItem(
+        icon: Icons.bookmark_border_rounded,
+        glyph: BounceToggleIcon(
+          on: widget.isBookmarked,
+          onIcon: Icons.bookmark_rounded,
+          offIcon: Icons.bookmark_border_rounded,
+          size: 21,
+          color: tokens.textDim,
+        ),
+        color: tokens.textDim,
+        tooltip: widget.isBookmarked
+            ? context.l10n.postTooltipBookmarked
+            : context.l10n.postTooltipBookmark,
+        onTap: () => widget.onBookmarkToggled?.call(),
+      );
 
   /// Horizontal vote cluster for the wide-mode action row — same up/score/down
   /// logic as `PostVoteButtons` (used in compact's avatar column), laid out
@@ -3975,7 +4193,10 @@ class _PostCardState extends State<PostCard>
       if (mounted) {
         if (response.success) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.postCardPostDeleted)),
+            SnackBar(
+                content: Text(identical(post, widget.undoRepost)
+                    ? l10n.repostRemoved
+                    : l10n.postCardPostDeleted)),
           );
           widget.onPostDeleted?.call();
         } else {

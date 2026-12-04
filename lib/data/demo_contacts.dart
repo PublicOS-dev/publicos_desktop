@@ -33,6 +33,8 @@ Future<void> seedDemoContactsIfNeeded({bool force = false}) async {
     await _supersedeRetiredApps();
     // Same, for seeded accounts that moved to a new address.
     await _supersedeRetiredAccounts();
+    // Apps added to the starting set after this account was seeded.
+    await _bookmarkAppsAddedLater();
 
     if (!force) {
       final already = await PublicOSSettings.getSetting(_seededFlagKey);
@@ -116,6 +118,49 @@ Future<void> _supersedeRetiredApps() async {
       if (recent.any(ownedByOrg)) {
         await PublicOSAppRegistry.removeFromRecentApps(swap.key);
       }
+    }
+  } catch (_) {
+    // Never blocks boot.
+  }
+}
+
+/// Apps that joined the starting bookmarks after accounts already existed. A
+/// fixed list of slugs from the baked snapshot, oldest first.
+/// MonsterRanch's `monsters`.
+const List<String> _appsAddedLater = ['monsters'];
+
+/// Bookmark each of [_appsAddedLater] once per account, on an account that was
+/// seeded before it joined the list. A per-slug flag records that it was
+/// offered, so an app the person removes is never added back. A brand-new
+/// account gets it from the seed itself; the flag is set either way. Runs
+/// every boot (from [seedDemoContactsIfNeeded], before its one-time gate);
+/// idempotent and best-effort, never throws.
+Future<void> _bookmarkAppsAddedLater() async {
+  try {
+    final seeded = await PublicOSSettings.getSetting(_seededFlagKey);
+    final wasSeeded = seeded?.value == 'true';
+    final myAddr = PublicOS.myPublicosAddress?.toLowerCase();
+    final baked = buildDemoApps();
+    for (final slug in _appsAddedLater) {
+      final flagKey = 'demo_app_offered_$slug';
+      final offered = await PublicOSSettings.getSetting(flagKey);
+      if (offered?.value == 'true') continue;
+      if (wasSeeded) {
+        for (final app in baked.where((a) => a.appName == slug)) {
+          final owner = app.ownerAccountAddress.eip55With0x.toLowerCase();
+          if (myAddr != null && owner == myAddr) continue; // never seed self
+          await PublicOSAppRegistry.bookmarkApp(app);
+        }
+      }
+      await PublicOSSettings.setSetting(
+        flagKey,
+        Record.asSettings(
+          key: flagKey,
+          value: 'true',
+          isSystem: true,
+          isExpired: false,
+        ),
+      );
     }
   } catch (_) {
     // Never blocks boot.

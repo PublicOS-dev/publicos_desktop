@@ -23,7 +23,6 @@ import 'package:publicos_desktop/widgets/pixel_confetti.dart';
 import 'package:publicos_desktop/widgets/pixel_rain_loading_widget.dart';
 import 'package:publicos_desktop/widgets/profile/content_card.dart';
 import 'package:publicos_desktop/widgets/profile/profile_grid.dart';
-import 'package:publicos_desktop/widgets/profile/tab_icon_widget.dart';
 import 'package:publicos_desktop/widgets/system_app_scaffold.dart';
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -701,6 +700,11 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   /// figure instead of waving at one.
   BigInt? _s6FailCost;
 
+  /// What a private deposited per service in this visit to the step, shown in
+  /// the cost box once both are paired. Empty for a citizen, who deposits
+  /// nothing.
+  final Map<ProviderKind, BigInt> _s6Paid = {};
+
   /// **The earned exit.** A citizen is offered no way out of this page until
   /// something actually fails — there is nothing to pay, so there is no reason
   /// to duck it — but a gate that cannot be closed is worse than the SKIP
@@ -794,6 +798,20 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         return;
       }
 
+      // The SSP's rules come first, before any amount is confirmed;
+      // subscribing IS the acceptance. Closing the sheet stops the step the
+      // same way declining a deposit does.
+      if (kind == ProviderKind.ssp) {
+        if (!mounted) return;
+        final go = await showServerRulesSheet(context,
+            apiUrl: pick.apiUrl,
+            serverName: pick.title.isNotEmpty ? pick.title : pick.slug);
+        if (!go) {
+          if (mounted) setState(() => _s6Running = false);
+          return;
+        }
+      }
+
       // Privates are told what is about to leave their wallet, per service,
       // before it does — when the wallet has it. A wallet that cannot cover
       // one period joins with no deposit instead of being refused: served, not
@@ -821,25 +839,12 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         }
       }
 
-      // The SSP's rules right before
-      // its subscribe; subscribing IS the acceptance. Closing the sheet stops
-      // the step the same way declining a deposit does.
-      if (kind == ProviderKind.ssp) {
-        if (!mounted) return;
-        final go = await showServerRulesSheet(context,
-            apiUrl: pick.apiUrl,
-            serverName: pick.title.isNotEmpty ? pick.title : pick.slug);
-        if (!go) {
-          if (mounted) setState(() => _s6Running = false);
-          return;
-        }
-      }
-
       final ok = await _s6Subscribe(kind, pick.slug, topUp);
       if (!ok) {
         await _s6ClassifyFail(kind, pick.slug);
         return;
       }
+      if (!citizen) _s6Paid[kind] = topUp;
     }
 
     if (mounted) setState(() => _s6Running = false);
@@ -987,6 +992,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     if (_s6Running) return;
     final slug = await pickProvider(context, kind: kind);
     if (slug == null || !mounted) return;
+    // The sheet returns only yes or no, so a private's deposit is read as the
+    // drop in the MainSafe balance across it.
+    final before = _chain.isCitizen == false ? await _s6Balance() : null;
+    if (!mounted) return;
     final ok = await confirmSubscribe(
       context,
       kind: kind,
@@ -995,6 +1004,10 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       isSwitch: false,
     );
     if (!ok) return;
+    if (before != null) {
+      final after = await _s6Balance();
+      if (after != null && after <= before) _s6Paid[kind] = before - after;
+    }
     await _refreshChainState();
   }
 
@@ -1055,52 +1068,15 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
     }
   }
 
-  /// Resolve the PublicOS org by display name and read its published tabs.
+  /// Resolve the PublicOS org by display name, for the card.
   /// Best-effort: a failure leaves the card on its placeholder.
   Future<void> _loadOrg() async {
     try {
       final org = await PublicOSContacts.resolveByIdentifier(_publicosOrgName);
       if (!mounted || org == null) return;
       setState(() => _orgContact = org);
-
-      // ── Tabs ──
-      //
-      // **Ported from `browser.dart` `_loadTabsAndApps`, not invented.** The
-      // rule there is three-part and every part matters: router records only,
-      // `tab` **OR `channel`** — feeds and websites are channels, so filtering
-      // to `tab` alone leaves an org showing Profile/Chat/Management and
-      // nothing it actually publishes — and expired records dropped.
-      //
-      // Read off `org.records`, which `resolveByIdentifier` already enriched
-      // via `fetchContact(requireRecords: true)`. A second `getRecordsByType`
-      // is best-effort and returns `[]` on failure, which would silently
-      // replace a good tab list with none.
-      final tabs = org.records
-          .where((r) =>
-              r.type == RecordType.router &&
-              (r.routerSubtype == RouterSubtype.tab ||
-                  r.routerSubtype == RouterSubtype.channel) &&
-              !r.isExpired)
-          .toList();
-      if (mounted) setState(() => _orgTabs = tabs);
-
-      // ── Apps ──
-      //
-      // A **separate on-chain source** from router records — an app is in the
-      // App Registry, not in the profile's records, so nothing above finds it.
-      // Only apps carrying a URL are listed, since the sheet's row is a link.
-      final addr = org.publicosAddress;
-      if (addr == null) return;
-      try {
-        final apps = await PublicOSAppRegistry.getAllAccountApps(addr);
-        if (apps == null || !mounted) return;
-        setState(() => _orgApps =
-            apps.where((a) => a.url != null && a.url!.isNotEmpty).toList());
-      } catch (e) {
-        Log.e('Onboarding', 'Org apps read failed: $e');
-      }
     } catch (_) {
-      // Placeholder card, built-in tabs only.
+      // Placeholder card.
     }
   }
 
@@ -1115,9 +1091,6 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
       wrapInChrome: false,
       builder: (_, __) => _TabsSheet(
         accountName: contact.displayName,
-        customTabs: _orgTabs,
-        apps: _orgApps,
-        isOrg: contact.isOrgAccount,
       ),
     );
     if (!mounted) return;
@@ -1429,8 +1402,6 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
   // name-only placeholder and the sheet still lists Profile + Chat.
   static const String _publicosOrgName = 'PublicOS';
   Contact? _orgContact;
-  List<Record> _orgTabs = const [];
-  List<AppBookmark> _orgApps = const [];
 
   /// S2's gate: NEXT stays disabled until the tabs sheet has been opened and
   /// dismissed. The page's whole job is to make the user look inside an
@@ -3023,6 +2994,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
                                   failedAxis: _s6FailedAxis,
                                   fail: _s6Fail,
                                   failCost: _s6FailCost,
+                                  paid: _s6Paid,
                                   onManage: _s6PickManual,
                                 ),
                               ),
@@ -3223,6 +3195,7 @@ class _S6Options extends StatelessWidget {
   final ProviderKind? failedAxis;
   final _S6Fail fail;
   final BigInt? failCost;
+  final Map<ProviderKind, BigInt> paid;
   final void Function(ProviderKind) onManage;
 
   const _S6Options({
@@ -3232,6 +3205,7 @@ class _S6Options extends StatelessWidget {
     required this.failedAxis,
     required this.fail,
     required this.failCost,
+    required this.paid,
     required this.onManage,
   });
 
@@ -3340,6 +3314,20 @@ class _S6Options extends StatelessWidget {
               : (chain.isCitizen == true
                   ? l10n.onbProvFreeWhy
                   : l10n.onbProvPaidWhy),
+          // The amounts a private deposited in this visit, one small line per
+          // service, so the box answers its own title.
+          lines: arrivedDone || chain.isCitizen == true
+              ? const []
+              : [
+                  for (final k in [ProviderKind.bsp, ProviderKind.ssp])
+                    if (paid[k] != null)
+                      l10n.onbProvCostLine(
+                        k == ProviderKind.bsp
+                            ? l10n.onbProvBspTitle
+                            : l10n.onbProvSspTitle,
+                        _formatOx(paid[k]!),
+                      ),
+                ],
           treasury: arrivedDone ? null : l10n.onbProvTreasuryHint,
         );
       case _S6.unknown:
@@ -3505,9 +3493,13 @@ class _S6Callout extends StatelessWidget {
   final String? treasury;
   final bool danger;
 
+  /// Small lines between the label and the body (the amounts deposited).
+  final List<String> lines;
+
   const _S6Callout({
     required this.label,
     required this.body,
+    this.lines = const [],
     this.treasury,
     this.danger = false,
   });
@@ -3536,6 +3528,19 @@ class _S6Callout extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 9),
+          for (final line in lines)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Text(
+                line,
+                style: TextStyle(
+                  fontSize: 11,
+                  color: tokens.starkWhite.withValues(alpha: 0.85),
+                  height: 1.4,
+                ),
+              ),
+            ),
+          if (lines.isNotEmpty) const SizedBox(height: 6),
           _richBody(
             body,
             TextStyle(
@@ -6664,80 +6669,75 @@ class _TabsButtonState extends State<_TabsButton>
   }
 }
 
-/// Read-only sheet listing an account's tabs — the same set the browser's tab
-/// selector shows: the built-in Profile + Chat, then whatever the account
-/// publishes (websites, feeds). Settings omitted.
+/// Read-only sheet listing the PublicOS account's tabs, the same set the
+/// browser's tab selector shows for it: the built-in Profile and Chat, its two
+/// feeds, its two apps, and Management. Settings omitted.
 ///
-/// **No fabricated rows.** The card above it is a REAL account (PublicOS),
-/// so inventing tabs for it would be a lie on screen — the whole point of S2
-/// is that the user is looking at something true. What the account actually
-/// publishes is what shows.
+/// **Staged: nothing here is loaded.** The rows are a fixed copy of what the
+/// account publishes, and the four icons are bundled files, so the sheet opens
+/// complete at once. Until then the feed icons were fetched when the sheet
+/// opened and showed empty squares while they came.
+/// When the account's tabs change on chain, this list is updated by hand.
 class _TabsSheet extends StatelessWidget {
   final String accountName;
-  final List<Record> customTabs;
-  final List<AppBookmark> apps;
-  final bool isOrg;
 
-  const _TabsSheet({
-    required this.accountName,
-    required this.customTabs,
-    required this.apps,
-    required this.isOrg,
-  });
+  const _TabsSheet({required this.accountName});
 
   @override
   Widget build(BuildContext context) {
     final tokens = GlassTokens.of(context);
     final l10n = context.l10n;
 
+    Widget glyph(IconData icon) => Icon(icon,
+        size: 18, color: tokens.starkWhite.withValues(alpha: 0.9));
+    Widget art(String asset) => ClipRRect(
+          borderRadius: BorderRadius.circular(5),
+          child: Image.asset(asset, width: 22, height: 22, fit: BoxFit.cover),
+        );
+
     final rows = <Widget>[
       _row(
         tokens,
-        icon: Icon(Icons.person_outline,
-            size: 18, color: tokens.starkWhite.withValues(alpha: 0.9)),
+        icon: glyph(Icons.person_outline),
         name: l10n.onbTabProfile,
         type: l10n.onbTabProfile,
       ),
       _row(
         tokens,
-        icon: Icon(Icons.chat_bubble_outline,
-            size: 18, color: tokens.starkWhite.withValues(alpha: 0.9)),
+        icon: glyph(Icons.chat_bubble_outline),
         name: l10n.onbTabChat,
         type: l10n.onbTabChat,
       ),
-      // Web + feed tabs — the account's router records.
-      for (final record in customTabs)
-        _row(
-          tokens,
-          icon: SizedBox(
-            width: 22,
-            height: 22,
-            child: TabIconWidget(record: record, size: 22),
-          ),
-          name: record.metadata['name'] as String? ?? l10n.onbTabFallback,
-          type: record.routerSubtype == RouterSubtype.channel
-              ? l10n.onbTabFeed
-              : l10n.onbTabWebsite,
-        ),
-      // Registered apps — a separate on-chain source from router records.
-      for (final app in apps)
-        _row(
-          tokens,
-          icon: Icon(Icons.apps_rounded,
-              size: 18, color: tokens.starkWhite.withValues(alpha: 0.9)),
-          name: app.displayName.isNotEmpty ? app.displayName : app.appName,
-          type: l10n.onbTabApp,
-        ),
-      // Org accounts carry a Management tab; PublicOS is one, so leaving it
-      // out would make the sheet disagree with what the browser shows.
-      if (isOrg)
-        _row(
-          tokens,
-          icon: Icon(Icons.admin_panel_settings_rounded,
-              size: 18, color: tokens.starkWhite.withValues(alpha: 0.9)),
-          name: l10n.onbTabManagement,
-          type: l10n.onbTabOrg,
-        ),
+      _row(
+        tokens,
+        icon: art('assets/onboarding/zocalo.png'),
+        name: 'Zocalo',
+        type: l10n.onbTabFeed,
+      ),
+      _row(
+        tokens,
+        icon: art('assets/onboarding/newsletter.png'),
+        name: 'Newsletter',
+        type: l10n.onbTabFeed,
+      ),
+      _row(
+        tokens,
+        icon: art('assets/onboarding/manual.png'),
+        name: 'Manual',
+        type: l10n.onbTabApp,
+      ),
+      _row(
+        tokens,
+        icon: art('assets/onboarding/library.png'),
+        name: 'Library',
+        type: l10n.onbTabApp,
+      ),
+      _row(
+        tokens,
+        icon: glyph(Icons.admin_panel_settings_rounded),
+        name: l10n.onbTabManagement,
+        type: l10n.onbTabOrg,
+      ),
     ];
 
     return ClipRRect(

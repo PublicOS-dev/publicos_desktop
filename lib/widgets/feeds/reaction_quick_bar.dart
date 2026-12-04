@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:publicos_desktop/widgets/reaction_burst.dart';
 import 'package:publicos_core/publicos_core.dart';
 import 'package:publicos_desktop/widgets/feeds/emoji_picker_dialog.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
@@ -35,10 +36,13 @@ class ReactionPrefs {
   }
 
   /// Fill the cache; cheap after the first call.
-  static Future<void> warm() => doubleTapEmoji();
+  /// Also loads the emoji's animation for the double-tap burst.
+  static Future<void> warm() =>
+      doubleTapEmoji().then(ReactionBurst.warm).catchError((_) {});
 
   static Future<void> setDoubleTapEmoji(String emoji) async {
     _cache = emoji;
+    ReactionBurst.warm(emoji).catchError((_) {});
     try {
       await PublicOSSettings.setSetting(
         kDoubleTapKey,

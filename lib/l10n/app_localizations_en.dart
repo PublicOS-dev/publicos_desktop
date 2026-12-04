@@ -351,6 +351,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsScreenReactedComment => ' reacted to your comment';
 
   @override
+  String get notificationsScreenPeopleReactedPost =>
+      ' people reacted to your post';
+
+  @override
+  String get notificationsScreenPeopleReactedComment =>
+      ' people reacted to your comment';
+
+  @override
   String get notificationsScreenFollowRequested =>
       ' asked to follow your channel';
 
@@ -1069,8 +1077,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbProfileBioWriteOwn => 'Write your own…';
 
   @override
-  String get onbProfileBioPreset1 =>
-      'Citizen of PublicOS. Building in the open.';
+  String get onbProfileBioPreset1 => 'PublicOS, building in the open';
 
   @override
   String get onbProfileBioPreset2 =>
@@ -1426,6 +1433,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get keychainKeyLabelHint => 'Enter a label for this key';
 
   @override
+  String get keychainKeyLabelLocal =>
+      'This is a local name, for you to identify this key. You can rename it later.';
+
+  @override
   String get keychainGenExplain =>
       'You\'re about to generate a new key. It is stored on this device only. This does not register it as a session or turn on messaging.';
 
@@ -1567,6 +1578,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String keychainOfferRegBody(String id) {
     return 'This key is active and has an inbox ID ($id). Publish it as a tab on your profile so people can message you.';
   }
+
+  @override
+  String get inboxTabPublicName =>
+      'This is the public name of your new inbox, how others will see it.';
 
   @override
   String get keychainOfferRegLabel => 'Tab name';
@@ -3385,16 +3400,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'The agreement could not be loaded. Check your connection and try again.';
 
   @override
-  String get agreementUpdateTitle =>
-      'The agreement has been updated';
+  String get agreementUpdateTitle => 'The agreement has been updated';
 
   @override
   String get agreementUpdateLead =>
       'A new version of the PublicOS agreement is in force. Read it to the end and accept it to continue.';
 
   @override
-  String get agreementUpdateSending =>
-      'Recording your acceptance…';
+  String get agreementUpdateSending => 'Recording your acceptance…';
 
   @override
   String get agreementUpdateFailed =>
@@ -6724,16 +6737,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Display contact banner images behind conversation rows.';
 
   @override
-  String get messagesSettingsSheetPaperMoneyLabel =>
-      'Paper money cards';
+  String get messagesSettingsSheetPaperMoneyLabel => 'Paper money cards';
 
   @override
   String get messagesSettingsSheetPaperMoneySubtitle =>
       'Receipts and payment requests on paper. Off: dark, like the rest of the chat.';
 
   @override
-  String get messageWidgetReceiptSent =>
-      'Sent';
+  String get messageWidgetReceiptSent => 'Sent';
 
   @override
   String get messagesSettingsSheetBlockedConvosLabel => 'Blocked conversations';
@@ -9330,6 +9341,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appSettingsPageOpenSystemSettingsButton => 'OPEN SYSTEM SETTINGS';
 
   @override
+  String get notifLimitsTitle => 'Notifications are being held back';
+
+  @override
+  String get notifLimitsBodyOff =>
+      'Notifications are turned off for PublicOS on this phone, so new messages will not ring. You can turn them on in the app\'s system settings.';
+
+  @override
+  String get notifLimitsBodyBackground =>
+      'This phone stops PublicOS from using the network in the background, so a new message may not ring. In the app\'s system settings, allow background data and set battery use to unrestricted.';
+
+  @override
+  String get notifLimitsNotNow => 'Not now';
+
+  @override
   String get appSettingsPageSessionTitle => 'Session';
 
   @override
@@ -10229,6 +10254,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatScreenConsentNo => 'No';
 
   @override
+  String get createdChannelTabAskTitle => 'Add to your tabs?';
+
+  @override
+  String createdChannelTabAskBody(String name) {
+    return 'Would you like to add your new channel $name to your tabs, so others find it easily on your profile?';
+  }
+
+  @override
+  String get createdChannelTabNameHint => 'Tab name';
+
+  @override
+  String get createdChannelTabNoneYet => 'No tabs on your profile yet';
+
+  @override
   String get chatScreenConsentYes => 'Yes';
 
   @override
@@ -10985,6 +11024,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messagesViewNoKeysSubtitleAfter => ' button in the keychain.';
+
+  @override
+  String get messagesViewMarkAsRead => 'Mark as read';
 
   @override
   String get chatNoKeyTitle => 'Load a key into XMTP to start messaging';
@@ -13690,6 +13732,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbProvCostLabel => 'What this cost you';
 
   @override
+  String onbProvCostLine(String service, String amount) {
+    return '$service: $amount deposited';
+  }
+
+  @override
   String get onbProvFreeWhy =>
       'The network pays your providers for you. **Nothing left your wallet**, and both stay covered while you use the app.';
 
@@ -16281,4 +16328,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get transferDetailFor => 'For';
+
+  @override
+  String postCardReposted(String name) {
+    return '$name reposted';
+  }
+
+  @override
+  String repostSheetTitle(String name) {
+    return 'Repost $name\'s post to which feed?';
+  }
+
+  @override
+  String repostDone(String name) {
+    return 'Reposted to $name';
+  }
+
+  @override
+  String get repostRemoved => 'Repost removed';
+
+  @override
+  String get repostNotAllowed => 'This post can\'t be reposted';
+
+  @override
+  String get repostNoFeeds => 'You have no feed to post to yet';
+
+  @override
+  String get quoteNotAllowed => 'This post can\'t be quoted';
+
+  @override
+  String get quoteNotAvailable => 'quote not available... u.u';
+
+  @override
+  String get quoteInnerTapToSee => 'quotes another post, tap to see';
+
+  @override
+  String get postCardUndoRepost => 'Undo repost';
 }

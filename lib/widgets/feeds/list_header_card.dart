@@ -463,9 +463,12 @@ class PhotoStack extends StatelessWidget {
               widthFactor: 1,
               heightFactor: 1,
               child: Container(
-                height: boxHeight,
-                constraints: const BoxConstraints(minWidth: boxHeight),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                // A floor, not a fixed height: at a large system text size the
+                // count and the word need more room than 44.
+                constraints: const BoxConstraints(
+                    minWidth: boxHeight, minHeight: boxHeight),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 // No border: the fill alone is the box.
                 decoration: BoxDecoration(
                   // The "+" post button's fill: the

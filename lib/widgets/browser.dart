@@ -2275,6 +2275,20 @@ class _BrowserState extends State<Browser>
                     onPressed: () => _webViewGoBack?.call(),
                   ),
                 ),
+                // Reload the page of a web or app tab. Desktop-only: the
+                // client reloads a page by pulling it down, which a mouse
+                // cannot do. Always present on these kinds, so it sits right
+                // of the chevron (which comes and goes) and left of the key.
+                _deckSlot(
+                  visible:
+                      _current.kind == _TabKind.web ||
+                      _current.kind == _TabKind.app,
+                  build: () => _deckButton(pal, dock,
+                    icon: Icons.refresh_rounded,
+                    tooltip: context.l10n.desktopReload,
+                    onPressed: () => _webViewReload?.call(),
+                  ),
+                ),
                 _deckSlot(
                   visible:
                       _current.kind == _TabKind.web ||

@@ -208,9 +208,12 @@ class _PostAudioRowState extends State<PostAudioRow>
     if (!identical(playback, _playback)) {
       _playback?.removeListener(_syncPlayback);
       _playback?.scrollTick.removeListener(_measure);
+      _playback?.mutedChoice.removeListener(_followMute);
       _playback = playback;
       _playback?.addListener(_syncPlayback);
       _playback?.scrollTick.addListener(_measure);
+      _playback?.mutedChoice.addListener(_followMute);
+      if (_playback != null) _muted = _playback!.muted;
       _scheduleMeasure();
     }
     _syncPlayback();
@@ -269,12 +272,11 @@ class _PostAudioRowState extends State<PostAudioRow>
     }
   }
 
-  /// The slot is this row's: play. Audio always starts UNMUTED,
-  /// unlike a video, which takes
-  /// the list's mute choice; the row's mute button still works for the session.
+  /// The slot is this row's: play, with the list's one mute choice (the
+  /// same one the videos use; unmuted when there is no list above).
   Future<void> _autoplay() async {
     if (_failed) return;
-    _muted = false;
+    _muted = _playback?.muted ?? false;
     await _open();
     final c = _ctrl;
     if (c == null || !mounted || !_wasActive) return;
@@ -319,6 +321,7 @@ class _PostAudioRowState extends State<PostAudioRow>
   void dispose() {
     _playback?.removeListener(_syncPlayback);
     _playback?.scrollTick.removeListener(_measure);
+    _playback?.mutedChoice.removeListener(_followMute);
     final id = widget.playbackId;
     if (id != null) _playback?.forget(id);
     appRouteObserver.unsubscribe(this);
@@ -448,6 +451,14 @@ class _PostAudioRowState extends State<PostAudioRow>
     setState(() => _loop = !_loop);
     _ctrl?.setLooping(_loop);
     widget.onLoopChanged?.call(_loop);
+  }
+
+  /// A mute toggled on a video in the same list reaches this row too.
+  void _followMute() {
+    final m = _playback?.muted;
+    if (m == null || m == _muted || !mounted) return;
+    setState(() => _muted = m);
+    _ctrl?.setVolume(_muted ? 0 : 1);
   }
 
   void _toggleMute() {

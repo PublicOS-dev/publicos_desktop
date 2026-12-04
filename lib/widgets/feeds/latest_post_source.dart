@@ -177,6 +177,11 @@ class LatestPostSource extends PostSource {
     host?.scrollToTop();
   }
 
+  // A mixed page: each card names its feed ("in title").
+  @override
+  PostHooks hooksFor(BuildContext context, Post post) =>
+      const PostHooks(showFeedContext: true);
+
   @override
   Widget emptySlot(BuildContext context) => PostListEmptyContent(
         icon: Icons.schedule_rounded,

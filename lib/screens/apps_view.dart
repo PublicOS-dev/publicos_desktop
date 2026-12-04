@@ -625,6 +625,7 @@ class _AppsViewState extends State<AppsView> {
               sliverConstraints.crossAxisExtent,
               _gridSize,
               _textSize,
+              textScale: MediaQuery.textScalerOf(context).scale(1),
             );
             return SliverGrid.builder(
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -740,6 +741,7 @@ class _AppsViewState extends State<AppsView> {
               sliverConstraints.crossAxisExtent,
               _gridSize,
               _textSize,
+              textScale: MediaQuery.textScalerOf(context).scale(1),
             );
             return SliverGrid.builder(
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -1073,23 +1075,83 @@ class _AppTileState extends State<_AppTile>
               minHeight: 0,
               maxHeight: double.infinity,
               alignment: Alignment.topCenter,
-              child: Text(
-                widget.app.displayName,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'SpaceGrotesk',
-                  color: widget.tokens.starkWhite,
-                  fontSize: geom.fontSize,
-                  fontWeight: FontWeight.w600,
-                  height: GridGeom.lineHeight,
-                ),
+              child: _GridLabel(
+                text: widget.app.displayName,
+                fontSize: geom.fontSize,
+                color: widget.tokens.starkWhite,
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Grid label
+// ---------------------------------------------------------------------------
+
+/// An app's name under its icon: at most two lines, and a word is never broken
+/// in the middle. A name of several words is split at the space nearest its
+/// middle. A line that is one word shrinks to fit the tile; a line of several
+/// words is cut with an ellipsis.
+class _GridLabel extends StatelessWidget {
+  final String text;
+  final double fontSize;
+  final Color color;
+
+  const _GridLabel({
+    required this.text,
+    required this.fontSize,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontFamily: 'SpaceGrotesk',
+      color: color,
+      fontSize: fontSize,
+      fontWeight: FontWeight.w600,
+      height: GridGeom.lineHeight,
+    );
+    final words = text.trim().split(RegExp(' +'));
+    final lines = <String>[];
+    if (words.length < 2) {
+      lines.add(text.trim());
+    } else {
+      // The split that leaves the two lines closest in length.
+      var best = 1;
+      var bestDiff = 1 << 30;
+      for (var i = 1; i < words.length; i++) {
+        final a = words.sublist(0, i).join(' ').length;
+        final b = words.sublist(i).join(' ').length;
+        if ((a - b).abs() < bestDiff) {
+          bestDiff = (a - b).abs();
+          best = i;
+        }
+      }
+      lines.add(words.sublist(0, best).join(' '));
+      lines.add(words.sublist(best).join(' '));
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final line in lines)
+          line.contains(' ')
+              ? Text(
+                  line,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: style,
+                )
+              : FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(line, maxLines: 1, softWrap: false, style: style),
+                ),
+      ],
     );
   }
 }
@@ -1199,18 +1261,10 @@ class _SystemAppTileState extends State<_SystemAppTile>
               minHeight: 0,
               maxHeight: double.infinity,
               alignment: Alignment.topCenter,
-              child: Text(
-                widget.label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'SpaceGrotesk',
-                  color: widget.tokens.starkWhite,
-                  fontSize: geom.fontSize,
-                  fontWeight: FontWeight.w600,
-                  height: GridGeom.lineHeight,
-                ),
+              child: _GridLabel(
+                text: widget.label,
+                fontSize: geom.fontSize,
+                color: widget.tokens.starkWhite,
               ),
             ),
           ),

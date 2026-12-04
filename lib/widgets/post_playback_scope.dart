@@ -36,7 +36,8 @@ class PostPlaybackController extends ChangeNotifier {
   static const Duration settle = Duration(milliseconds: 200);
 
   String? _activeId;
-  bool _muted = true;
+  /// The one mute for the list: videos and a post's sound share it.
+  final ValueNotifier<bool> mutedChoice = ValueNotifier<bool>(true);
   final Map<String, _Sighting> _seen = {};
   final Map<String, Duration> _positions = {};
   String? _candidate;
@@ -54,7 +55,7 @@ class PostPlaybackController extends ChangeNotifier {
 
   /// The session's mute choice: starts muted, follows the user's last toggle
   /// on an inline tile, and the next winner starts with it.
-  bool get muted => _muted;
+  bool get muted => mutedChoice.value;
 
   /// Called by the scope on every scroll notification; coalesces to one
   /// measurement pass per frame, after layout.
@@ -103,7 +104,7 @@ class PostPlaybackController extends ChangeNotifier {
 
   /// Mute is read when a winner mounts, so no rebuild is needed here.
   void setMuted(bool value) {
-    _muted = value;
+    mutedChoice.value = value;
   }
 
   void savePosition(String id, Duration position) {
@@ -164,6 +165,7 @@ class PostPlaybackController extends ChangeNotifier {
     _disposed = true;
     _settleTimer?.cancel();
     scrollTick.dispose();
+    mutedChoice.dispose();
     super.dispose();
   }
 }

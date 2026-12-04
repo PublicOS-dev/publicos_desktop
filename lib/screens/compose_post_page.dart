@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:cross_file/cross_file.dart';
 import 'dart:math' as math;
 import 'package:publicos_core/publicos_core.dart';
+import 'package:publicos_desktop/widgets/feeds/quoted_post.dart';
 import 'package:zero_cached_image/zero_cached_image.dart';
 import 'package:zero_mentions/zero_mentions.dart';
 
@@ -90,6 +91,11 @@ class ComposePostPage extends StatefulWidget {
   /// Fired after a successful create/update so the caller can refresh.
   final VoidCallback? onPostSaved;
 
+  /// A new post that quotes another one: the pointer is signed with the
+  /// post, and the quoted post is drawn under the draft as it will be
+  /// under the post. An edit keeps the quote its post already has.
+  final PostPointer? quote;
+
   const ComposePostPage({
     super.key,
     this.channels = const [],
@@ -101,6 +107,7 @@ class ComposePostPage extends StatefulWidget {
     this.forcedChannelName,
     this.forcedChannelIsPrivate = false,
     this.onPostSaved,
+    this.quote,
   });
 
   /// The channel the user last posted to from the picker, remembered per
@@ -788,6 +795,7 @@ class _ComposePostPageState extends State<ComposePostPage> {
           requireVerifiedComments: _requireVerifiedComments,
           reactionPolicy: reactionPolicyStr,
           requireVerifiedReactions: _requireVerifiedReactions,
+          quote: widget.quote,
           serverAddress: target.server,
         );
       }
@@ -1526,6 +1534,15 @@ class _ComposePostPageState extends State<ComposePostPage> {
     if (_support.isNotEmpty) {
       children.add(const SizedBox(height: 12));
       children.add(_buildDraftCarousel(context, tokens, startInset: inset));
+    }
+    // The quoted post, where it will sit on the post: under the text and
+    // the attachments, as wide as they are.
+    final quoted = widget.quote ?? widget.existing?.quote;
+    if (quoted != null) {
+      children.add(Padding(
+        padding: EdgeInsets.only(left: inset, right: right, top: 12),
+        child: QuotedPostCard(pointer: quoted, interactive: false),
+      ));
     }
     if (_showUrl) {
       children.add(Padding(

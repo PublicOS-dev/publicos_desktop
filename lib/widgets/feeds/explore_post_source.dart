@@ -220,6 +220,8 @@ class ExplorePostSource extends PostSource {
     final r = _rankByKey[postIdentityKey(post)];
     final tokens = GlassTokens.of(context);
     return PostHooks(
+      // A mixed page: each card names its feed ("in title").
+      showFeedContext: true,
       above: r == null
           ? null
           : Padding(

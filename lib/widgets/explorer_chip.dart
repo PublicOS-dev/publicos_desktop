@@ -236,8 +236,12 @@ class _ExplorerChipBarState extends State<ExplorerChipBar> {
   Widget build(BuildContext context) {
     final fadeColor = widget.fadeColor ?? GlassTokens.of(context).surfaceDeep;
     final transparent = fadeColor.withValues(alpha: 0);
+    // The bar is as tall as its chips: a chip's label is 12 pt at line height
+    // 1.3, so the bar grows by what the system text size adds to that line.
+    final extra =
+        (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0.0, 48.0) * 1.3;
     return SizedBox(
-      height: widget.height,
+      height: widget.height + extra,
       // The wheel handler wraps the WHOLE bar, fades included, so the chips
       // respond anywhere over the strip rather than only over a chip.
       child: Listener(

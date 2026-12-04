@@ -359,7 +359,31 @@ class DesktopWebStorage implements WebStorageProfile<WebviewController> {
   static String folderFor(String profileId) {
     final base =
         Platform.environment['LOCALAPPDATA'] ?? Directory.systemTemp.path;
-    return '$base\PublicOS\webview\$profileId';
+    return '$base\\PublicOS\\webview\\$profileId';
+  }
+
+  /// Deletes every browser profile, for the app reset (a forgotten PIN).
+  /// They sit outside the folders Core's `wipeLocalData` empties.
+  ///
+  /// Two places: the profiles folder, and the one shared folder that builds
+  /// before the path fix wrote every profile into
+  /// (`%USERPROFILE%\AppData\LocalPublicOSwebview$profileId`, a literal `$`).
+  /// Call it before any webview is open: WebView2 holds its files.
+  static Future<void> wipeProfiles() async {
+    final base =
+        Platform.environment['LOCALAPPDATA'] ?? Directory.systemTemp.path;
+    final folders = {
+      '$base\\PublicOS\\webview',
+      '${base}PublicOSwebview\$profileId',
+    };
+    for (final path in folders) {
+      try {
+        final dir = Directory(path);
+        if (await dir.exists()) await dir.delete(recursive: true);
+      } catch (e) {
+        Log.e('Browser', 'wipe: could not delete $path: $e');
+      }
+    }
   }
 
   @override

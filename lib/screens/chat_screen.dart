@@ -54,6 +54,11 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
   final GlobalKey<MessageInputState> _inputKey = GlobalKey<MessageInputState>();
   final List<Message> _messages = []; // Only non-reaction messages for display
   final List<Message> _reactions = []; // Reaction messages stored separately
+  // A2UI surfaces of this chat (publicos.dev/a2ui): which message draws which
+  // surface, and a press sent back the way a menu tap is.
+  late final A2uiChatSurfaces _a2ui = A2uiChatSurfaces(
+    onSend: (content) => _sendTextMessage(content, A2uiCodec.authority, A2uiCodec.type),
+  );
   // One entry per calendar day; each renders as a SliverMainAxisGroup whose
   // PinnedHeaderSliver (the DateSeparator pill) sticks to the viewport top
   // until the next day's group pushes it off.
@@ -561,7 +566,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     if (_currentTopic == null) return;
 
     try {
-      await PublicOS.xmtpClient!.setConversationConsentState(_currentTopic!, state);
+      await PublicOSConversations.setConversationConsent(_currentTopic!, state);
       if (mounted) {
         setState(() {
           _consentState = state;
@@ -905,6 +910,17 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     // First pass: Aggregate reactions by target message
     final messagesWithReactions = _aggregateReactions(_messages, _reactions);
 
+    // A surface updates in place only while it is the last bubble of the chat;
+    // after another bubble, an update is drawn as a new surface (A2uiChatSurfaces).
+    _a2ui.sync([
+      for (final m in messagesWithReactions)
+        A2uiChatItem(
+          key: _generateMessageKey(m),
+          surface: m.content.value is A2uiContent ? m.content.value as A2uiContent : null,
+          drawsBubble: m.content.value is! GroupUpdated,
+        ),
+    ]);
+
     final bool isGroupChat = _selectedChatContact?.isGroupChat ?? false;
 
     // Iterate through messagesWithReactions using an index to access previous and next messages
@@ -943,6 +959,10 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
         continue;
       }
 
+      // An A2UI message that only updated an earlier surface in place draws
+      // nothing of its own.
+      if (_a2ui.updatedInPlace(_generateMessageKey(message))) continue;
+
       // Stickers are their own unit: a run of consecutive stickers from the same
       // sender in the same clock-minute lays out left-to-right in a Wrap with ONE
       // timestamp below it. A lone sticker is a run of 1 (still its own unit).
@@ -976,6 +996,8 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
             onReplySelected: _handleReplyToMessage,
             contactLookup: (inboxId) => _contactCache[inboxId],
             onSendTextMessage: _sendTextMessage,
+            a2uiSurfaces: _a2ui,
+            a2uiKey: _generateMessageKey(m),
             videoAspectCache: _videoAspectCache,
             bookmarkIds: _bookmarkIds,
             onBookmarksChanged: _persistBookmarks,
@@ -1045,6 +1067,8 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
               peerContact: hasBeenRead ? _selectedChatContact : null,
               contactLookup: (inboxId) => _contactCache[inboxId],
               onSendTextMessage: _sendTextMessage,
+              a2uiSurfaces: _a2ui,
+              a2uiKey: _generateMessageKey(message),
               videoAspectCache: _videoAspectCache,
               bookmarkIds: _bookmarkIds,
               onBookmarksChanged: _persistBookmarks,
@@ -1613,6 +1637,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     ChatAppearance.instance.removeListener(_onAppearanceChanged);
     PublicOSConversations.activeConversationTopic = null;
     _messageSubscription?.cancel();
+    _a2ui.dispose();
     _scrollController.dispose();
     super.dispose();
   }

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:publicos_core/publicos_core.dart';
 
 import 'package:publicos_desktop/widgets/conversation_row.dart';
+import 'package:publicos_desktop/widgets/glass_context_menu.dart';
 import 'package:publicos_desktop/screens/create_group_page.dart';
 import 'package:publicos_desktop/screens/manage_inbox_ids_page.dart';
 // DELTA(desktop): route-shaped pages hosted in big dialogs (InlineFlowHost).
@@ -645,14 +646,7 @@ class _MessagesViewState extends State<MessagesView> {
     // so clearing (which drops the search-result row via the listener) cannot
     // change where this tap goes.
     if (_searchCtrl.text.isNotEmpty) _searchCtrl.clear();
-    final idx = _allowedConversations.indexWhere((c) => c.topic == topic);
-    if (idx >= 0 && _allowedConversations[idx].unreadCount > 0) {
-      setState(() => _allowedConversations[idx].unreadCount = 0);
-    }
-    final unkIdx = _unknownConversations.indexWhere((c) => c.topic == topic);
-    if (unkIdx >= 0 && _unknownConversations[unkIdx].unreadCount > 0) {
-      setState(() => _unknownConversations[unkIdx].unreadCount = 0);
-    }
+    _clearUnread(topic);
 
     if (data.conversation.isGroup) {
       AppNav.toConversation(context, topic);
@@ -664,6 +658,79 @@ class _MessagesViewState extends State<MessagesView> {
         AppNav.toConversation(context, topic);
       }
     }
+  }
+
+  // ---- row menu -------------------------------------------------------------
+
+  /// Zero a conversation's unread count in whichever list holds it.
+  void _clearUnread(String topic) {
+    final idx = _allowedConversations.indexWhere((c) => c.topic == topic);
+    if (idx >= 0 && _allowedConversations[idx].unreadCount > 0) {
+      setState(() => _allowedConversations[idx].unreadCount = 0);
+    }
+    final unkIdx = _unknownConversations.indexWhere((c) => c.topic == topic);
+    if (unkIdx >= 0 && _unknownConversations[unkIdx].unreadCount > 0) {
+      setState(() => _unknownConversations[unkIdx].unreadCount = 0);
+    }
+  }
+
+  /// A search hit we have no conversation with yet: its "topic" is the
+  /// peer's inbox id (see [_filteredData]). It gets no menu.
+  bool _isSearchStub(_ConversationData data) =>
+      data.conversation.topic == data.conversation.peerInboxId;
+
+  /// Right-click on a row: the contacts menu's glass, two items.
+  void _showConversationMenu(_ConversationData data, Offset globalPosition) {
+    final l10n = context.l10n;
+    final topic = data.topic;
+    GlassContextMenu.show(
+      context,
+      position: globalPosition,
+      frosted: true,
+      items: [
+        // Local only: moves our own read bookmark. No read receipt is sent,
+        // so the other person does not see "seen" until the chat is opened.
+        if (data.unreadCount > 0)
+          GlassContextMenuItem(
+            icon: Icons.mark_chat_read_outlined,
+            label: l10n.messagesViewMarkAsRead,
+            onTap: () {
+              _clearUnread(topic);
+              PublicOSConversations.markAsRead(topic);
+            },
+          ),
+        GlassContextMenuItem(
+          icon: Icons.block_rounded,
+          label: l10n.conversationSettingsSheetBlockConversation,
+          destructive: true,
+          onTap: () => _blockConversation(topic),
+        ),
+      ],
+    );
+  }
+
+  /// Same write as the chat's consent banner and the conversation settings
+  /// toggle (`denied`). The row leaves the list; it is restored from
+  /// Settings > Blocked conversations.
+  Future<void> _blockConversation(String topic) async {
+    final l10n = context.l10n;
+    try {
+      await PublicOSConversations.setConversationConsent(topic, 'denied');
+    } catch (e) {
+      debugPrint('[messages] block from the list FAILED: $e');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.conversationSettingsSheetConsentUpdateFailed),
+        ),
+      );
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _allowedConversations.removeWhere((c) => c.topic == topic);
+      _unknownConversations.removeWhere((c) => c.topic == topic);
+    });
   }
 
   // ---- chip actions ---------------------------------------------------------
@@ -828,6 +895,9 @@ class _MessagesViewState extends State<MessagesView> {
             conversation: conversationData.conversation,
             lastMessage: conversationData.lastMessage,
             onTap: () => _handleConversationSelection(conversationData),
+            onSecondaryTap: _isSearchStub(conversationData)
+                ? null
+                : (pos) => _showConversationMenu(conversationData, pos),
             iconSize: 56,
             isNew: false,
             unreadCount: conversationData.unreadCount,

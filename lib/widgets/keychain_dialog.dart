@@ -983,6 +983,17 @@ class _KeychainDialogState extends State<_KeychainDialog>
                     ),
                   ],
                 ),
+                // The label never leaves the device; said in amber so it is
+                // not taken for the public tab name asked for later.
+                Text(
+                  ctx.l10n.keychainKeyLabelLocal,
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.35,
+                    color: tokens.fallbackAccent,
+                  ),
+                ),
+                const SizedBox(height: 6),
                 if (!forImport) ...[
                 const SizedBox(height: 4),
                 Text(

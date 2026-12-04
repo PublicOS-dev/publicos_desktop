@@ -91,6 +91,18 @@ Future<bool> confirmSubscribe(
   required bool isCitizen,
   required bool isSwitch,
 }) async {
+  // An SSP's rules come first, before the sheet that shows the amount;
+  // subscribing IS the acceptance. Closing the rules stops here.
+  if (kind == ProviderKind.ssp) {
+    final entry = await fetchProvider(kind, slug);
+    if (!context.mounted) return false;
+    if (entry != null) {
+      final go = await showServerRulesSheet(context,
+          apiUrl: entry.apiUrl,
+          serverName: entry.title.isNotEmpty ? entry.title : entry.slug);
+      if (!go || !context.mounted) return false;
+    }
+  }
   final result = await showGlassSheetDialog<bool>(
     context: context,
     width: DialogWidth.m,
@@ -478,15 +490,6 @@ class _SubscribeSheetState extends State<_SubscribeSheet> {
     if (creds == null) {
       setState(() => _error = context.l10n.netNoSession);
       return;
-    }
-    // An SSP's rules come right before
-    // the transaction; subscribing IS the acceptance. Closing the sheet stops here.
-    final entry = _entry;
-    if (widget.kind == ProviderKind.ssp && entry != null) {
-      final go = await showServerRulesSheet(context,
-          apiUrl: entry.apiUrl,
-          serverName: entry.title.isNotEmpty ? entry.title : entry.slug);
-      if (!go || !mounted) return;
     }
     setState(() {
       _submitting = true;

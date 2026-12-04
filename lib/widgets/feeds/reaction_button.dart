@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:publicos_desktop/widgets/animated_emoji.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 
 /// The single reaction button of a post or a comment (the
@@ -126,14 +127,34 @@ class _ReactionButtonState extends State<ReactionButton>
   }
 
   @override
+  void initState() {
+    super.initState();
+    // The animated set's index loads once per app; redraw when it lands.
+    final store = AnimatedEmojiStore.instance;
+    if (!store.isReady) {
+      store.ensureReady().then((_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _jelly.dispose();
     _merge.dispose();
     super.dispose();
   }
 
+  /// The chat's animated emoji when it has one (the same 20:16 size ratio as
+  /// a chat reaction chip), else the plain glyph.
   Widget _emoji(String e) {
-    final t = Text(e, style: TextStyle(fontSize: widget.emojiSize));
+    final Widget t = AnimatedEmojiStore.instance.keyFor(e) != null
+        ? AnimatedEmoji(
+            emoji: e,
+            size: widget.emojiSize * 1.25,
+            interactive: false,
+          )
+        : Text(e, style: TextStyle(fontSize: widget.emojiSize));
     return widget.emojiNudge == 0
         ? t
         : Transform.translate(offset: Offset(0, widget.emojiNudge), child: t);

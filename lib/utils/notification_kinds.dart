@@ -49,6 +49,10 @@ enum NotifKind {
   reaction,
   followRequest,
   followApproved,
+  // A count of the people who reacted ("50 people reacted to your post"),
+  // sent in place of single reactions once an item is past its first 20
+  // people. It has no toggle of its own: it follows `reaction`.
+  reactionMilestone,
 }
 
 /// The edit kinds that collapse under the 24h-per-actor throttle. Life events
@@ -79,6 +83,7 @@ const Set<NotifKind> kSocialKinds = {
   NotifKind.reaction,
   NotifKind.followRequest,
   NotifKind.followApproved,
+  NotifKind.reactionMilestone,
 };
 
 /// NotifKind ↔ the wire spelling (`SocialNotificationKind`, the home's
@@ -90,6 +95,7 @@ const Map<NotifKind, String> kSocialWire = {
   NotifKind.reaction: SocialNotificationKind.reaction,
   NotifKind.followRequest: SocialNotificationKind.followRequest,
   NotifKind.followApproved: SocialNotificationKind.followApproved,
+  NotifKind.reactionMilestone: SocialNotificationKind.reactionMilestone,
 };
 
 NotifKind? socialKindOf(String wire) {
@@ -103,8 +109,14 @@ NotifKind? socialKindOf(String wire) {
 /// this account wants pushed. The per-kind toggles write it; the home then
 /// never pushes a kind the device would drop (iOS can't drop a push).
 Map<String, bool> socialKindsMap(Set<NotifKind> enabled) => {
-      for (final k in kSocialKinds) kSocialWire[k]!: enabled.contains(k),
+      for (final k in kSocialKinds)
+        // A reaction count has no key at the home: it follows `reaction`.
+        if (k != NotifKind.reactionMilestone)
+          kSocialWire[k]!: enabled.contains(k),
     };
+
+/// How many people a reaction count names (0 when the row carries none).
+int socialCount(ActivityEvent e) => _asInt(e.data['count']) ?? 0;
 
 /// A social row's post permalink, and the item inside it (the post itself, or
 /// `<post>#comment-<uid>`), as the hosting server wrote them.
@@ -405,12 +417,13 @@ int unreadNotifCount(List<NotifItem> items) =>
     items.where((i) => !i.isRead).length;
 
 /// Reads every kind's toggle from the settings extension (default ON when the
-/// key is absent, except reactions: OFF by default).
-/// One DB read per kind — cheap, contact-scoped data.
+/// key is absent). One DB read per kind — cheap, contact-scoped data. A
+/// reaction count has no toggle: it is on when reactions are.
 Future<Set<NotifKind>> loadEnabledNotifKinds() async {
   final enabled = <NotifKind>{};
   for (final k in NotifKind.values) {
-    var on = k != NotifKind.reaction;
+    if (k == NotifKind.reactionMilestone) continue;
+    var on = true;
     try {
       final rec = await PublicOSSettings.getSetting(notifPrefKey(k));
       if (rec != null) on = rec.value != 'false';
@@ -418,6 +431,9 @@ Future<Set<NotifKind>> loadEnabledNotifKinds() async {
       // best-effort: a failed read defaults the kind ON.
     }
     if (on) enabled.add(k);
+  }
+  if (enabled.contains(NotifKind.reaction)) {
+    enabled.add(NotifKind.reactionMilestone);
   }
   return enabled;
 }
@@ -562,6 +578,8 @@ String notifSentence(
       return l10n.notifFollowRequest(actor);
     case NotifKind.followApproved:
       return l10n.notifFollowApproved(actor);
+    case NotifKind.reactionMilestone:
+      return '${socialCount(e)}${socialItemIsComment(e) ? l10n.notificationsScreenPeopleReactedComment : l10n.notificationsScreenPeopleReactedPost}';
   }
 }
 

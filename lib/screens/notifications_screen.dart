@@ -691,6 +691,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return [b(_name(e.actor)), t(l10n.notificationsScreenFollowRequested)];
       case NotifKind.followApproved:
         return [b(_name(e.actor)), t(l10n.notificationsScreenFollowApproved)];
+      // A count, not a person: "50" bold, then the plural verb.
+      case NotifKind.reactionMilestone:
+        return [
+          b('${socialCount(e)}'),
+          t(socialItemIsComment(e)
+              ? l10n.notificationsScreenPeopleReactedComment
+              : l10n.notificationsScreenPeopleReactedPost),
+        ];
     }
   }
 

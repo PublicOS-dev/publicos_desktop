@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'animated_emoji.dart';
+
 /// The double-tap burst. The
 /// reader's own double-tap emoji, big, rises from where the finger landed,
 /// growing the whole way and fading at the end, with a handful of confetti
@@ -19,6 +21,16 @@ class ReactionBurst extends StatefulWidget {
   /// [originFraction] of its height so the rise has room above.
   static const double size = 240;
   static const double originFraction = 0.66;
+
+  /// Loads [emoji]'s animation ahead of the first double tap, so the first
+  /// burst already plays it. Never throws; an emoji with no animation costs
+  /// nothing.
+  static Future<void> warm(String emoji) async {
+    final store = AnimatedEmojiStore.instance;
+    await store.ensureReady();
+    final key = store.keyFor(emoji);
+    if (key != null) await store.composition(key);
+  }
 
   const ReactionBurst({
     super.key,
@@ -41,6 +53,9 @@ class _ReactionBurstState extends State<ReactionBurst>
   // Where the emoji goes: straight up, leaned up to 50 degrees left or right.
   late final double _driftAngle;
   late final TextPainter _glyph;
+  // True once the emoji's animation is loaded: the burst then plays the
+  // chat's animated emoji on the same path instead of painting the glyph.
+  bool _animated = false;
 
   static const double _glyphBase = 64;
 
@@ -67,9 +82,19 @@ class _ReactionBurstState extends State<ReactionBurst>
       ),
       textDirection: TextDirection.ltr,
     )..layout();
+    _useAnimation();
     _t.forward().whenComplete(() {
       if (mounted) widget.onDone();
     });
+  }
+
+  Future<void> _useAnimation() async {
+    final store = AnimatedEmojiStore.instance;
+    await store.ensureReady();
+    final key = store.keyFor(widget.emoji);
+    if (key == null) return;
+    final c = await store.composition(key);
+    if (c != null && mounted && _t.isAnimating) setState(() => _animated = true);
   }
 
   @override
@@ -86,15 +111,47 @@ class _ReactionBurstState extends State<ReactionBurst>
       height: ReactionBurst.size,
       child: AnimatedBuilder(
         animation: _t,
-        builder: (_, __) => CustomPaint(
-          painter: _ReactionBurstPainter(
-            t: _t.value,
-            lines: _lines,
-            driftAngle: _driftAngle,
-            glyph: _glyph,
-            glyphBase: _glyphBase,
-          ),
-        ),
+        builder: (_, __) {
+          final paint = CustomPaint(
+            size: const Size.square(ReactionBurst.size),
+            painter: _ReactionBurstPainter(
+              t: _t.value,
+              lines: _lines,
+              driftAngle: _driftAngle,
+              glyph: _animated ? null : _glyph,
+              glyphBase: _glyphBase,
+            ),
+          );
+          if (!_animated) return paint;
+          final p = _Pose.at(_t.value, _driftAngle,
+              const Size.square(ReactionBurst.size));
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
+              paint,
+              if (p.fade > 0)
+                Positioned(
+                  left: p.center.dx - _glyphBase / 2,
+                  top: p.center.dy - _glyphBase / 2,
+                  child: Opacity(
+                    opacity: p.fade,
+                    child: Transform.rotate(
+                      angle: p.tilt,
+                      child: Transform.scale(
+                        scale: p.size / _glyphBase,
+                        child: AnimatedEmoji(
+                          emoji: widget.emoji,
+                          size: _glyphBase,
+                          plays: 1,
+                          interactive: false,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -181,11 +238,38 @@ class _Line {
   }
 }
 
+/// Where the emoji is at time [t]: shared by the painted glyph and the
+/// animated one, so both follow the same path.
+class _Pose {
+  final Offset center;
+  final double size;
+  final double tilt;
+  final double fade;
+  const _Pose(this.center, this.size, this.tilt, this.fade);
+
+  static _Pose at(double t, double driftAngle, Size box) {
+    final origin =
+        Offset(box.width / 2, box.height * ReactionBurst.originFraction);
+    // Grows the whole way (never settles back), rises along the drift, and
+    // fades over the last third.
+    final grow = Curves.easeOutCubic.transform(t);
+    final rise = Curves.easeOutQuad.transform(t) * 64;
+    final fade = t < 0.6 ? 1.0 : 1 - Curves.easeIn.transform((t - 0.6) / 0.4);
+    final c = origin + Offset(math.cos(driftAngle), math.sin(driftAngle)) * rise;
+    // One swing about its centre as it travels, leaning first toward the
+    // side it drifts to, then the other way, level again at the end.
+    final lean = driftAngle > -math.pi / 2 ? 1.0 : -1.0;
+    final tilt = lean * 0.21 * math.sin(t * math.pi * 2);
+    return _Pose(c, 28 + 64 * grow, tilt, fade);
+  }
+}
+
 class _ReactionBurstPainter extends CustomPainter {
   final double t;
   final List<_Line> lines;
   final double driftAngle;
-  final TextPainter glyph;
+  /// Null when the animated emoji is shown instead (confetti only).
+  final TextPainter? glyph;
   final double glyphBase;
 
   const _ReactionBurstPainter({
@@ -210,21 +294,13 @@ class _ReactionBurstPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final origin =
-        Offset(size.width / 2, size.height * ReactionBurst.originFraction);
-
-    // The emoji: grows the whole way (never settles back), rises along the
-    // drift, and fades over the last third.
-    final grow = Curves.easeOutCubic.transform(t);
-    final rise = Curves.easeOutQuad.transform(t) * 64;
-    final fade = t < 0.6 ? 1.0 : 1 - Curves.easeIn.transform((t - 0.6) / 0.4);
-    final c = origin + Offset(math.cos(driftAngle), math.sin(driftAngle)) * rise;
-    final glyphSize = 28 + 64 * grow;
-    // One swing about its centre as it travels, leaning first toward the
-    // side it drifts to, then the other way, level again at the end.
-    final lean = driftAngle > -math.pi / 2 ? 1.0 : -1.0;
-    final tilt = lean * 0.21 * math.sin(t * math.pi * 2);
-    if (fade > 0) {
+    final pose = _Pose.at(t, driftAngle, size);
+    final c = pose.center;
+    final glyphSize = pose.size;
+    final tilt = pose.tilt;
+    final fade = pose.fade;
+    final glyph = this.glyph;
+    if (glyph != null && fade > 0) {
       final scale = glyphSize / glyphBase;
       final box = Rect.fromCenter(
         center: c,

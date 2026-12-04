@@ -371,6 +371,20 @@ class _InboxTabDialogState extends State<_InboxTabDialog> {
                       if (_canSave) _save();
                     },
                   ),
+                  // A new tab only: this name is the public one.
+                  if (widget.mode == InboxTabMode.register)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        l10n.inboxTabPublicName,
+                        style: TextStyle(
+                          fontFamily: 'SpaceGrotesk',
+                          fontSize: 12,
+                          height: 1.35,
+                          color: tokens.fallbackAccent,
+                        ),
+                      ),
+                    ),
                 ],
                 if (_isRemove && _error != null) ...[
                   const SizedBox(height: 12),

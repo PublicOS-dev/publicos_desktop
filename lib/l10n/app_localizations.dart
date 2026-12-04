@@ -680,6 +680,18 @@ abstract class AppLocalizations {
   /// **' reacted to your comment'**
   String get notificationsScreenReactedComment;
 
+  /// No description provided for @notificationsScreenPeopleReactedPost.
+  ///
+  /// In en, this message translates to:
+  /// **' people reacted to your post'**
+  String get notificationsScreenPeopleReactedPost;
+
+  /// No description provided for @notificationsScreenPeopleReactedComment.
+  ///
+  /// In en, this message translates to:
+  /// **' people reacted to your comment'**
+  String get notificationsScreenPeopleReactedComment;
+
   /// No description provided for @notificationsScreenFollowRequested.
   ///
   /// In en, this message translates to:
@@ -1907,7 +1919,7 @@ abstract class AppLocalizations {
   /// No description provided for @onbProfileBioPreset1.
   ///
   /// In en, this message translates to:
-  /// **'Citizen of PublicOS. Building in the open.'**
+  /// **'PublicOS, building in the open'**
   String get onbProfileBioPreset1;
 
   /// No description provided for @onbProfileBioPreset2.
@@ -2516,6 +2528,12 @@ abstract class AppLocalizations {
   /// **'Enter a label for this key'**
   String get keychainKeyLabelHint;
 
+  /// No description provided for @keychainKeyLabelLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a local name, for you to identify this key. You can rename it later.'**
+  String get keychainKeyLabelLocal;
+
   /// No description provided for @keychainGenExplain.
   ///
   /// In en, this message translates to:
@@ -2755,6 +2773,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This key is active and has an inbox ID ({id}). Publish it as a tab on your profile so people can message you.'**
   String keychainOfferRegBody(String id);
+
+  /// No description provided for @inboxTabPublicName.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the public name of your new inbox, how others will see it.'**
+  String get inboxTabPublicName;
 
   /// No description provided for @keychainOfferRegLabel.
   ///
@@ -15898,6 +15922,30 @@ abstract class AppLocalizations {
   /// **'OPEN SYSTEM SETTINGS'**
   String get appSettingsPageOpenSystemSettingsButton;
 
+  /// No description provided for @notifLimitsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are being held back'**
+  String get notifLimitsTitle;
+
+  /// No description provided for @notifLimitsBodyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are turned off for PublicOS on this phone, so new messages will not ring. You can turn them on in the app\'s system settings.'**
+  String get notifLimitsBodyOff;
+
+  /// No description provided for @notifLimitsBodyBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone stops PublicOS from using the network in the background, so a new message may not ring. In the app\'s system settings, allow background data and set battery use to unrestricted.'**
+  String get notifLimitsBodyBackground;
+
+  /// No description provided for @notifLimitsNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notifLimitsNotNow;
+
   /// No description provided for @appSettingsPageSessionTitle.
   ///
   /// In en, this message translates to:
@@ -17386,6 +17434,30 @@ abstract class AppLocalizations {
   /// **'No'**
   String get chatScreenConsentNo;
 
+  /// No description provided for @createdChannelTabAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to your tabs?'**
+  String get createdChannelTabAskTitle;
+
+  /// No description provided for @createdChannelTabAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Would you like to add your new channel {name} to your tabs, so others find it easily on your profile?'**
+  String createdChannelTabAskBody(String name);
+
+  /// No description provided for @createdChannelTabNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab name'**
+  String get createdChannelTabNameHint;
+
+  /// No description provided for @createdChannelTabNoneYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No tabs on your profile yet'**
+  String get createdChannelTabNoneYet;
+
   /// No description provided for @chatScreenConsentYes.
   ///
   /// In en, this message translates to:
@@ -18723,6 +18795,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **' button in the keychain.'**
   String get messagesViewNoKeysSubtitleAfter;
+
+  /// No description provided for @messagesViewMarkAsRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get messagesViewMarkAsRead;
 
   /// Chat tab with no XMTP inbox loaded: shown under a sim icon instead of the conversation and its input. Tapping opens the keychain.
   ///
@@ -23299,6 +23377,12 @@ abstract class AppLocalizations {
   /// **'What this cost you'**
   String get onbProvCostLabel;
 
+  /// S6 providers fork. One small line per service in the cost box; amount already carries the OX unit.
+  ///
+  /// In en, this message translates to:
+  /// **'{service}: {amount} deposited'**
+  String onbProvCostLine(String service, String amount);
+
   /// S6 providers fork.
   ///
   /// In en, this message translates to:
@@ -27654,6 +27738,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'For'**
   String get transferDetailFor;
+
+  /// No description provided for @postCardReposted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} reposted'**
+  String postCardReposted(String name);
+
+  /// No description provided for @repostSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Repost {name}\'s post to which feed?'**
+  String repostSheetTitle(String name);
+
+  /// No description provided for @repostDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Reposted to {name}'**
+  String repostDone(String name);
+
+  /// No description provided for @repostRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Repost removed'**
+  String get repostRemoved;
+
+  /// No description provided for @repostNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This post can\'t be reposted'**
+  String get repostNotAllowed;
+
+  /// No description provided for @repostNoFeeds.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no feed to post to yet'**
+  String get repostNoFeeds;
+
+  /// No description provided for @quoteNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This post can\'t be quoted'**
+  String get quoteNotAllowed;
+
+  /// No description provided for @quoteNotAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'quote not available... u.u'**
+  String get quoteNotAvailable;
+
+  /// No description provided for @quoteInnerTapToSee.
+  ///
+  /// In en, this message translates to:
+  /// **'quotes another post, tap to see'**
+  String get quoteInnerTapToSee;
+
+  /// No description provided for @postCardUndoRepost.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo repost'**
+  String get postCardUndoRepost;
 }
 
 class _AppLocalizationsDelegate

@@ -363,6 +363,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get notificationsScreenReactedComment => ' reaccionó a tu comentario';
 
   @override
+  String get notificationsScreenPeopleReactedPost =>
+      ' personas reaccionaron a tu publicación';
+
+  @override
+  String get notificationsScreenPeopleReactedComment =>
+      ' personas reaccionaron a tu comentario';
+
+  @override
   String get notificationsScreenFollowRequested => ' pidió seguir tu canal';
 
   @override
@@ -1082,8 +1090,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get onbProfileBioWriteOwn => 'Escribe la tuya…';
 
   @override
-  String get onbProfileBioPreset1 =>
-      'Ciudadana de PublicOS. Construyendo en abierto.';
+  String get onbProfileBioPreset1 => 'PublicOS, construyendo en abierto';
 
   @override
   String get onbProfileBioPreset2 =>
@@ -1441,6 +1448,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get keychainKeyLabelHint => 'Escribe una etiqueta para esta llave';
 
   @override
+  String get keychainKeyLabelLocal =>
+      'Este es un nombre local, para que identifiques esta llave. Puedes cambiarlo después.';
+
+  @override
   String get keychainGenExplain =>
       'Vas a generar una llave nueva. Se guarda solo en este dispositivo. Esto no la registra como sesión ni activa los mensajes.';
 
@@ -1586,6 +1597,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String keychainOfferRegBody(String id) {
     return 'Esta llave está activa y tiene un Inbox ID ($id). Publicalo como pestaña en tu perfil para que la gente pueda escribirte.';
   }
+
+  @override
+  String get inboxTabPublicName =>
+      'Este es el nombre público de tu nueva bandeja, así la verán los demás.';
 
   @override
   String get keychainOfferRegLabel => 'Nombre de la pestaña';
@@ -3444,16 +3459,14 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo cargar el acuerdo. Revisa tu conexión e intenta de nuevo.';
 
   @override
-  String get agreementUpdateTitle =>
-      'El acuerdo se actualizó';
+  String get agreementUpdateTitle => 'El acuerdo se actualizó';
 
   @override
   String get agreementUpdateLead =>
       'Hay una nueva versión del acuerdo de PublicOS en vigor. Léela hasta el final y acéptala para continuar.';
 
   @override
-  String get agreementUpdateSending =>
-      'Registrando tu aceptación…';
+  String get agreementUpdateSending => 'Registrando tu aceptación…';
 
   @override
   String get agreementUpdateFailed =>
@@ -6853,8 +6866,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Recibos y solicitudes de pago en papel. Apagado: oscuras, como el resto del chat.';
 
   @override
-  String get messageWidgetReceiptSent =>
-      'Enviado';
+  String get messageWidgetReceiptSent => 'Enviado';
 
   @override
   String get messagesSettingsSheetBlockedConvosLabel =>
@@ -9497,6 +9509,20 @@ class AppLocalizationsEs extends AppLocalizations {
       'ABRIR AJUSTES DEL SISTEMA';
 
   @override
+  String get notifLimitsTitle => 'Las notificaciones están detenidas';
+
+  @override
+  String get notifLimitsBodyOff =>
+      'Las notificaciones de PublicOS están apagadas en este teléfono, así que los mensajes nuevos no sonarán. Puedes encenderlas en los ajustes del sistema de la app.';
+
+  @override
+  String get notifLimitsBodyBackground =>
+      'Este teléfono impide que PublicOS use la red en segundo plano, así que un mensaje nuevo puede no sonar. En los ajustes del sistema de la app, permite los datos en segundo plano y pon el uso de batería en sin restricciones.';
+
+  @override
+  String get notifLimitsNotNow => 'Ahora no';
+
+  @override
   String get appSettingsPageSessionTitle => 'Sesión';
 
   @override
@@ -10413,6 +10439,20 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chatScreenConsentNo => 'No';
 
   @override
+  String get createdChannelTabAskTitle => '¿Agregar a tus pestañas?';
+
+  @override
+  String createdChannelTabAskBody(String name) {
+    return '¿Quieres agregar tu nuevo canal $name a tus pestañas, para que otros lo encuentren fácilmente en tu perfil?';
+  }
+
+  @override
+  String get createdChannelTabNameHint => 'Nombre de la pestaña';
+
+  @override
+  String get createdChannelTabNoneYet => 'Tu perfil aún no tiene pestañas';
+
+  @override
   String get chatScreenConsentYes => 'Sí';
 
   @override
@@ -11179,6 +11219,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get messagesViewNoKeysSubtitleAfter => ' en el llavero.';
+
+  @override
+  String get messagesViewMarkAsRead => 'Marcar como leído';
 
   @override
   String get chatNoKeyTitle =>
@@ -13909,6 +13952,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get onbProvCostLabel => 'Lo que te costó';
 
   @override
+  String onbProvCostLine(String service, String amount) {
+    return '$service: $amount depositados';
+  }
+
+  @override
   String get onbProvFreeWhy =>
       'La red paga a tus proveedores por ti. **Nada salió de tu cartera**, y ambos siguen cubiertos mientras uses la app.';
 
@@ -16524,4 +16572,40 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get transferDetailFor => 'Por';
+
+  @override
+  String postCardReposted(String name) {
+    return '$name reposteó';
+  }
+
+  @override
+  String repostSheetTitle(String name) {
+    return '¿En qué feed reposteas la publicación de $name?';
+  }
+
+  @override
+  String repostDone(String name) {
+    return 'Reposteado en $name';
+  }
+
+  @override
+  String get repostRemoved => 'Repost eliminado';
+
+  @override
+  String get repostNotAllowed => 'Esta publicación no se puede repostear';
+
+  @override
+  String get repostNoFeeds => 'Aún no tienes un feed donde publicar';
+
+  @override
+  String get quoteNotAllowed => 'Esta publicación no se puede citar';
+
+  @override
+  String get quoteNotAvailable => 'cita no disponible... u.u';
+
+  @override
+  String get quoteInnerTapToSee => 'cita otra publicación, toca para ver';
+
+  @override
+  String get postCardUndoRepost => 'Deshacer repost';
 }

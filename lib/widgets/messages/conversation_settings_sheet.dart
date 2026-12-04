@@ -277,7 +277,7 @@ class _ConversationSettingsSheetState extends State<ConversationSettingsSheet>
     setState(() => _isLoading = true);
 
     try {
-      await PublicOS.xmtpClient!.setConversationConsentState(widget.conversationTopic, newState);
+      await PublicOSConversations.setConversationConsent(widget.conversationTopic, newState);
       if (mounted) {
         setState(() {
           _consentState = newState;

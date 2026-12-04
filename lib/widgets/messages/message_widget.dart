@@ -80,6 +80,10 @@ class MessageWidget extends StatefulWidget {
   final Contact? peerContact; // Peer contact for seen indicator avatar
   final Contact? Function(String inboxId)? contactLookup; // Lookup contact from chat screen's cache
   final void Function(dynamic content, String authorityId, String typeId)? onSendTextMessage; // Send a message (for interactive actions)
+  // A2UI surfaces of the chat (publicos.dev/a2ui) and this message's key in them.
+  // Null outside a chat: the message then shows as one line of text.
+  final A2uiChatSurfaces? a2uiSurfaces;
+  final String? a2uiKey;
   // Aspect-ratio cache for ChatVideoBubble, owned by _SimpleChatScreenState
   // so lookups are shared across bubbles in the same conversation. Dies on
   // conversation leave. Null in non-chat callers — they fall back to the
@@ -119,6 +123,8 @@ class MessageWidget extends StatefulWidget {
     this.peerContact, // Peer contact for avatar
     this.contactLookup, // Lookup from chat screen's contact cache
     this.onSendTextMessage,
+    this.a2uiSurfaces,
+    this.a2uiKey,
     this.videoAspectCache,
     this.inStack = false,
     this.showTimestamp = true,
@@ -813,6 +819,10 @@ class _MessageWidgetState extends State<MessageWidget>
         if (widget.message.content.value is IntentContent) {
           return _buildInteractiveActionResponse(widget.message.content.value as IntentContent, theme);
         }
+        // An interface an agent sent (A2uiCodec), or the press sent back.
+        if (widget.message.content.value is A2uiContent) {
+          return _buildA2ui(widget.message.content.value as A2uiContent, theme);
+        }
         // On-chain transaction content types (XIP-21 / XIP-59). Decoded by the
         // xmtp_plugin codecs; mapped to text like ActionsContent/IntentContent.
         if (widget.message.content.value is TransactionReference) {
@@ -900,6 +910,41 @@ class _MessageWidgetState extends State<MessageWidget>
         ],
       ),
     );
+  }
+
+  /// An A2UI message (publicos.dev/a2ui). From an agent: the surface, drawn
+  /// inline by the chat's [A2uiChatSurfaces]. From a person: the press, as one
+  /// line, like a menu tap.
+  Widget _buildA2ui(A2uiContent content, ThemeData theme) {
+    Widget line(String text) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          child: Text(
+            text,
+            style: TextStyle(
+              color: _bubbleFgSub,
+              fontSize: 14,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+        );
+    if (content.isFromRenderer) {
+      String name = '';
+      for (final Map<String, dynamic> m in content.messages) {
+        final Object? action = m['action'];
+        if (action is Map && action['name'] is String) {
+          name = action['name'] as String;
+          break;
+        }
+      }
+      return line(context.l10n.messageWidgetTapped(name));
+    }
+    final String fallback = PublicOSConversations.a2uiPreview(content);
+    final String? key = widget.a2uiKey;
+    final Widget? surface = (widget.a2uiSurfaces == null || key == null)
+        ? null
+        : widget.a2uiSurfaces!.bubbleFor(key, whenEmpty: () => line(fallback));
+    if (surface == null) return line(fallback);
+    return Padding(padding: const EdgeInsets.all(6), child: surface);
   }
 
   Widget _buildInteractiveActionResponse(IntentContent response, ThemeData theme) {
@@ -1398,7 +1443,8 @@ class _MessageWidgetState extends State<MessageWidget>
         // Pending image — bytes already in memory; route through
         // NaturalRatioMedia for consistent sizing with confirmed.
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          // A sticker with a caption sits centered over it.
+          crossAxisAlignment: isSticker && caption.isNotEmpty ? CrossAxisAlignment.center : CrossAxisAlignment.start,
           children: [
             NaturalRatioMedia(
               imageBytes: content.data,
@@ -1421,7 +1467,8 @@ class _MessageWidgetState extends State<MessageWidget>
               isImageFilename(attachmentContent.filename)) &&
           attachmentContent.data.isNotEmpty) {
         return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          // A sticker with a caption sits centered over it.
+          crossAxisAlignment: isSticker && caption.isNotEmpty ? CrossAxisAlignment.center : CrossAxisAlignment.start,
           children: [
             NaturalRatioMedia(
               imageBytes: attachmentContent.data,

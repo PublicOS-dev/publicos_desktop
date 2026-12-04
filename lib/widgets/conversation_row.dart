@@ -16,6 +16,11 @@ class ConversationRow extends StatefulWidget {
   final XmtpConversation? conversation;
   final Message lastMessage;
   final VoidCallback? onTap;
+
+  /// Right-click on the row: the caller opens its menu at this global
+  /// position. Null (the blocked-conversations sheet, a search-result row) =
+  /// no menu.
+  final void Function(Offset globalPosition)? onSecondaryTap;
   final double iconSize;
   final bool isNew;
   final String? heroTag;
@@ -29,6 +34,7 @@ class ConversationRow extends StatefulWidget {
     this.conversation,
     required this.lastMessage,
     this.onTap,
+    this.onSecondaryTap,
     this.iconSize = 56,
     this.isNew = false,
     this.heroTag,
@@ -105,6 +111,10 @@ class _ConversationRowState extends State<ConversationRow> {
           return _truncateMessage(
             'Tapped: ${intent.metadata?['actionLabel'] as String? ?? intent.actionId}',
           );
+        }
+        if (widget.lastMessage.content.value is A2uiContent) {
+          return _truncateMessage(PublicOSConversations.a2uiPreview(
+              widget.lastMessage.content.value as A2uiContent));
         }
         if (widget.lastMessage.content.value is TransactionReference) {
           return 'Transaction receipt';
@@ -325,7 +335,12 @@ class _ConversationRowState extends State<ConversationRow> {
     final tokens = GlassTokens.of(context);
     return SelectionPill(
       selected: widget.selected,
-      child: Material(
+      child: GestureDetector(
+        // Right-click with the pointer position, as the contacts tile does.
+        onSecondaryTapDown: widget.onSecondaryTap == null
+            ? null
+            : (details) => widget.onSecondaryTap!(details.globalPosition),
+        child: Material(
         color: widget.selected ? tokens.glassFill : Colors.transparent,
         child: InkWell(
           onTap: widget.onTap,
@@ -435,6 +450,7 @@ class _ConversationRowState extends State<ConversationRow> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

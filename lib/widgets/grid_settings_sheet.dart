@@ -140,12 +140,16 @@ class GridGeom {
   factory GridGeom.forWidth(
     double crossAxisExtent,
     int cols,
-    TextSizeOption textSize,
-  ) {
+    TextSizeOption textSize, {
+    double textScale = 1.0,
+  }) {
     final tileW = (crossAxisExtent - gap * (cols - 1)) / cols;
     final iconSize = (tileW * 0.72).clamp(36.0, 96.0);
     final fontSize = textSize.fontSize;
-    final textBlockH = fontSize * lineHeight * 2 + descenderBuffer;
+    // [textScale] is the system text size: the label block is two lines of
+    // the text as it is really drawn.
+    final textBlockH =
+        fontSize * textScale * lineHeight * 2 + descenderBuffer;
     return GridGeom(
       iconSize: iconSize,
       fontSize: fontSize,
