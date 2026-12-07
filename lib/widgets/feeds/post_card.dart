@@ -34,7 +34,9 @@ import 'package:publicos_desktop/widgets/pixel_rain_loading_widget.dart';
 import 'package:publicos_desktop/theme/theme_provider.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/widgets/natural_ratio_media.dart';
+import 'package:publicos_desktop/utils/mature_accounts.dart';
 import 'package:publicos_desktop/utils/media_mime.dart';
+import 'package:publicos_desktop/widgets/feeds/mature_hidden_stub.dart';
 import 'package:publicos_desktop/widgets/tappable_image.dart';
 import 'package:publicos_desktop/widgets/tappable_media.dart';
 import 'package:publicos_desktop/widgets/media_overlay.dart'
@@ -663,6 +665,24 @@ class _PostCardState extends State<PostCard>
 
   @override
   Widget build(BuildContext context) {
+    // A post by a mature account (or found on one) shows only a stub (the
+    // account's icon, which opens its profile, and one line), in every
+    // list and on its own page, until the viewer accepts that account on its
+    // profile (utils/mature_accounts.dart; client twin). A post whose people
+    // are not resolved yet cannot be told apart and shows until they are.
+    return ListenableBuilder(
+      listenable: matureVisibility,
+      builder: (context, _) {
+        final hiddenBy = matureHidden(_authorContact)
+            ? _authorContact
+            : (matureHidden(_foundAtContact) ? _foundAtContact : null);
+        if (hiddenBy != null) return MatureHiddenStub(contact: hiddenBy);
+        return _buildCard(context);
+      },
+    );
+  }
+
+  Widget _buildCard(BuildContext context) {
     if (!_voteInitialized) {
       _localScore = widget.post.score;
       _localUserVote = widget.post.userVote;
@@ -679,6 +699,20 @@ class _PostCardState extends State<PostCard>
   /// profile. Everything under it is the original's own card, so its
   /// menu, reactions, votes and comments are the original's (spec
   /// § Quotes and reposts).
+  Stream<Post?>? _original;
+  String? _originalKey;
+
+  /// One stream per reposted post, kept across rebuilds: a new one on
+  /// every build would start the card over each time.
+  Stream<Post?> _originalOf(PostPointer pointer) {
+    final key = '${pointer.url}#${pointer.hash ?? ''}';
+    if (key != _originalKey) {
+      _originalKey = key;
+      _original = QuotedPosts.watch(pointer);
+    }
+    return _original!;
+  }
+
   Widget _buildRepost(BuildContext context) {
     final repost = widget.post;
     final tokens = GlassTokens.of(context);
@@ -691,11 +725,12 @@ class _PostCardState extends State<PostCard>
         onTap: _authorProfileTap(),
       ),
     );
-    return FutureBuilder<Post?>(
-      future: QuotedPosts.read(repost.quote!),
+    return StreamBuilder<Post?>(
+      stream: _originalOf(repost.quote!),
       builder: (context, snap) {
         final original = snap.data;
-        final waiting = snap.connectionState != ConnectionState.done;
+        final waiting =
+            original == null && snap.connectionState != ConnectionState.done;
         // Undone: gone at once, the list reloads behind it.
         if (_repostUndone) return const SizedBox.shrink();
         return Column(

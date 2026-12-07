@@ -88,7 +88,9 @@ class _FloatingChipsRowState extends State<FloatingChipsRow>
     final tokens = GlassTokens.of(context);
 
     return Padding(
-      padding: const EdgeInsets.only(left: 12.0, top: 8.0, bottom: 8),
+      // right: 7 puts the chip's centre (34 wide) over the centre of the send
+      // button below (41 wide, 4 from the edge).
+      padding: const EdgeInsets.only(left: 12.0, right: 7.0, top: 8.0, bottom: 8),
       child: Row(
         children: [
           const Spacer(),

@@ -845,7 +845,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onbContractBody =>
-      'Citizenship is a public right. In return, you honor one pledge:\n\n**Vouched accounts are humans.** If it ever mattered, you could point to a real person behind anyone you vouch for.\n\nYou vouch for **humanity, not morality**. You are never responsible for what others do, only for the truth of your vouch.';
+      'Citizenship is a public right. In return, you make one promise each time you vouch:\n\n**You know this person.** In person. They are real, living and of legal age, you can say who they are, and as far as you know they hold no other citizen account.\n\n**A vouch stays with you.** If a lawful order ever asks, you say what you know about who is behind an account you vouched for, even after you leave.\n\nYou vouch for **who someone is, not how they behave**. You are never responsible for what they do, only for the truth of your vouch. A false vouch costs you your citizenship.';
 
   @override
   String get onbKeysTitle => 'Keys';
@@ -3777,7 +3777,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountCenterInviteSeasonHave =>
-      'Invite season is on. Scan a friend\'s \"New Account\" QR code with your camera to onboard them — it spends one invite.';
+      'Invite season is on. Scan a friend\'s \"New Account\" QR code with your camera, or paste the signed message they send you. It spends one invite.';
 
   @override
   String get accountCenterInviteSeasonNone =>
@@ -3799,7 +3799,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountCenterCreateAccountInfo =>
-      'To create an account, scan your friend\'s QR code for \"New Account\" with your camera. PublicOS opens the confirm sheet automatically.';
+      'To create an account, scan your friend\'s \"New Account\" QR code with your camera, or paste the signed message they send you.';
 
   @override
   String get accountCenterSelectFriendTitle => 'Select Friend';
@@ -6169,21 +6169,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get gridSettingsSheetLayoutRows => 'Rows';
 
   @override
-  String get linkDeviceDialogTitle => 'Link this session';
+  String get linkDeviceDialogTitle => 'Sign session for:';
 
   @override
   String get linkDeviceDialogSubtitleNewAccount =>
-      'Pick a username + sign — show this QR to a citizen to mint your account.';
+      'Pick a username and sign. Accounts are created by citizens, one at a time.';
 
   @override
   String get linkDeviceDialogSubtitleAddSession =>
-      'Paste your account address and sign. Then scan this QR with the app where your account is already open.';
+      'Paste your account address and sign.';
 
   @override
   String get linkDeviceDialogToggleNewAccount => 'NEW ACCOUNT';
 
   @override
-  String get linkDeviceDialogToggleAddSession => 'ADD THIS DEVICE';
+  String get linkDeviceDialogToggleAddSession => 'ADD TO MY ACCOUNT';
 
   @override
   String linkDeviceDialogErrMinChars(Object min) {
@@ -6241,6 +6241,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get linkDeviceDialogSignFailed => 'Sign failed';
+
+  @override
+  String get linkDeviceDialogHowToNewAccount =>
+      'Let a citizen friend scan this QR, or send them your signed message. They will find \"Create New Account\" in their Account app.';
+
+  @override
+  String get linkDeviceDialogHowToAddSession =>
+      'Scan this QR with the app where your account is open, or send your signed message there: Account app, \"Add session\".';
+
+  @override
+  String get linkDeviceDialogCopyMessage => 'COPY YOUR SIGNED MESSAGE';
+
+  @override
+  String get linkDeviceDialogMessageCopied => 'Signed message copied';
+
+  @override
+  String linkDeviceDialogExpiresIn(String time) {
+    return 'Expires in $time';
+  }
+
+  @override
+  String get linkDeviceDialogExpired => 'Expired. Refresh to sign again.';
+
+  @override
+  String get pasteRequestButton => 'PASTE A SIGNED MESSAGE';
+
+  @override
+  String get pasteRequestTitleNewAccount =>
+      'Create an account from a signed message';
+
+  @override
+  String get pasteRequestTitleAddSession =>
+      'Add a session from a signed message';
+
+  @override
+  String get pasteRequestBody =>
+      'Paste the signed message you were sent. You will see what it asks for before anything is created.';
+
+  @override
+  String get pasteRequestFieldLabel => 'Signed message';
+
+  @override
+  String get pasteRequestPaste => 'PASTE';
+
+  @override
+  String get pasteRequestContinue => 'CONTINUE';
+
+  @override
+  String get pasteRequestInvalid => 'This is not a PublicOS signed message.';
+
+  @override
+  String get pasteRequestIsAddSession =>
+      'This message adds a device to an account. Paste it under Sessions, \"Add session\".';
+
+  @override
+  String get pasteRequestIsNewAccount =>
+      'This message asks for a new account. Paste it under \"Create New Account\".';
 
   @override
   String get mediaUrlFieldImageUrlLabel => 'Image URL';
@@ -10251,9 +10308,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Allow this conversation? Sending a message auto-allows.';
 
   @override
-  String get chatScreenConsentNo => 'No';
-
-  @override
   String get createdChannelTabAskTitle => 'Add to your tabs?';
 
   @override
@@ -10266,6 +10320,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createdChannelTabNoneYet => 'No tabs on your profile yet';
+
+  @override
+  String get chatScreenConsentNo => 'No';
 
   @override
   String get chatScreenConsentYes => 'Yes';
@@ -15621,7 +15678,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get matureGateIosBody =>
-      'This profile contains mature content, which isn\'t available on iPhone yet.';
+      'This profile contains mature content, which is hidden on this iPhone. You can turn it on in Settings, under Mature content.';
 
   @override
   String get accountTagsSection => 'Account tags';
@@ -15655,6 +15712,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsMatureProfilesRemove => 'Ask again for this profile';
+
+  @override
+  String get settingsMatureTitle => 'Mature content';
+
+  @override
+  String get iosMatureToggleTitle => 'Show mature content';
+
+  @override
+  String get iosMatureToggleSubOff =>
+      'Hidden. Turning it on opens a page on publicos.dev where you confirm.';
+
+  @override
+  String get iosMatureToggleSubOn =>
+      'Profiles marked as mature ask if you are 18+ before they open.';
+
+  @override
+  String get iosMatureTurnedOn => 'Mature content is on.';
+
+  @override
+  String get iosMatureLinkNoMatch =>
+      'That page wasn\'t opened from this phone\'s Settings. Turn it on from Settings.';
+
+  @override
+  String get iosMatureOpenFailed => 'Couldn\'t open the page.';
+
+  @override
+  String get matureHiddenContent => 'Accept mature account to see content';
 
   @override
   String get linkTargetNotFound => 'Link target not found';
@@ -16364,4 +16448,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get postCardUndoRepost => 'Undo repost';
+
+  @override
+  String get a2uiPopOut => 'Pop out';
+
+  @override
+  String get a2uiMenu => 'Menu';
+
+  @override
+  String get a2uiBack => 'Back';
+
+  @override
+  String get a2uiMinimize => 'Minimize';
+
+  @override
+  String get a2uiClose => 'Close';
+
+  @override
+  String get a2uiHistory => 'History';
+
+  @override
+  String get a2uiRecent => 'Last 5';
+
+  @override
+  String get a2uiPoppedOut => 'Popped out. Tap to bring it back.';
+
+  @override
+  String get a2uiHoldToSend => 'Hold to send';
+
+  @override
+  String get a2uiSent => 'Sent';
+
+  @override
+  String get a2uiChanged => 'Updated';
+
+  @override
+  String get a2uiPressed => 'Pressed';
 }

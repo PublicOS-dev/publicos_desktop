@@ -15,10 +15,10 @@ import 'package:qr_flutter/qr_flutter.dart';
 /// Three-state Link Device dialog (the new-device side of the
 /// client_consent_signatures cross-device flow).
 ///
-/// State 1 (Pre-sign): toggle (New account ↔ Add session) + input field
+/// State 1 (Pre-sign, only a key from before the new-key flow): input field
 ///   (username | sponsor account address) + "Sign" primary.
 /// State 2 (Signed, counting): QR renders the `publicos://...` deep link
-///   carrying the signed consent; toggle disabled; countdown shown.
+///   carrying the signed consent; countdown shown.
 /// State 3 (Expired): QR re-blurred; primary flips to "Refresh" which
 ///   re-signs with a new deadline.
 ///
@@ -92,8 +92,10 @@ class _LinkDeviceDialogState extends State<_LinkDeviceDialog> {
   NameValidationResult? _nameValidation;
   NameTierLimits? _tierLimits;
 
-  // 1 hour matches the publicos_client UX default.
-  static const Duration _signValidity = Duration(hours: 1);
+  // Three hours, the same as the claim signed by the new-key flow
+  // (`select_account_screen`): a copied message travels through another app
+  // and the friend may not be looking.
+  static const Duration _signValidity = Duration(hours: 3);
 
   @override
   void initState() {
@@ -165,15 +167,6 @@ class _LinkDeviceDialogState extends State<_LinkDeviceDialog> {
     }
   }
 
-  void _onToggle(_LinkVariant next) {
-    if (_signedClaim != null) return; // locked once signed
-    setState(() {
-      _variant = next;
-      _inputController.clear();
-      _nameValidation = null;
-    });
-  }
-
   /// Build the QR payload: wrap Core's `publicos-claim:` consent message in a
   /// `publicos://<route>/…` deep link so the sponsor's OS dispatches it into
   /// the app. The deep-link scheme/route is the one client-side concern.
@@ -236,8 +229,8 @@ class _LinkDeviceDialogState extends State<_LinkDeviceDialog> {
       if (!mounted) return;
       setState(() {
         _isSigning = false;
-        _loadError = localizedError(l10n, e,
-            fallback: l10n.linkDeviceDialogSignFailed);
+        _loadError =
+            localizedError(l10n, e, fallback: l10n.linkDeviceDialogSignFailed);
       });
     }
   }
@@ -278,35 +271,61 @@ class _LinkDeviceDialogState extends State<_LinkDeviceDialog> {
                     borderRadius: BorderRadius.circular(16),
                   ),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: DialogWidth.s),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _header(tokens),
-                  const SizedBox(height: 18),
-                  if (_loadError != null) _errorPill(tokens, _loadError!),
-                  if (_loadError != null) const SizedBox(height: 12),
-                  _toggle(tokens),
-                  const SizedBox(height: 14),
-                  _inputField(tokens),
-                  if (_variant == _LinkVariant.addSession) ...[
-                    const SizedBox(height: 14),
-                    _lifetimePicker(tokens),
-                  ],
-                  const SizedBox(height: 18),
-                  _qrArea(tokens),
-                  const SizedBox(height: 18),
-                  _tempAddressChip(tokens),
-                  const SizedBox(height: 18),
-                  Row(
-                    children: [
-                      Expanded(child: _closeButton(tokens)),
-                      const SizedBox(width: 12),
-                      Expanded(child: _primaryButton(tokens)),
+              constraints: const BoxConstraints(minWidth: DialogWidth.min, maxWidth: DialogWidth.s),
+              // Scrolls when the keyboard shrinks the Dialog's viewInsets-
+              // padded area (username field focused on mobile).
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Title, then what the session is signed for, then
+                    // what that choice needs; the QR, how to hand it over,
+                    // the copy button and its timer.
+                    _header(tokens),
+                    const SizedBox(height: 12),
+                    if (_loadError != null) _errorPill(tokens, _loadError!),
+                    if (_loadError != null) const SizedBox(height: 12),
+                    _dimText(
+                      tokens,
+                      _variant == _LinkVariant.newAccount
+                          ? context.l10n.linkDeviceDialogSubtitleNewAccount
+                          : context.l10n.linkDeviceDialogSubtitleAddSession,
+                    ),
+                    const SizedBox(height: 12),
+                    _inputField(tokens),
+                    if (_variant == _LinkVariant.addSession) ...[
+                      const SizedBox(height: 14),
+                      _lifetimePicker(tokens),
                     ],
-                  ),
-                ],
+                    const SizedBox(height: 18),
+                    _qrArea(tokens),
+                    const SizedBox(height: 14),
+                    _dimText(
+                      tokens,
+                      _variant == _LinkVariant.newAccount
+                          ? context.l10n.linkDeviceDialogHowToNewAccount
+                          : context.l10n.linkDeviceDialogHowToAddSession,
+                    ),
+                    const SizedBox(height: 14),
+                    _copyMessageButton(tokens),
+                    const SizedBox(height: 8),
+                    _expiryLabel(tokens),
+                    const SizedBox(height: 16),
+                    // While the request counts down there is nothing to press
+                    // but Close: the timer is the label above, not a button.
+                    if (_signedClaim != null && _remainingSec > 0)
+                      _closeButton(tokens)
+                    else
+                      Row(
+                        children: [
+                          Expanded(child: _closeButton(tokens)),
+                          const SizedBox(width: 12),
+                          Expanded(child: _primaryButton(tokens)),
+                        ],
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -315,84 +334,123 @@ class _LinkDeviceDialogState extends State<_LinkDeviceDialog> {
     );
   }
 
+  /// What the request is for, named like the new-key dialog before it. The
+  /// choice is made there and signed before this dialog opens, so there is no
+  /// toggle here: it was always locked.
   Widget _header(GlassTokens tokens) {
-    return Column(
+    final isNew = _variant == _LinkVariant.newAccount;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.qr_code_2, color: tokens.starkWhite, size: 22),
-            const SizedBox(width: 10),
-            Text(
-              context.l10n.linkDeviceDialogTitle,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.4,
-                color: tokens.starkWhite,
-              ),
+        Icon(isNew ? Icons.person_add_alt_1_rounded : Icons.devices_rounded,
+            color: tokens.starkWhite, size: 22),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            isNew
+                ? context.l10n.newKeyFlowNewAccountTitle
+                : context.l10n.newKeyFlowAddDeviceTitle,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.4,
+              color: tokens.starkWhite,
             ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          _variant == _LinkVariant.newAccount
-              ? context.l10n.linkDeviceDialogSubtitleNewAccount
-              : context.l10n.linkDeviceDialogSubtitleAddSession,
-          textAlign: TextAlign.center,
-          style: TextStyle(color: tokens.textDim, fontSize: 12, height: 1.4),
+          ),
         ),
       ],
     );
   }
 
-  Widget _toggle(GlassTokens tokens) {
-    final locked = _signedClaim != null;
-    Widget seg({required _LinkVariant v, required String label}) {
-      final active = _variant == v;
-      return Expanded(
-        child: GestureDetector(
-          onTap: locked ? null : () => _onToggle(v),
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              color: active
-                  ? tokens.starkWhite.withValues(alpha: 0.12)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.5,
-                color: locked
-                    ? tokens.textDim.withValues(alpha: 0.5)
-                    : (active ? tokens.starkWhite : tokens.textDim),
-              ),
+  Widget _dimText(GlassTokens tokens, String text) {
+    return Text(
+      text,
+      textAlign: TextAlign.center,
+      style: TextStyle(color: tokens.textDim, fontSize: 12, height: 1.4),
+    );
+  }
+
+  /// Copies the signed consent message (`publicos-claim:…`), the same text the
+  /// QR carries, for a phone whose camera will not open the QR or a friend who
+  /// is somewhere else. It holds no secret: it names this device's key, it is
+  /// accepted once and only before its deadline. Replaces the chip that copied
+  /// the key's address, which nothing on this screen needed.
+  Widget _copyMessageButton(GlassTokens tokens) {
+    final claim = _signedClaim;
+    final live = claim != null && _remainingSec > 0;
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: tokens.starkWhite,
+        disabledForegroundColor: tokens.textDim.withValues(alpha: 0.5),
+        side: BorderSide(
+            color: live ? tokens.borderMedium : tokens.borderSubtle),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      onPressed: !live
+          ? null
+          : () {
+              Clipboard.setData(ClipboardData(text: claim.consentUri));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(context.l10n.linkDeviceDialogMessageCopied),
+                  duration: const Duration(seconds: 1),
+                ),
+              );
+            },
+      icon: const Icon(Icons.copy_rounded, size: 16),
+      label: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          context.l10n.linkDeviceDialogCopyMessage,
+          maxLines: 1,
+          style:
+              const TextStyle(fontWeight: FontWeight.w700, letterSpacing: 1.5),
+        ),
+      ),
+    );
+  }
+
+  /// The countdown, as a line under the copy button. Empty (but the same
+  /// height) before signing, so the dialog does not jump when the QR appears.
+  Widget _expiryLabel(GlassTokens tokens) {
+    final claim = _signedClaim;
+    String text = '';
+    Color color = tokens.textDim;
+    if (claim != null && _remainingSec <= 0) {
+      text = context.l10n.linkDeviceDialogExpired;
+      color = tokens.fallbackAccent;
+    } else if (claim != null) {
+      final mins = _remainingSec ~/ 60;
+      final secs = _remainingSec % 60;
+      // An hour or more reads as hours ("2h 59m"); under an hour, mm:ss.
+      final left = _remainingSec >= 3600
+          ? '${_remainingSec ~/ 3600}h ${((_remainingSec % 3600) ~/ 60).toString().padLeft(2, '0')}m'
+          : '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
+      text = context.l10n.linkDeviceDialogExpiresIn(left);
+      color =
+          _remainingSec <= 60 ? tokens.fallbackAccent : tokens.connectedAccent;
+    }
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        if (text.isNotEmpty) ...[
+          Icon(Icons.schedule_rounded, color: color, size: 13),
+          const SizedBox(width: 6),
+        ],
+        Flexible(
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: color,
+              fontSize: 12,
+              fontFamily: 'monospace',
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
-      );
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        children: [
-          seg(
-              v: _LinkVariant.newAccount,
-              label: context.l10n.linkDeviceDialogToggleNewAccount),
-          seg(
-              v: _LinkVariant.addSession,
-              label: context.l10n.linkDeviceDialogToggleAddSession),
-        ],
-      ),
+      ],
     );
   }
 
@@ -504,9 +562,8 @@ class _LinkDeviceDialogState extends State<_LinkDeviceDialog> {
         labelText: isNewAccount
             ? context.l10n.linkDeviceDialogLabelUsername
             : context.l10n.linkDeviceDialogLabelAccountAddress,
-        hintText: isNewAccount
-            ? context.l10n.linkDeviceDialogHintUsername
-            : '0x…',
+        hintText:
+            isNewAccount ? context.l10n.linkDeviceDialogHintUsername : '0x…',
         errorText: error,
         labelStyle: TextStyle(color: tokens.textDim),
         hintStyle: TextStyle(color: tokens.textDim),
@@ -602,45 +659,6 @@ class _LinkDeviceDialogState extends State<_LinkDeviceDialog> {
     );
   }
 
-  Widget _tempAddressChip(GlassTokens tokens) {
-    return GestureDetector(
-      onTap: () {
-        Clipboard.setData(ClipboardData(text: widget.tempAddress));
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(context.l10n.linkDeviceDialogAddressCopied),
-            duration: const Duration(seconds: 1),
-          ),
-        );
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                widget.tempAddress,
-                style: TextStyle(
-                  fontSize: 10,
-                  fontFamily: 'monospace',
-                  color: tokens.textDim,
-                ),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 6),
-            Icon(Icons.copy, size: 12, color: tokens.textDim),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _closeButton(GlassTokens tokens) {
     return OutlinedButton(
       style: OutlinedButton.styleFrom(
@@ -659,7 +677,6 @@ class _LinkDeviceDialogState extends State<_LinkDeviceDialog> {
 
   Widget _primaryButton(GlassTokens tokens) {
     final expired = _signedClaim != null && _remainingSec <= 0;
-    final counting = _signedClaim != null && !expired;
 
     if (_isSigning) {
       return ElevatedButton(
@@ -694,56 +711,6 @@ class _LinkDeviceDialogState extends State<_LinkDeviceDialog> {
                     size: 16,
                     showShadows: false,
                     color: tokens.background,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (counting) {
-      final mins = (_remainingSec ~/ 60).clamp(0, 9999);
-      final secs = (_remainingSec % 60).clamp(0, 59);
-      // An hour or more reads as hours: the claim-page QR lives 3 hours, and
-      // '179:59' crowded the button. Under an hour, mm:ss.
-      final left = _remainingSec >= 3600
-          ? '${_remainingSec ~/ 3600}h ${((_remainingSec % 3600) ~/ 60).toString().padLeft(2, '0')}m'
-          : '${mins.toString().padLeft(2, '0')}:${secs.toString().padLeft(2, '0')}';
-      final stale = _remainingSec <= 60;
-      final color = stale ? tokens.fallbackAccent : tokens.connectedAccent;
-      // Same button shape/place as the sign/signing states (disabled, tinted
-      // to keep the amber/green expiry signal) so the timer doesn't jump.
-      return ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          disabledBackgroundColor: color.withValues(alpha: 0.1),
-          disabledForegroundColor: color,
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          side: BorderSide(color: color.withValues(alpha: 0.3)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        ),
-        onPressed: null,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.schedule_rounded, color: color, size: 16),
-            const SizedBox(width: 8),
-            // "QR expires in mm:ss" ("2h 59m" from an hour up). Half the dialog's
-            // width, so it shrinks rather than overflows on a narrow phone.
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  context.l10n.linkDeviceDialogQrExpiresIn(left),
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 13,
-                    fontFamily: 'monospace',
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.5,
                   ),
                 ),
               ),

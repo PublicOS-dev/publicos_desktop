@@ -2,6 +2,7 @@ import 'package:publicos_core/publicos_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:publicos_desktop/widgets/glass_contact_icon.dart';
+import 'package:publicos_desktop/widgets/paste_request_dialog.dart';
 import 'package:publicos_desktop/widgets/phigital_loading_widget.dart';
 import 'package:publicos_desktop/widgets/system_app_scaffold.dart';
 import 'package:publicos_desktop/theme/theme_provider.dart' show PhigitalStyle;
@@ -744,6 +745,17 @@ class _UserAccountSettingsState extends State<UserAccountSettings> {
                 icon: Icons.lock_outline_rounded,
                 title: l10n.acctSettingsWhyQrTitle,
                 body: l10n.acctSettingsWhyQrBody,
+              ),
+              const SizedBox(height: 12),
+              // The paste twin of scanning the new device's QR.
+              SystemAppActionButton(
+                label: l10n.pasteRequestButton,
+                icon: Icons.content_paste_rounded,
+                onTap: () {
+                  Navigator.of(sheetCtx).pop();
+                  showPasteRequestDialog(context,
+                      expect: ConsentKind.addSession);
+                },
               ),
             ],
           ),

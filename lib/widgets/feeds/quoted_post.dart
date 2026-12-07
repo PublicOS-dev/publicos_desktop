@@ -9,7 +9,9 @@ import 'package:publicos_desktop/widgets/feeds/mention_text.dart';
 import 'package:publicos_desktop/widgets/feeds/post_card.dart'
     show PostLayoutMode;
 import 'package:publicos_desktop/widgets/feeds/post_detail_page.dart';
+import 'package:publicos_desktop/widgets/feeds/mature_hidden_stub.dart';
 import 'package:publicos_desktop/widgets/glass_contact_icon.dart';
+import 'package:publicos_desktop/utils/mature_accounts.dart';
 import 'package:publicos_desktop/widgets/phigital_bottom_sheet.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
@@ -35,11 +37,31 @@ class QuotedPosts {
         _reads.remove(key);
         return null;
       }
-      return _stamp(post, pointer);
+      return _fresh[key] = await _stamp(post, pointer);
     }).catchError((_) {
       _reads.remove(key);
       return null;
     });
+  }
+
+  /// The originals already read from their server in this run.
+  static final Map<String, Post> _fresh = {};
+
+  /// The original as a card shows it: first the copy kept on this device
+  /// from an earlier run, if there is one, then the one read from its
+  /// server ([read]). An original already read in this run comes alone.
+  /// The kept copy says nothing of where it was found: that is checked
+  /// with the fresh one.
+  static Stream<Post?> watch(PostPointer pointer) async* {
+    final ready = _fresh[_key(pointer)];
+    if (ready != null) {
+      yield ready;
+      return;
+    }
+    final fresh = read(pointer);
+    final kept = await PublicOSChannels.getCachedQuotedPost(pointer);
+    if (kept != null) yield kept.copyWith(clearFeedFoundAt: true);
+    yield await fresh;
   }
 
   /// The found-at the pointer's share link claims, checked the way an opened
@@ -108,25 +130,26 @@ class _QuotedPostCardState extends State<QuotedPostCard> {
   static const double _avatar = 22;
   static const double _thumb = 56;
 
-  late Future<Post?> _post = QuotedPosts.read(widget.pointer);
+  late Stream<Post?> _post = QuotedPosts.watch(widget.pointer);
 
   @override
   void didUpdateWidget(QuotedPostCard old) {
     super.didUpdateWidget(old);
     if (old.pointer.url != widget.pointer.url ||
         old.pointer.hash != widget.pointer.hash) {
-      _post = QuotedPosts.read(widget.pointer);
+      _post = QuotedPosts.watch(widget.pointer);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final tokens = GlassTokens.of(context);
-    return FutureBuilder<Post?>(
-      future: _post,
+    return StreamBuilder<Post?>(
+      stream: _post,
       builder: (context, snap) {
-        final waiting = snap.connectionState != ConnectionState.done;
         final post = snap.data;
+        final waiting =
+            post == null && snap.connectionState != ConnectionState.done;
         final Widget child;
         if (waiting) {
           child = SizedBox(
@@ -153,7 +176,29 @@ class _QuotedPostCardState extends State<QuotedPostCard> {
             ),
           );
         } else {
-          child = _body(context, post, tokens);
+          // A quote of a mature account's post shows the stub until the
+          // viewer accepts that account; nothing while the account is being
+          // looked up (utils/mature_accounts.dart).
+          final author = post.postAuthorAddress;
+          child = author == null || author.isEmpty
+              ? _body(context, post, tokens)
+              : FutureBuilder<Contact?>(
+                  future: QuotedPosts.person(author),
+                  builder: (context, who) {
+                    if (who.connectionState != ConnectionState.done) {
+                      return const SizedBox(height: _avatar);
+                    }
+                    return ListenableBuilder(
+                      listenable: matureVisibility,
+                      builder: (context, _) => matureHidden(who.data)
+                          ? MatureHiddenStub(
+                              contact: who.data!,
+                              padding: EdgeInsets.zero,
+                            )
+                          : _body(context, post, tokens),
+                    );
+                  },
+                );
         }
         return Material(
           color: Colors.transparent,

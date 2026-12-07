@@ -730,23 +730,27 @@ class _SidebarState extends State<Sidebar> {
 
   /// The 40×40 icon container — the selection indicator lives HERE (a filled
   /// grey rounded-square), not on the whole row.
-  /// Same pill as the status bar's chain bell (`status_bar.dart`), sat on the
-  /// icon box's top-right corner — inside the 40px box, so the collapsed
-  /// rail's hardEdge clip never cuts it.
+  /// The conversation row's unread badge (`conversation_row.dart`), same
+  /// shape and colours, sat on the icon box's top-right corner — inside the
+  /// 40px box, so the collapsed rail's hardEdge clip never cuts it.
   Widget _countPill(GlassTokens tokens, int count) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      height: 16,
+      constraints: const BoxConstraints(minWidth: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: tokens.connectedAccent,
-        borderRadius: BorderRadius.circular(8),
+        color: tokens.starkWhite,
+        borderRadius: BorderRadius.circular(5),
       ),
       child: Text(
         count > 99 ? '99+' : '$count',
-        style: const TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.w700,
+        style: TextStyle(
           fontFamily: 'SpaceGrotesk',
-          color: Color(0xFF0A0A0A),
+          color: tokens.background,
+          fontSize: 10,
+          height: 1.0,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );

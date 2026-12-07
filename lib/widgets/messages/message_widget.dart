@@ -539,11 +539,16 @@ class _MessageWidgetState extends State<MessageWidget>
     final bool isMoneyCard = widget.message.content.value is TransactionReference ||
         widget.message.content.value is WalletSendCalls;
 
+    // A surface an agent sent draws its own shapes, with no bubble around it.
+    final Object? a2uiValue = widget.message.content.value;
+    final bool isA2uiSurface = a2uiValue is A2uiContent && !a2uiValue.isFromRenderer;
+
     final bool isInlineMedia = isImageAttachment ||
         isVideoAttachment ||
         isSticker ||
         isLoneEmoji ||
-        isMoneyCard;
+        isMoneyCard ||
+        isA2uiSurface;
 
     // Conditionally build sender info
     Widget? senderInfoWidget;
@@ -581,7 +586,7 @@ class _MessageWidgetState extends State<MessageWidget>
                   // Stickers render unclipped so the alpha defines the shape;
                   // photos/videos keep the bubble corner radius.
                   borderRadius:
-                      (isSticker || isLoneEmoji || isMoneyCard)
+                      (isSticker || isLoneEmoji || isMoneyCard || isA2uiSurface)
                           ? BorderRadius.zero
                           : bubbleBorderRadius,
                   child: _buildContent(context),
@@ -944,7 +949,7 @@ class _MessageWidgetState extends State<MessageWidget>
         ? null
         : widget.a2uiSurfaces!.bubbleFor(key, whenEmpty: () => line(fallback));
     if (surface == null) return line(fallback);
-    return Padding(padding: const EdgeInsets.all(6), child: surface);
+    return surface;
   }
 
   Widget _buildInteractiveActionResponse(IntentContent response, ThemeData theme) {

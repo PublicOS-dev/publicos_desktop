@@ -392,6 +392,9 @@ class _MessagesViewState extends State<MessagesView> {
                 message.content.type != MessageType.reaction &&
                 message.content.type != MessageType.reply &&
                 message.content.type != MessageType.readReceipt &&
+                // A press on an A2UI surface is not a chat message.
+                !(message.content.value is A2uiContent &&
+                    (message.content.value as A2uiContent).isFromRenderer) &&
                 !(message.content.type == MessageType.text &&
                     message.content.value == null))
             .toList();

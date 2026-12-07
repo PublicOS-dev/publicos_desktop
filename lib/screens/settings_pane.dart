@@ -19,6 +19,7 @@ import 'package:publicos_desktop/router_helpers.dart';
 import '../widgets/keychain_dialog.dart';
 import '../widgets/phigital_loading_widget.dart';
 import '../widgets/system_app_scaffold.dart';
+import 'package:publicos_desktop/utils/mature_accounts.dart';
 
 /// The Settings feature pane (shell index 9). publicos_client's
 /// `app_settings_page.dart` ported into the desktop shell — notifications,
@@ -2419,6 +2420,7 @@ class _MatureProfilesListState extends State<_MatureProfilesList> {
     try {
       await PublicOSSettings.deleteSetting(key);
     } catch (_) {}
+    await reloadMatureAccepted();
     await _load();
   }
 

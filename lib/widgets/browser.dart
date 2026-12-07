@@ -12,6 +12,7 @@ import 'package:publicos_desktop/l10n/app_localizations.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/router.dart';
 import 'package:publicos_desktop/utils/deep_links.dart';
+import 'package:publicos_desktop/utils/mature_accounts.dart';
 import 'package:publicos_desktop/widgets/chat_no_key_state.dart';
 import 'package:publicos_desktop/widgets/keychain_dialog.dart';
 import 'package:publicos_desktop/screens/chat_screen.dart';
@@ -1360,6 +1361,8 @@ class _BrowserState extends State<Browser>
           ),
         );
       } catch (_) {}
+      // The account's avatar and posts show from now on.
+      await reloadMatureAccepted();
       if (mounted) setState(() => _matureCleared = key);
     });
   }

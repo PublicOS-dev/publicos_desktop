@@ -858,7 +858,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get onbContractBody =>
-      'La ciudadanía es un derecho público. A cambio, honras una promesa:\n\n**Las cuentas con vouch son humanos.** Si alguna vez importara, podrías señalar a una persona real detrás de cualquiera a quien le hagas vouch.\n\nHaces vouch por la **humanidad, no por la moralidad**. Nunca eres responsable de lo que hagan los demás, solo de la verdad de tu vouch.';
+      'La ciudadanía es un derecho público. A cambio, haces una promesa cada vez que haces vouch:\n\n**Conoces a esta persona.** En persona. Es real, está viva y es mayor de edad, puedes decir quién es y, hasta donde sabes, no tiene otra cuenta ciudadana.\n\n**Un vouch se queda contigo.** Si una orden legal lo pide, dices lo que sabes sobre quién está detrás de una cuenta a la que hiciste vouch, incluso después de irte.\n\nHaces vouch por **quién es alguien, no por cómo se comporta**. Nunca eres responsable de lo que haga, solo de la verdad de tu vouch. Un vouch falso te cuesta la ciudadanía.';
 
   @override
   String get onbKeysTitle => 'Llaves';
@@ -3838,7 +3838,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountCenterInviteSeasonHave =>
-      'La temporada de invitaciones está activa. Escanea el código QR \"Nueva cuenta\" de un amigo con tu cámara para darlo de alta — gasta una invitación.';
+      'La temporada de invitaciones está activa. Escanea con tu cámara el código QR \"Nueva cuenta\" de un amigo, o pega el mensaje firmado que te envíe. Gasta una invitación.';
 
   @override
   String get accountCenterInviteSeasonNone =>
@@ -3860,7 +3860,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountCenterCreateAccountInfo =>
-      'Para crear una cuenta, escanea el código QR de tu amigo para \"Nueva cuenta\" con tu cámara. PublicOS abre la hoja de confirmación automáticamente.';
+      'Para crear una cuenta, escanea con tu cámara el código QR \"Nueva cuenta\" de tu amigo, o pega el mensaje firmado que te envíe.';
 
   @override
   String get accountCenterSelectFriendTitle => 'Seleccionar amigo';
@@ -6273,21 +6273,21 @@ class AppLocalizationsEs extends AppLocalizations {
   String get gridSettingsSheetLayoutRows => 'Filas';
 
   @override
-  String get linkDeviceDialogTitle => 'Vincular esta sesión';
+  String get linkDeviceDialogTitle => 'Firmar sesión para:';
 
   @override
   String get linkDeviceDialogSubtitleNewAccount =>
-      'Elige un nombre de usuario y firma — muéstrale este QR a un ciudadano para acuñar tu cuenta.';
+      'Elige un nombre de usuario y firma. Las cuentas las crean los ciudadanos, una a la vez.';
 
   @override
   String get linkDeviceDialogSubtitleAddSession =>
-      'Pega la dirección de tu cuenta y firma. Luego escanea este QR con la app donde tu cuenta ya está abierta.';
+      'Pega la dirección de tu cuenta y firma.';
 
   @override
   String get linkDeviceDialogToggleNewAccount => 'CUENTA NUEVA';
 
   @override
-  String get linkDeviceDialogToggleAddSession => 'AGREGAR ESTE DISPOSITIVO';
+  String get linkDeviceDialogToggleAddSession => 'AGREGAR A MI CUENTA';
 
   @override
   String linkDeviceDialogErrMinChars(Object min) {
@@ -6346,6 +6346,65 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get linkDeviceDialogSignFailed => 'No se pudo firmar';
+
+  @override
+  String get linkDeviceDialogHowToNewAccount =>
+      'Deja que un amigo ciudadano escanee este QR, o envíale tu mensaje firmado. Lo usa en \"Crear nueva cuenta\", dentro de su app Cuenta.';
+
+  @override
+  String get linkDeviceDialogHowToAddSession =>
+      'Escanea este QR con la app donde tu cuenta está abierta, o envía ahí tu mensaje firmado: app Cuenta, \"Agregar sesión\".';
+
+  @override
+  String get linkDeviceDialogCopyMessage => 'COPIAR TU MENSAJE FIRMADO';
+
+  @override
+  String get linkDeviceDialogMessageCopied => 'Mensaje firmado copiado';
+
+  @override
+  String linkDeviceDialogExpiresIn(String time) {
+    return 'Vence en $time';
+  }
+
+  @override
+  String get linkDeviceDialogExpired =>
+      'Venció. Actualiza para firmar de nuevo.';
+
+  @override
+  String get pasteRequestButton => 'PEGAR UN MENSAJE FIRMADO';
+
+  @override
+  String get pasteRequestTitleNewAccount =>
+      'Crear una cuenta desde un mensaje firmado';
+
+  @override
+  String get pasteRequestTitleAddSession =>
+      'Agregar una sesión desde un mensaje firmado';
+
+  @override
+  String get pasteRequestBody =>
+      'Pega el mensaje firmado que te enviaron. Verás lo que pide antes de que se cree nada.';
+
+  @override
+  String get pasteRequestFieldLabel => 'Mensaje firmado';
+
+  @override
+  String get pasteRequestPaste => 'PEGAR';
+
+  @override
+  String get pasteRequestContinue => 'CONTINUAR';
+
+  @override
+  String get pasteRequestInvalid =>
+      'Esto no es un mensaje firmado de PublicOS.';
+
+  @override
+  String get pasteRequestIsAddSession =>
+      'Este mensaje agrega un dispositivo a una cuenta. Pégalo en Sesiones, \"Agregar sesión\".';
+
+  @override
+  String get pasteRequestIsNewAccount =>
+      'Este mensaje pide una cuenta nueva. Pégalo en \"Crear nueva cuenta\".';
 
   @override
   String get mediaUrlFieldImageUrlLabel => 'URL de imagen';
@@ -10436,9 +10495,6 @@ class AppLocalizationsEs extends AppLocalizations {
       '¿Permitir esta conversación? Enviar un mensaje la permite automáticamente.';
 
   @override
-  String get chatScreenConsentNo => 'No';
-
-  @override
   String get createdChannelTabAskTitle => '¿Agregar a tus pestañas?';
 
   @override
@@ -10451,6 +10507,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get createdChannelTabNoneYet => 'Tu perfil aún no tiene pestañas';
+
+  @override
+  String get chatScreenConsentNo => 'No';
 
   @override
   String get chatScreenConsentYes => 'Sí';
@@ -15852,7 +15911,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get matureGateIosBody =>
-      'Este perfil tiene contenido para adultos, que todavía no está disponible en iPhone.';
+      'Este perfil tiene contenido para adultos, que está oculto en este iPhone. Puedes activarlo en Ajustes, en Contenido para adultos.';
 
   @override
   String get accountTagsSection => 'Etiquetas de la cuenta';
@@ -15887,6 +15946,34 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsMatureProfilesRemove =>
       'Volver a preguntar en este perfil';
+
+  @override
+  String get settingsMatureTitle => 'Contenido para adultos';
+
+  @override
+  String get iosMatureToggleTitle => 'Mostrar contenido para adultos';
+
+  @override
+  String get iosMatureToggleSubOff =>
+      'Oculto. Al activarlo se abre una página en publicos.dev donde confirmas.';
+
+  @override
+  String get iosMatureToggleSubOn =>
+      'Los perfiles marcados para adultos preguntan si tienes 18+ antes de abrirse.';
+
+  @override
+  String get iosMatureTurnedOn => 'El contenido para adultos está activado.';
+
+  @override
+  String get iosMatureLinkNoMatch =>
+      'Esa página no se abrió desde los Ajustes de este teléfono. Actívalo desde Ajustes.';
+
+  @override
+  String get iosMatureOpenFailed => 'No se pudo abrir la página.';
+
+  @override
+  String get matureHiddenContent =>
+      'Acepta la cuenta para adultos para ver el contenido';
 
   @override
   String get linkTargetNotFound => 'No se encontró el destino del enlace';
@@ -16608,4 +16695,40 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get postCardUndoRepost => 'Deshacer repost';
+
+  @override
+  String get a2uiPopOut => 'Sacar';
+
+  @override
+  String get a2uiMenu => 'Menú';
+
+  @override
+  String get a2uiBack => 'Volver';
+
+  @override
+  String get a2uiMinimize => 'Minimizar';
+
+  @override
+  String get a2uiClose => 'Cerrar';
+
+  @override
+  String get a2uiHistory => 'Historial';
+
+  @override
+  String get a2uiRecent => 'Últimos 5';
+
+  @override
+  String get a2uiPoppedOut => 'Está afuera. Toca para regresarlo.';
+
+  @override
+  String get a2uiHoldToSend => 'Mantén presionado para enviar';
+
+  @override
+  String get a2uiSent => 'Enviado';
+
+  @override
+  String get a2uiChanged => 'Actualizado';
+
+  @override
+  String get a2uiPressed => 'Presionaste';
 }

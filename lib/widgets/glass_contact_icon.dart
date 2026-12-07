@@ -4,6 +4,7 @@ import 'package:publicos_core/publicos_core.dart';
 import '../data/nft_avatar_prefs.dart';
 import '../router_helpers.dart';
 import '../theme/glass_tokens.dart';
+import '../utils/mature_accounts.dart';
 import 'nft_avatar_fx.dart';
 import 'nft_image.dart';
 import 'shimmer_box.dart';
@@ -155,6 +156,7 @@ class _GlassContactIconState extends State<GlassContactIcon>
       duration: const Duration(seconds: 10),
     );
     _resolve();
+    matureVisibility.addListener(_onMatureVisibility);
     // Sparkle/shimmer prefs are in-memory statics (default ON). Load them once
     // OFF the image path — they gate only the animation, never the image — so a
     // cached avatar paints in a single synchronous frame instead of waiting on
@@ -177,8 +179,16 @@ class _GlassContactIconState extends State<GlassContactIcon>
 
   @override
   void dispose() {
+    matureVisibility.removeListener(_onMatureVisibility);
     _anim.dispose();
     super.dispose();
+  }
+
+  /// A mature account was accepted or removed: its picture appears or goes
+  /// back to initials.
+  void _onMatureVisibility() {
+    if (!mounted || !(widget.contact?.isMatureContent ?? false)) return;
+    setState(_resolve);
   }
 
   void _maybeAnimate() {
@@ -217,9 +227,13 @@ class _GlassContactIconState extends State<GlassContactIcon>
     // initials. `verifiedNftAvatarData` is a parsed DB column (synchronous), so
     // a cached NFT avatar paints immediately — no await, no chain call. The
     // image bytes themselves are then disk-cached by ZeroCachedImage downstream.
+    // A mature account the viewer has not accepted shows no picture, only
+    // its initials (utils/mature_accounts.dart).
+    final hidden = matureHidden(contact);
     final ref = contact?.nftAvatar;
     final cache = contact?.verifiedNftAvatarData;
-    final cacheUsable = ref != null &&
+    final cacheUsable = !hidden &&
+        ref != null &&
         cache != null &&
         cache.matches(ref) &&
         (cache.imageUrl?.isNotEmpty ?? false);
@@ -227,8 +241,10 @@ class _GlassContactIconState extends State<GlassContactIcon>
       _imageUrl = cache.imageUrl;
       _verifiedNft = cache.verifiedOwnership;
     } else {
-      final url = contact?.getRecordValue('profile.avatar.resolved') ??
-          contact?.avatarUrl;
+      final url = hidden
+          ? null
+          : contact?.getRecordValue('profile.avatar.resolved') ??
+              contact?.avatarUrl;
       _imageUrl = (url != null && url.isNotEmpty) ? url : null;
       _verifiedNft = false;
     }

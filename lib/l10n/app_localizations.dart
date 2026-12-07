@@ -6557,7 +6557,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountCenterInviteSeasonHave.
   ///
   /// In en, this message translates to:
-  /// **'Invite season is on. Scan a friend\'s \"New Account\" QR code with your camera to onboard them — it spends one invite.'**
+  /// **'Invite season is on. Scan a friend\'s \"New Account\" QR code with your camera, or paste the signed message they send you. It spends one invite.'**
   String get accountCenterInviteSeasonHave;
 
   /// No description provided for @accountCenterInviteSeasonNone.
@@ -6581,7 +6581,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountCenterCreateAccountInfo.
   ///
   /// In en, this message translates to:
-  /// **'To create an account, scan your friend\'s QR code for \"New Account\" with your camera. PublicOS opens the confirm sheet automatically.'**
+  /// **'To create an account, scan your friend\'s \"New Account\" QR code with your camera, or paste the signed message they send you.'**
   String get accountCenterCreateAccountInfo;
 
   /// No description provided for @accountCenterSelectFriendTitle.
@@ -10530,19 +10530,19 @@ abstract class AppLocalizations {
   /// No description provided for @linkDeviceDialogTitle.
   ///
   /// In en, this message translates to:
-  /// **'Link this session'**
+  /// **'Sign session for:'**
   String get linkDeviceDialogTitle;
 
   /// No description provided for @linkDeviceDialogSubtitleNewAccount.
   ///
   /// In en, this message translates to:
-  /// **'Pick a username + sign — show this QR to a citizen to mint your account.'**
+  /// **'Pick a username and sign. Accounts are created by citizens, one at a time.'**
   String get linkDeviceDialogSubtitleNewAccount;
 
   /// No description provided for @linkDeviceDialogSubtitleAddSession.
   ///
   /// In en, this message translates to:
-  /// **'Paste your account address and sign. Then scan this QR with the app where your account is already open.'**
+  /// **'Paste your account address and sign.'**
   String get linkDeviceDialogSubtitleAddSession;
 
   /// No description provided for @linkDeviceDialogToggleNewAccount.
@@ -10554,7 +10554,7 @@ abstract class AppLocalizations {
   /// No description provided for @linkDeviceDialogToggleAddSession.
   ///
   /// In en, this message translates to:
-  /// **'ADD THIS DEVICE'**
+  /// **'ADD TO MY ACCOUNT'**
   String get linkDeviceDialogToggleAddSession;
 
   /// No description provided for @linkDeviceDialogErrMinChars.
@@ -10658,6 +10658,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign failed'**
   String get linkDeviceDialogSignFailed;
+
+  /// No description provided for @linkDeviceDialogHowToNewAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Let a citizen friend scan this QR, or send them your signed message. They will find \"Create New Account\" in their Account app.'**
+  String get linkDeviceDialogHowToNewAccount;
+
+  /// No description provided for @linkDeviceDialogHowToAddSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this QR with the app where your account is open, or send your signed message there: Account app, \"Add session\".'**
+  String get linkDeviceDialogHowToAddSession;
+
+  /// No description provided for @linkDeviceDialogCopyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'COPY YOUR SIGNED MESSAGE'**
+  String get linkDeviceDialogCopyMessage;
+
+  /// No description provided for @linkDeviceDialogMessageCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed message copied'**
+  String get linkDeviceDialogMessageCopied;
+
+  /// No description provided for @linkDeviceDialogExpiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires in {time}'**
+  String linkDeviceDialogExpiresIn(String time);
+
+  /// No description provided for @linkDeviceDialogExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired. Refresh to sign again.'**
+  String get linkDeviceDialogExpired;
+
+  /// No description provided for @pasteRequestButton.
+  ///
+  /// In en, this message translates to:
+  /// **'PASTE A SIGNED MESSAGE'**
+  String get pasteRequestButton;
+
+  /// No description provided for @pasteRequestTitleNewAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account from a signed message'**
+  String get pasteRequestTitleNewAccount;
+
+  /// No description provided for @pasteRequestTitleAddSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a session from a signed message'**
+  String get pasteRequestTitleAddSession;
+
+  /// No description provided for @pasteRequestBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste the signed message you were sent. You will see what it asks for before anything is created.'**
+  String get pasteRequestBody;
+
+  /// No description provided for @pasteRequestFieldLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed message'**
+  String get pasteRequestFieldLabel;
+
+  /// No description provided for @pasteRequestPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'PASTE'**
+  String get pasteRequestPaste;
+
+  /// No description provided for @pasteRequestContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'CONTINUE'**
+  String get pasteRequestContinue;
+
+  /// No description provided for @pasteRequestInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This is not a PublicOS signed message.'**
+  String get pasteRequestInvalid;
+
+  /// No description provided for @pasteRequestIsAddSession.
+  ///
+  /// In en, this message translates to:
+  /// **'This message adds a device to an account. Paste it under Sessions, \"Add session\".'**
+  String get pasteRequestIsAddSession;
+
+  /// No description provided for @pasteRequestIsNewAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'This message asks for a new account. Paste it under \"Create New Account\".'**
+  String get pasteRequestIsNewAccount;
 
   /// No description provided for @mediaUrlFieldImageUrlLabel.
   ///
@@ -17428,12 +17524,6 @@ abstract class AppLocalizations {
   /// **'Allow this conversation? Sending a message auto-allows.'**
   String get chatScreenConsentPrompt;
 
-  /// No description provided for @chatScreenConsentNo.
-  ///
-  /// In en, this message translates to:
-  /// **'No'**
-  String get chatScreenConsentNo;
-
   /// No description provided for @createdChannelTabAskTitle.
   ///
   /// In en, this message translates to:
@@ -17457,6 +17547,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No tabs on your profile yet'**
   String get createdChannelTabNoneYet;
+
+  /// No description provided for @chatScreenConsentNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get chatScreenConsentNo;
 
   /// No description provided for @chatScreenConsentYes.
   ///
@@ -26575,10 +26671,10 @@ abstract class AppLocalizations {
   /// **'Go back'**
   String get matureGateBack;
 
-  /// iOS only: shown instead of the 18+ question when opening a mature profile; the profile cannot be opened on iOS for now.
+  /// iOS only: shown instead of the 18+ question when opening a mature profile; the profile stays closed until the Settings switch is turned on through publicos.dev/mature.
   ///
   /// In en, this message translates to:
-  /// **'This profile contains mature content, which isn\'t available on iPhone yet.'**
+  /// **'This profile contains mature content, which is hidden on this iPhone. You can turn it on in Settings, under Mature content.'**
   String get matureGateIosBody;
 
   /// No description provided for @accountTagsSection.
@@ -26640,6 +26736,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ask again for this profile'**
   String get settingsMatureProfilesRemove;
+
+  /// iOS only: title of the Settings group that holds the mature content switch and the list of profiles the viewer said yes to.
+  ///
+  /// In en, this message translates to:
+  /// **'Mature content'**
+  String get settingsMatureTitle;
+
+  /// No description provided for @iosMatureToggleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show mature content'**
+  String get iosMatureToggleTitle;
+
+  /// No description provided for @iosMatureToggleSubOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden. Turning it on opens a page on publicos.dev where you confirm.'**
+  String get iosMatureToggleSubOff;
+
+  /// No description provided for @iosMatureToggleSubOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles marked as mature ask if you are 18+ before they open.'**
+  String get iosMatureToggleSubOn;
+
+  /// No description provided for @iosMatureTurnedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Mature content is on.'**
+  String get iosMatureTurnedOn;
+
+  /// No description provided for @iosMatureLinkNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'That page wasn\'t opened from this phone\'s Settings. Turn it on from Settings.'**
+  String get iosMatureLinkNoMatch;
+
+  /// No description provided for @iosMatureOpenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the page.'**
+  String get iosMatureOpenFailed;
+
+  /// Shown in place of a post, repost or quote whose account is marked mature and the viewer has not accepted yet. Beside it sits the account icon, which opens the profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept mature account to see content'**
+  String get matureHiddenContent;
 
   /// No description provided for @linkTargetNotFound.
   ///
@@ -27798,6 +27942,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Undo repost'**
   String get postCardUndoRepost;
+
+  /// No description provided for @a2uiPopOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Pop out'**
+  String get a2uiPopOut;
+
+  /// No description provided for @a2uiMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get a2uiMenu;
+
+  /// No description provided for @a2uiBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get a2uiBack;
+
+  /// No description provided for @a2uiMinimize.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimize'**
+  String get a2uiMinimize;
+
+  /// No description provided for @a2uiClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get a2uiClose;
+
+  /// No description provided for @a2uiHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get a2uiHistory;
+
+  /// No description provided for @a2uiRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 5'**
+  String get a2uiRecent;
+
+  /// No description provided for @a2uiPoppedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Popped out. Tap to bring it back.'**
+  String get a2uiPoppedOut;
+
+  /// No description provided for @a2uiHoldToSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold to send'**
+  String get a2uiHoldToSend;
+
+  /// No description provided for @a2uiSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get a2uiSent;
+
+  /// No description provided for @a2uiChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get a2uiChanged;
+
+  /// No description provided for @a2uiPressed.
+  ///
+  /// In en, this message translates to:
+  /// **'Pressed'**
+  String get a2uiPressed;
 }
 
 class _AppLocalizationsDelegate

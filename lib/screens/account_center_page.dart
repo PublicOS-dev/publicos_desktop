@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:publicos_core/publicos_core.dart';
 
 import 'package:publicos_desktop/widgets/glass_contact_icon.dart';
+import 'package:publicos_desktop/widgets/paste_request_dialog.dart';
 import 'package:publicos_desktop/widgets/phigital_loading_widget.dart';
 import 'package:publicos_desktop/widgets/system_app_scaffold.dart';
 import 'package:publicos_desktop/theme/theme_provider.dart' show PhigitalStyle;
@@ -406,6 +407,11 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
                   icon: Icons.lock_outline_rounded,
                   title: l10n.accountCenterWhyQrTitle,
                   body: l10n.accountCenterWhyQrBody,
+                ),
+                const SizedBox(height: 16),
+                _pasteRequestButton(
+                  ConsentKind.addSession,
+                  before: () => Navigator.of(sheetContext).pop(),
                 ),
               ],
             ),
@@ -2993,11 +2999,16 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
               ],
             ),
           ),
+          if (_invitesLeft > 0) ...[
+            const SizedBox(height: 14),
+            _pasteRequestButton(ConsentKind.newAccount),
+          ],
         ],
       );
     }
 
-    // Open creation: no invites needed, but onboarding is still camera-scan only.
+    // Open creation: no invites needed. The desktop reads no QR, so the
+    // newcomer's request arrives here as a pasted signed message.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -3006,7 +3017,23 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
           Icons.qr_code_scanner_rounded,
           l10n.accountCenterCreateAccountInfo,
         ),
+        const SizedBox(height: 14),
+        _pasteRequestButton(ConsentKind.newAccount),
       ],
+    );
+  }
+
+  /// Opens the paste dialog, which hands the signed message to the confirm
+  /// dialog for its kind. The desktop's only way to create an account for a
+  /// newcomer or approve a new device.
+  Widget _pasteRequestButton(ConsentKind expect, {VoidCallback? before}) {
+    return SystemAppActionButton(
+      label: context.l10n.pasteRequestButton,
+      icon: Icons.content_paste_rounded,
+      onTap: () {
+        before?.call();
+        showPasteRequestDialog(context, expect: expect);
+      },
     );
   }
 

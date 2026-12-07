@@ -9,7 +9,6 @@ import 'package:publicos_desktop/widgets/messages/group_event_line.dart';
 import 'package:publicos_desktop/widgets/messages/debug_chat_view.dart';
 import 'package:publicos_desktop/widgets/chat_appearance.dart';
 import 'package:publicos_desktop/widgets/messages/conversation_settings_sheet.dart';
-import 'package:publicos_desktop/widgets/messages/unread_divider.dart';
 import 'package:publicos_desktop/widgets/phigital_loading_widget.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/widgets/error/error_l10n.dart';
@@ -105,7 +104,6 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
   // show every message in full. Loaded before the first list build.
   int? _messageTrimChars = kMessageTrimMaxChars;
   bool _debugMode = false;
-  int? _unreadDividerIndex; // Index in displayable messages where the unread divider should be inserted
 
   // Scroll-up pagination over the local DB (Core's query takes a `before:`
   // cursor, so no Core changes). The loaded window grows by _olderPageSize per
@@ -329,6 +327,35 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // The A2UI surfaces' own controls take the app's words and colours.
+    final a2uiL10n = context.l10n;
+    _a2ui.strings = A2uiStrings(
+      popOut: a2uiL10n.a2uiPopOut,
+      menu: a2uiL10n.a2uiMenu,
+      backToSurface: a2uiL10n.a2uiBack,
+      minimize: a2uiL10n.a2uiMinimize,
+      close: a2uiL10n.a2uiClose,
+      history: a2uiL10n.a2uiHistory,
+      recent: a2uiL10n.a2uiRecent,
+      poppedOut: a2uiL10n.a2uiPoppedOut,
+      holdToSend: a2uiL10n.a2uiHoldToSend,
+      sent: a2uiL10n.a2uiSent,
+      changed: a2uiL10n.a2uiChanged,
+      pressed: a2uiL10n.a2uiPressed,
+    );
+    final a2uiTokens = GlassTokens.of(context);
+    _a2ui.style = A2uiStyle(
+      panel: a2uiTokens.surfaceDeep.withValues(alpha: 0.92),
+      control: a2uiTokens.surfaceElevated,
+      card: Color.alphaBlend(a2uiTokens.starkWhite.withValues(alpha: 0.07), a2uiTokens.surfaceElevated),
+      border: a2uiTokens.borderSubtle,
+      borderStrong: a2uiTokens.borderMedium,
+      fill: a2uiTokens.glassFill,
+      ink: a2uiTokens.starkWhite,
+      inkDim: a2uiTokens.textDim,
+      onInk: a2uiTokens.background,
+      shadow: a2uiTokens.glassShadow,
+    );
     // Topic resolution happens in _initialize() (async via inbox id), so
     // there is nothing to re-check here.
   }
@@ -666,7 +693,6 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
         await Future.wait(unresolved.map(_getContactWithCache));
       }
 
-      var prependedDisplayable = 0;
       for (final m in older) {
         if (m.content.type == MessageType.reaction) {
           _reactions.add(m);
@@ -674,18 +700,10 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
           // Receipts only drive the seen-indicator on recent messages — skip.
         } else {
           _messages.add(m);
-          prependedDisplayable++;
         }
       }
       _messages.sort((a, b) => a.timestamp.compareTo(b.timestamp));
       _reactions.sort((a, b) => a.timestamp.compareTo(b.timestamp));
-      // The divider is an index into the displayable list — shift it past the
-      // prepended page. Index 0 means "everything unread"; older history is
-      // unread too, so it stays 0.
-      if (_unreadDividerIndex != null && _unreadDividerIndex! > 0) {
-        _unreadDividerIndex = _unreadDividerIndex! + prependedDisplayable;
-      }
-
       final bool hadClients = _scrollController.hasClients;
       final double oldMax =
           hadClients ? _scrollController.position.maxScrollExtent : 0.0;
@@ -803,21 +821,6 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
         }
       }
 
-      // Find the unread divider position: the isRead bookmark message
-      int? unreadIdx;
-      final readBookmarkIdx = displayableMessages.indexWhere((m) => m.isRead);
-      if (readBookmarkIdx >= 0 && readBookmarkIdx < displayableMessages.length - 1) {
-        // Divider goes after the bookmarked message (only if it's not the last message)
-        unreadIdx = readBookmarkIdx + 1;
-      } else if (readBookmarkIdx < 0 && displayableMessages.isNotEmpty) {
-        // No bookmark at all — check if there are messages from others
-        final myInbox = PublicOS.clientXmtpInboxId;
-        final hasOtherMessages = displayableMessages.any((m) => m.senderInboxId != myInbox);
-        if (hasOtherMessages) {
-          unreadIdx = 0; // Everything is unread
-        }
-      }
-
       setState(() {
         _messages.clear();
         _messages.addAll(displayableMessages);
@@ -827,7 +830,6 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
         _reactions.sort((a, b) => a.timestamp.compareTo(b.timestamp));
 
         _seenMessageId = seenMsgId;
-        _unreadDividerIndex = unreadIdx;
       });
 
       // Mark conversation as read now that the user has opened it
@@ -910,15 +912,19 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     // First pass: Aggregate reactions by target message
     final messagesWithReactions = _aggregateReactions(_messages, _reactions);
 
-    // A surface updates in place only while it is the last bubble of the chat;
-    // after another bubble, an update is drawn as a new surface (A2uiChatSurfaces).
+    // A surface is drawn once, where the message that created it sits; later
+    // messages for it and the presses sent back draw nothing (A2uiChatSurfaces).
+    final String a2uiMe = PublicOS.clientXmtpInboxId ?? '';
     _a2ui.sync([
       for (final m in messagesWithReactions)
-        A2uiChatItem(
-          key: _generateMessageKey(m),
-          surface: m.content.value is A2uiContent ? m.content.value as A2uiContent : null,
-          drawsBubble: m.content.value is! GroupUpdated,
-        ),
+        if (m.content.value is A2uiContent)
+          A2uiChatItem(
+            key: _generateMessageKey(m),
+            surface: m.content.value as A2uiContent,
+            mine: m.senderInboxId == a2uiMe,
+            at: m.timestamp,
+            title: PublicOSConversations.a2uiPreview(m.content.value as A2uiContent),
+          ),
     ]);
 
     final bool isGroupChat = _selectedChatContact?.isGroupChat ?? false;
@@ -939,11 +945,6 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
         lastDate = messageDate;
       }
 
-      // Insert unread divider before this message if this is the divider position
-      if (_unreadDividerIndex != null && i == _unreadDividerIndex) {
-        dayChildren().add(const UnreadDivider(key: ValueKey('unread-divider')));
-      }
-
       // group_updated (membership + metadata) renders as a centered system
       // line, not a chat bubble — no sender, reactions, or seen indicator.
       final groupEvent = message.content.value;
@@ -961,7 +962,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
 
       // An A2UI message that only updated an earlier surface in place draws
       // nothing of its own.
-      if (_a2ui.updatedInPlace(_generateMessageKey(message))) continue;
+      if (_a2ui.hides(_generateMessageKey(message))) continue;
 
       // Stickers are their own unit: a run of consecutive stickers from the same
       // sender in the same clock-minute lays out left-to-right in a Wrap with ONE
@@ -973,8 +974,6 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
           if (!_isStackableSticker(next)) break;
           if (next.senderInboxId != message.senderInboxId) break;
           if (!_sameMinute(next.timestamp, message.timestamp)) break;
-          if (_unreadDividerIndex != null &&
-              _unreadDividerIndex == runEnd + 1) break;
           runEnd++;
         }
         final bool isMeRun = PublicOS.clientXmtpInboxId != null &&
@@ -1329,6 +1328,10 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       await _buildMessageList();
     }
 
+    // A press on an A2UI surface, or an update of one already in the chat,
+    // adds nothing to the list: the person stays where they are looking.
+    if (_a2ui.hides(_generateMessageKey(message))) return;
+
     // Auto-scroll for new messages when near bottom
     if (_scrollController.hasClients) {
       // Ensure maxScrollExtent is positive to avoid division by zero or negative thresholds.
@@ -1589,6 +1592,8 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
                                     size: 20, showShadows: true),
                               ),
                             ),
+                          // The popped-out A2UI surface floats over the list.
+                          A2uiPopOutLayer(surfaces: _a2ui),
                         ],
                       ),
                     ),
