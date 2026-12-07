@@ -15550,6 +15550,66 @@ abstract class AppLocalizations {
   /// **'Copy address'**
   String get selectAccountScreenCopyAddress;
 
+  /// No description provided for @accountKeysTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys on this device'**
+  String get accountKeysTooltip;
+
+  /// No description provided for @accountKeysTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keys on this device'**
+  String get accountKeysTitle;
+
+  /// No description provided for @accountKeysSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This account has more than one key here. Choose the one it signs in with.'**
+  String get accountKeysSubtitle;
+
+  /// No description provided for @accountKeysInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get accountKeysInUse;
+
+  /// No description provided for @accountKeysUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get accountKeysUse;
+
+  /// No description provided for @accountKeysRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get accountKeysRemove;
+
+  /// No description provided for @accountKeysHasPhrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery phrase saved here'**
+  String get accountKeysHasPhrase;
+
+  /// No description provided for @accountKeysNoPhrase.
+  ///
+  /// In en, this message translates to:
+  /// **'No recovery phrase saved here'**
+  String get accountKeysNoPhrase;
+
+  /// No description provided for @accountKeysRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its chats and settings on this device go with it. The key stays valid for the account: with its recovery phrase you can add it again.'**
+  String get accountKeysRemoveBody;
+
+  /// No description provided for @accountKeysFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. Nothing was changed.'**
+  String get accountKeysFailed;
+
   /// No description provided for @selectAccountScreenRemove.
   ///
   /// In en, this message translates to:

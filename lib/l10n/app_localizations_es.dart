@@ -9312,6 +9312,36 @@ class AppLocalizationsEs extends AppLocalizations {
   String get selectAccountScreenRemove => 'Quitar';
 
   @override
+  String get accountKeysTooltip => 'Llaves en este dispositivo';
+
+  @override
+  String get accountKeysTitle => 'Llaves en este dispositivo';
+
+  @override
+  String get accountKeysSubtitle => 'Esta cuenta tiene más de una llave aquí. Elige con cuál inicia sesión.';
+
+  @override
+  String get accountKeysInUse => 'En uso';
+
+  @override
+  String get accountKeysUse => 'Usar';
+
+  @override
+  String get accountKeysRemove => 'Quitar';
+
+  @override
+  String get accountKeysHasPhrase => 'Frase de recuperación guardada aquí';
+
+  @override
+  String get accountKeysNoPhrase => 'Sin frase de recuperación guardada aquí';
+
+  @override
+  String get accountKeysRemoveBody => 'Sus chats y ajustes en este dispositivo se van con ella. La llave sigue siendo válida para la cuenta: con su frase de recuperación puedes agregarla de nuevo.';
+
+  @override
+  String get accountKeysFailed => 'No funcionó. No se cambió nada.';
+
+  @override
   String get selectAccountScreenLogin => 'INICIAR SESIÓN';
 
   @override

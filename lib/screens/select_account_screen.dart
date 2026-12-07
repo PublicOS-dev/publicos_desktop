@@ -25,6 +25,7 @@ import '../widgets/pixel_rain_loading_widget.dart';
 import '../widgets/wave_text.dart';
 import 'profile_qr_page.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
+import 'package:publicos_desktop/widgets/account_keys_dialog.dart';
 import 'package:publicos_desktop/widgets/error/error_l10n.dart';
 
 /// Account selection — the desktop "ID badge" gallery over a floating
@@ -53,6 +54,9 @@ class _SelectAccountScreenState extends State<SelectAccountScreen> {
 
   Map<String, EthereumAddress> _accounts = {};
   final Map<String, Contact> _accountContacts = {};
+  // How many keys of each account this device holds, by account address.
+  // Above one, the card shows the keys button.
+  final Map<String, int> _keyCounts = {};
   bool _isLoadingData = true;
   bool _isProcessingAction = false;
 
@@ -83,6 +87,11 @@ class _SelectAccountScreenState extends State<SelectAccountScreen> {
     super.dispose();
   }
 
+  Future<void> _openAccountKeys(EthereumAddress address) async {
+    await showAccountKeysDialog(context, address);
+    if (mounted) await _loadData();
+  }
+
   // ── Data ──────────────────────────────────────────────────────────────────
 
   Future<void> _loadData() async {
@@ -102,9 +111,16 @@ class _SelectAccountScreenState extends State<SelectAccountScreen> {
       );
 
       _accountContacts.clear();
+      _keyCounts.clear();
       for (final entry in accounts.entries) {
         final displayName = entry.key;
         final address = entry.value;
+        // Also the moment the key in this account's slots is copied under
+        // its own address (Core: the keys of an account kept on a device).
+        try {
+          _keyCounts[address.eip55With0x] =
+              (await PublicOSAccounts.getStoredSessions(address)).length;
+        } catch (_) {}
         Contact? contact;
         try {
           // Pre-login there is no active session, so the normal getContact
@@ -1035,6 +1051,9 @@ class _SelectAccountScreenState extends State<SelectAccountScreen> {
                       onCopy: () => _copy(entry.value.eip55With0x),
                       onQr: () => _openProfileQR(entry.key, entry.value),
                       onDelete: () => _deleteAccount(entry.key, entry.value),
+                      onKeys: (_keyCounts[entry.value.eip55With0x] ?? 0) > 1
+                          ? () => _openAccountKeys(entry.value)
+                          : null,
                     ),
                   ),
                 ),
@@ -1148,6 +1167,7 @@ class _IdBadge extends StatefulWidget {
   final VoidCallback? onCopy;
   final VoidCallback? onQr;
   final VoidCallback? onDelete;
+  final VoidCallback? onKeys;
   final VoidCallback? onActivate;
 
   const _IdBadge({
@@ -1161,6 +1181,7 @@ class _IdBadge extends StatefulWidget {
     this.onCopy,
     this.onQr,
     this.onDelete,
+    this.onKeys,
     this.onActivate,
   });
 
@@ -1308,6 +1329,36 @@ class _IdBadgeState extends State<_IdBadge> {
                             ],
                           ),
                         ),
+                        // Keys button: this device holds more than one key of the
+                        // account. Sits left of the garbage button.
+                        if (widget.onKeys != null && !widget.isPending)
+                          Positioned(
+                            top: 6,
+                            right: 42,
+                            child: Tooltip(
+                              message: context.l10n.accountKeysTooltip,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  onTap: widget.busy ? null : widget.onKeys,
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Container(
+                                    width: 30,
+                                    height: 30,
+                                    decoration: BoxDecoration(
+                                      color: Colors.black.withValues(alpha: 0.4),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Icon(
+                                      Icons.key_rounded,
+                                      size: 16,
+                                      color: tokens.starkWhite,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         // Garbage button — delete this account locally from
                         // the device. Real accounts only (pending temp keys
                         // keep their own Remove in the action bar).

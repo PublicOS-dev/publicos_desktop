@@ -9149,6 +9149,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectAccountScreenRemove => 'Remove';
 
   @override
+  String get accountKeysTooltip => 'Keys on this device';
+
+  @override
+  String get accountKeysTitle => 'Keys on this device';
+
+  @override
+  String get accountKeysSubtitle => 'This account has more than one key here. Choose the one it signs in with.';
+
+  @override
+  String get accountKeysInUse => 'In use';
+
+  @override
+  String get accountKeysUse => 'Use';
+
+  @override
+  String get accountKeysRemove => 'Remove';
+
+  @override
+  String get accountKeysHasPhrase => 'Recovery phrase saved here';
+
+  @override
+  String get accountKeysNoPhrase => 'No recovery phrase saved here';
+
+  @override
+  String get accountKeysRemoveBody => 'Its chats and settings on this device go with it. The key stays valid for the account: with its recovery phrase you can add it again.';
+
+  @override
+  String get accountKeysFailed => 'That did not work. Nothing was changed.';
+
+  @override
   String get selectAccountScreenLogin => 'LOGIN';
 
   @override
