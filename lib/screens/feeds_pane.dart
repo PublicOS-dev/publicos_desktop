@@ -175,17 +175,32 @@ class FeedsPaneState extends State<FeedsPane> {
 
   /// A row of the drawer's BOOKMARKS section: show that list.
   void _selectBookmarkList(BookmarkList list) {
-    setState(() => _bookmarkList = list);
+    setState(() {
+      if (list.id != _bookmarkList?.id) _closeDetail();
+      _bookmarkList = list;
+    });
     _select(FeedsView.bookmarks);
   }
 
   /// The drawer's "All bookmarks" row: the Bookmarks view with no list.
   void _selectAllBookmarks() {
     setState(() {
+      if (_bookmarkList != null) _closeDetail();
       _bookmarkList = null;
       _bookmarksEpoch++;
     });
     _select(FeedsView.bookmarks);
+  }
+
+  /// Another bookmark list while the Bookmarks view is already selected:
+  /// `_select` no-ops on the same view, so the open post (or settings, or a
+  /// flow page) from the previous list would stay on screen. Same rule as a
+  /// new selection in `_select`. Call inside setState.
+  void _closeDetail() {
+    _openPost = null;
+    _openPostSource = null;
+    _openSettings = false;
+    _openFlow = null;
   }
 
   /// Hold on a bookmark list row (edit name and emoji), or the section's

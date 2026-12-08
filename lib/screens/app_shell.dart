@@ -849,8 +849,6 @@ class _AppShellState extends State<AppShell> {
   static const List<(String, String, List<String>)> _defaultFollows = [
     (_publicosOrgName, _publicosOnboardedFlag, []),
     ('jmsl', 'jmsl_default_follow', []),
-    // TheOrg lists the channels its members run (Diez Palomas, Backstage).
-    ('TheOrg', 'theorg_default_follow', ['channel.backstage']),
   ];
 
   Future<void> _ensureDefaultFollow(

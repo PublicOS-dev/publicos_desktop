@@ -89,8 +89,16 @@ class AppNav {
       BuildContext context, String address, String tabKey) async {
     try {
       final owner = EthereumAddress.fromHex(address);
-      final contact = await PublicOSContacts.getContact(owner) ??
+      var contact = await PublicOSContacts.getContact(owner) ??
           await PublicOSContacts.fetchContact(owner);
+      // The stored copy can predate the tab the link names (saved before the
+      // owner added it): read the chain before the Browser decides the tab is
+      // gone. Only a key still missing after that falls back to the profile.
+      if (!contact.records.any((r) => r.key == tabKey)) {
+        try {
+          contact = await PublicOSContacts.fetchContact(owner);
+        } catch (_) {}
+      }
       onOpenTab?.call(contact, tabKey);
     } catch (_) {}
   }

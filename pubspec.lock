@@ -970,7 +970,7 @@ packages:
     description:
       path: "."
       ref: HEAD
-      resolved-ref: "882fb8ebb7582fa0f73116ad4813fa92d5b55485"
+      resolved-ref: e3a82b968bfa3f8caf74cb23ec168b9075e9b689
       url: "https://github.com/PublicOS-dev/PublicOS_Core.git"
     source: git
     version: "0.8.0"
