@@ -65,6 +65,26 @@ class _SearchHit {
   });
 }
 
+/// What [_MessagesViewState._kept] holds between visits.
+class _KeptList {
+  final String? inboxId;
+  final List<_ConversationData> allowed;
+  final List<_ConversationData> unknown;
+  final Map<String, int> unreadCounts;
+  final String consentFilter;
+  final bool showPersonal;
+  final bool showGroups;
+  const _KeptList({
+    required this.inboxId,
+    required this.allowed,
+    required this.unknown,
+    required this.unreadCounts,
+    required this.consentFilter,
+    required this.showPersonal,
+    required this.showGroups,
+  });
+}
+
 class MessagesView extends StatefulWidget {
   /// The conversation the pane has open, for the row's [SelectionPill]. The
   /// pane opens by topic (groups, and DMs reached by topic) or by peer inbox
@@ -111,17 +131,55 @@ class _MessagesViewState extends State<MessagesView> {
           ? _allowedConversations
           : _unknownConversations;
 
+  /// The list as it last stood, kept for the app session. The shell builds a
+  /// new pane each time Messages is shown, so without this every visit
+  /// waited on the full load again. A return paints this at once and
+  /// refreshes behind it, without the spinner. Tied to the XMTP inbox it was
+  /// loaded for: a key or account switch starts clean.
+  static _KeptList? _kept;
+
+  /// The XMTP inbox the list on screen was loaded for. Read at load time, not
+  /// at dispose: a key switch has already changed the client when the old
+  /// list is disposed.
+  String? _loadedFor;
+
+  void _keep() {
+    _kept = _KeptList(
+      inboxId: _loadedFor,
+      allowed: _allowedConversations,
+      unknown: _unknownConversations,
+      unreadCounts: _unreadCounts,
+      consentFilter: _currentConsentFilter,
+      showPersonal: _showPersonal,
+      showGroups: _showGroups,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
     _searchCtrl.addListener(_onSearchChanged);
     _loadBannerSetting();
-    loadConversations();
+    final kept = _kept;
+    if (kept != null && kept.inboxId == PublicOS.clientXmtpInboxId) {
+      _allowedConversations = kept.allowed;
+      _unknownConversations = kept.unknown;
+      _unreadCounts = kept.unreadCounts;
+      _currentConsentFilter = kept.consentFilter;
+      _showPersonal = kept.showPersonal;
+      _showGroups = kept.showGroups;
+      _isLoading = false;
+      _loadedFor = kept.inboxId;
+      loadConversations(quiet: true);
+    } else {
+      loadConversations();
+    }
     _setupMessageListener();
   }
 
   @override
   void dispose() {
+    if (!_isLoading) _keep();
     _searchCtrl.removeListener(_onSearchChanged);
     _searchCtrl.dispose();
     _messageSubscription?.cancel();
@@ -219,8 +277,11 @@ class _MessagesViewState extends State<MessagesView> {
     }
   }
 
-  Future<void> loadConversations() async {
-    setState(() => _isLoading = true);
+  /// [quiet]: the kept list is already on screen; refresh it in place, with
+  /// no spinner, and keep it if the refresh fails.
+  Future<void> loadConversations({bool quiet = false}) async {
+    if (!quiet) setState(() => _isLoading = true);
+    _loadedFor = PublicOS.clientXmtpInboxId;
     try {
       final allowedConversations = await PublicOSConversations.getConversations(
         consentState: 'allowed',
@@ -281,7 +342,7 @@ class _MessagesViewState extends State<MessagesView> {
         unawaited(PublicOSContacts.resolveGroupMembers(groupStubs));
       }
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || quiet) return;
       setState(() {
         _allowedConversations = [];
         _unknownConversations = [];

@@ -73,11 +73,32 @@ class _MessagesPaneState extends State<MessagesPane> {
   @override
   void initState() {
     super.initState();
+    _openedFor = PublicOS.clientXmtpInboxId;
     AppNav.onOpenConversationTopic = _openByTopic;
     AppNav.onOpenInbox = _openByInbox;
     _loadWidthSetting();
     _applyFocus();
+    // No chat asked for (a link, a profile's Chat tab): reopen the one that
+    // was open when the user left Messages. The chat itself closed with the
+    // pane, so it read nothing while away.
+    final last = _lastChat;
+    if (_selected == null &&
+        last != null &&
+        last.xmtpInboxId == PublicOS.clientXmtpInboxId) {
+      _selected = last.contact;
+      _selectedInboxId = last.inboxId;
+      _selectedTopic = last.topic;
+    }
   }
+
+  /// The chat open when the pane was last closed (static: the shell builds a
+  /// new pane on every visit). Tied to the XMTP inbox it belonged to.
+  /// The XMTP inbox this pane was built for (read now: on a key switch the
+  /// client has already changed by the time the old pane is disposed).
+  String? _openedFor;
+
+  static ({String? xmtpInboxId, Contact contact, String? inboxId, String? topic})?
+      _lastChat;
 
   @override
   void didUpdateWidget(covariant MessagesPane oldWidget) {
@@ -109,6 +130,15 @@ class _MessagesPaneState extends State<MessagesPane> {
 
   @override
   void dispose() {
+    final c = _selected;
+    _lastChat = c == null
+        ? null
+        : (
+            xmtpInboxId: _openedFor,
+            contact: c,
+            inboxId: _selectedInboxId,
+            topic: _selectedTopic,
+          );
     // Only clear our own registration — a successor pane may already have
     // re-registered by the time this dispose runs.
     if (AppNav.onOpenConversationTopic == _openByTopic) {
