@@ -2318,18 +2318,21 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
         // left behind makes the save a failure: the button stays on SAVE
         // CHANGES, and the next save's diff names the leftover again.
         final keep = batch.map((r) => r.key).toSet();
-        var allRemoved = true;
-        for (final key in existingKeys.where((k) => !keep.contains(k))) {
-          // One stubborn key must not abort the rest of the sweep.
-          if (await PublicOSContacts.deleteRecord(key)) {
-            Log.d('Onboarding', 'Removed stale card $key');
+        // The removed cards go in ONE deleteMultipleRecords
+        // call per 50 keys (PublicOSContacts.deleteMyRecords) instead of one
+        // transaction per card. The contract skips missing and reserved keys,
+        // so only a failed transaction fails the save; the next save's diff
+        // names whatever is left.
+        final stale = existingKeys.where((k) => !keep.contains(k)).toList();
+        if (stale.isNotEmpty) {
+          if (await PublicOSContacts.deleteMyRecords(stale)) {
+            Log.d('Onboarding', 'Removed ${stale.length} stale card(s): $stale');
           } else {
-            allRemoved = false;
+            ok = false;
             Log.e('Onboarding',
-                'Could not remove $key: ${PublicOS.lastError ?? 'unknown'}');
+                'Could not remove $stale: ${PublicOS.lastError ?? 'unknown'}');
           }
         }
-        if (!allRemoved) ok = false;
       }
       Log.d(
           'Onboarding',

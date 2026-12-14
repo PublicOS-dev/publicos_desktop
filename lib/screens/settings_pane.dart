@@ -54,6 +54,9 @@ class _SettingsPaneState extends State<SettingsPane> {
   /// either surface moves the other.
   bool _offerInboxPrompt = true;
 
+  /// The push record (Settings > Developer): off until the person turns it on.
+  bool _pushRecordOn = false;
+
   // 10-tap gate on the XMTP card title
   int _xmtpTapCount = 0;
   bool _showDeveloperOptions = false;
@@ -103,6 +106,9 @@ class _SettingsPaneState extends State<SettingsPane> {
   void initState() {
     super.initState();
     _loadInboxPromptSetting();
+    PublicOSPush.pushRecordOn().then((on) {
+      if (mounted) setState(() => _pushRecordOn = on);
+    });
     _loadAllData();
   }
 
@@ -1538,6 +1544,19 @@ class _SettingsPaneState extends State<SettingsPane> {
                   onTap: _isRegisteringDAO ? null : _registerPublicOSDAO),
             ],
           ],
+        ),
+        const SizedBox(height: 12),
+        _toggleRow(
+          tokens,
+          title: 'Record notifications',
+          subtitle: 'Keep a line on this computer for every message notification: '
+              'when, which chat, and whether it was shown or why not. '
+              'Never the message. Off by default.',
+          value: _pushRecordOn,
+          onChanged: (on) async {
+            setState(() => _pushRecordOn = on);
+            await PublicOSPush.setPushRecordOn(on);
+          },
         ),
         const SizedBox(height: 20),
         _miniLabel(tokens, context.l10n.appSettingsPageDestructiveLabel, color: tokens.fallbackAccent),

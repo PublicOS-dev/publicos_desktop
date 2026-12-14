@@ -24,6 +24,15 @@ class DiscoverContactRow extends StatefulWidget {
   final VoidCallback? onTap;
   final double iconSize;
   final bool showBanner;
+
+  /// The banner's opacity. Lists keep it faint (0.12) over the list; a link
+  /// card in a chat uses the browser's collapsed header (0.4) over
+  /// [bannerBackdrop].
+  final double bannerOpacity;
+
+  /// An opaque fill under the banner, so what sits behind the row (a chat
+  /// bubble's colour) does not show through it. Null: none, as in the lists.
+  final Color? bannerBackdrop;
   final bool showChevron;
   final bool selected;
 
@@ -33,6 +42,8 @@ class DiscoverContactRow extends StatefulWidget {
     this.onTap,
     this.iconSize = 56,
     this.showBanner = true,
+    this.bannerOpacity = 0.12,
+    this.bannerBackdrop,
     this.showChevron = false,
     this.selected = false,
   });
@@ -112,10 +123,12 @@ class _DiscoverContactRowState extends State<DiscoverContactRow>
           onTap: widget.onTap,
           child: Stack(
             children: [
+              if (widget.bannerBackdrop != null)
+                Positioned.fill(child: ColoredBox(color: widget.bannerBackdrop!)),
               if (widget.showBanner)
                 Positioned.fill(
                   child: Opacity(
-                    opacity: 0.12,
+                    opacity: widget.bannerOpacity,
                     child: ClipRect(
                       child: ContactBanner(
                         contact: widget.contact,

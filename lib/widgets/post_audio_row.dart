@@ -115,6 +115,10 @@ class PostAudioRow extends StatefulWidget {
   /// the reader is still on the pictures. Null = measure the row.
   final GlobalKey? postKey;
 
+  /// False hides the loop and mute discs: chat voice notes (the staged strip
+  /// and the bubble) show only play, the scrub line and times.
+  final bool showLoopAndMute;
+
   const PostAudioRow({
     super.key,
     this.url,
@@ -131,6 +135,7 @@ class PostAudioRow extends StatefulWidget {
     this.onDuration,
     this.playbackId,
     this.postKey,
+    this.showLoopAndMute = true,
   }) : assert(url != null || bytes != null);
 
   /// The message bubble's foreground crossover (hand-copied on purpose): a
@@ -578,6 +583,7 @@ class _PostAudioRowState extends State<PostAudioRow>
             ],
           ),
         ),
+        if (widget.showLoopAndMute) ...[
         const SizedBox(width: 8),
         VideoGlassButton(
           icon: Icons.repeat_rounded,
@@ -599,6 +605,7 @@ class _PostAudioRowState extends State<PostAudioRow>
               : context.l10n.mediaTooltipMute,
           onTap: _toggleMute,
         ),
+        ],
         if (widget.onRemove != null) ...[
           const SizedBox(width: 6),
           GestureDetector(

@@ -1,5 +1,11 @@
 import 'package:publicos_core/publicos_core.dart';
 import 'package:flutter/material.dart';
+import 'dart:async' show Timer;
+import 'dart:io' show File;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
+import 'package:publicos_desktop/widgets/post_audio_row.dart';
 import 'package:flutter/services.dart';
 import 'package:cross_file/cross_file.dart';
 import 'package:publicos_desktop/utils/image_utils.dart';
@@ -20,6 +26,7 @@ import 'package:publicos_desktop/widgets/quality_toggle.dart';
 import 'package:publicos_desktop/widgets/sticker_gif_toggle.dart';
 import 'package:publicos_desktop/widgets/sticker_icon.dart';
 import 'package:publicos_desktop/widgets/messages/sticker_panel.dart';
+import 'package:publicos_desktop/widgets/messages/contact_share_row.dart';
 import 'package:publicos_desktop/widgets/tappable_media.dart';
 import 'package:xmtp_plugin/codecs.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
@@ -238,6 +245,35 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
   bool _hasServer = false; // Whether a feed server is configured
   bool _showAttachOptions = false; // Attachment options row open/closed
 
+  // Voice note (chat_audio_bubble): with nothing typed and nothing staged the
+  // send button is a mic; hold records into a fresh temp .m4a, release stages
+  // it as the pending attachment (played in the post audio row above the
+  // input, the text field becomes its description). The temp file is deleted
+  // as soon as its bytes are read. Rules from the 12-11 audit of `record`:
+  // a new path per take, never muteAudio, dispose the recorder with the input.
+  AudioRecorder? _recorder;
+  bool _recording = false;
+  DateTime? _recordStart;
+  String? _recordPath;
+  Timer? _recordTick;
+  static const Duration _minVoiceNote = Duration(milliseconds: 700);
+
+  bool get _canRecordVoice =>
+      !kIsWeb &&
+      !_isComposing &&
+      !_hasPending &&
+      !_pickingContact &&
+      widget.isInputEnabled &&
+      !_isSending;
+
+  // Share contact: the attach row's Contact option turns the compose field
+  // into a search and shows a row of contacts where the attach row was; a
+  // click (or Enter, for the first) sends that account's profile link, drawn
+  // as the contact card. What was typed before is kept aside and put back.
+  bool _pickingContact = false;
+  String _contactStash = '';
+  final GlobalKey<ContactShareRowState> _contactRowKey = GlobalKey();
+
   // Several media picked at once → ONE multi-attachment message
   // (xmtp.org/multiRemoteStaticAttachment). Every file is uploaded, so this
   // only exists with a feed server; the text field becomes the caption.
@@ -359,6 +395,11 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
 
   void _handleTextChange() {
     final text = _textController.text;
+    if (_pickingContact) {
+      // The field is the contact search: not a message, not a draft.
+      setState(() {});
+      return;
+    }
     final shouldBeComposing = text.isNotEmpty || _hasPending;
     if (_isComposing != shouldBeComposing) {
       setState(() => _isComposing = shouldBeComposing);
@@ -392,6 +433,7 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
   /// Same gate the send button uses.
   bool get _canSend =>
       _isComposing &&
+      !_pickingContact &&
       widget.isInputEnabled &&
       !_isSending &&
       !_compressingAttachment;
@@ -422,6 +464,10 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
     }
     if (HardwareKeyboard.instance.isShiftPressed) return KeyEventResult.ignored;
     if (_textController.value.composing.isValid) return KeyEventResult.ignored;
+    if (_pickingContact) {
+      if (event is KeyDownEvent) _contactRowKey.currentState?.pickFirst();
+      return KeyEventResult.handled;
+    }
     if (_canSend && event is KeyDownEvent) {
       _handleSubmitted(_textController.text);
     }
@@ -1562,8 +1608,183 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
     );
   }
 
+  Future<void> _startVoiceNote() async {
+    if (_recording || !_canRecordVoice) return;
+    final l10n = context.l10n;
+    try {
+      final rec = _recorder ??= AudioRecorder();
+      if (!await rec.hasPermission()) {
+        _showError(l10n.messageInputMicPermission);
+        return;
+      }
+      final dir = await getTemporaryDirectory();
+      final path =
+          '${dir.path}/voice_${DateTime.now().millisecondsSinceEpoch}.m4a';
+      await rec.start(
+        const RecordConfig(
+          encoder: AudioEncoder.aacLc,
+          bitRate: 64000,
+          sampleRate: 44100,
+          numChannels: 1,
+        ),
+        path: path,
+      );
+      debugPrint('[voice-note] recording -> $path');
+      if (!mounted) return;
+      setState(() {
+        _recording = true;
+        _recordStart = DateTime.now();
+        _recordPath = path;
+      });
+      _recordTick?.cancel();
+      _recordTick = Timer.periodic(const Duration(milliseconds: 250), (_) {
+        if (mounted) setState(() {});
+      });
+    } catch (e) {
+      debugPrint('[voice-note] start failed: $e');
+      if (mounted) _showError(l10n.messageInputMicPermission);
+    }
+  }
+
+  Future<void> _stopVoiceNote({bool discard = false}) async {
+    if (!_recording) return;
+    final l10n = context.l10n;
+    _recordTick?.cancel();
+    final started = _recordStart;
+    String? path;
+    try {
+      path = await _recorder?.stop();
+    } catch (e) {
+      debugPrint('[voice-note] stop failed: $e');
+    }
+    path ??= _recordPath;
+    if (mounted) {
+      setState(() {
+        _recording = false;
+        _recordStart = null;
+        _recordPath = null;
+      });
+    }
+    if (path == null) return;
+    final file = File(path);
+    try {
+      final held = started == null
+          ? Duration.zero
+          : DateTime.now().difference(started);
+      if (discard || held < _minVoiceNote || !await file.exists()) {
+        debugPrint('[voice-note] dropped (discard=$discard held=${held.inMilliseconds}ms)');
+        if (!discard && mounted) _showError(l10n.messageInputHoldToRecord);
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      debugPrint('[voice-note] staged ${bytes.length} bytes, ${held.inMilliseconds}ms');
+      if (!mounted || bytes.isEmpty) return;
+      final isLarge = bytes.length > ImageUtils.MAX_SIZE_BYTES;
+      if (isLarge && !_hasServer) {
+        _showError(l10n.documentTooLargeNoServer);
+        return;
+      }
+      setState(() {
+        _pendingAttachment = AttachmentContent(
+          data: bytes,
+          mimeType: 'audio/mp4',
+          filename: 'voice_note_${DateTime.now().millisecondsSinceEpoch}.m4a',
+        );
+        // Same send rule as a document: inline when it fits, remote when large.
+        _pendingOriginalBytes = isLarge ? bytes : null;
+        _hdMode = isLarge;
+        _showHdToggle = false;
+        _isComposing = true;
+      });
+    } finally {
+      try {
+        if (await file.exists()) await file.delete();
+      } catch (_) {}
+    }
+  }
+
+  Widget _buildMicButton(GlassTokens tokens) {
+    // Tap to start, the same button turns into Stop; once stopped the clip
+    // is staged, so the button is Send again (a hold to record did not stop
+    // on release).
+    return InkResponse(
+      radius: 22,
+      onTap: _recording ? () => _stopVoiceNote() : _startVoiceNote,
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Padding(
+          padding: const EdgeInsets.only(left: 4, right: 1, top: 1, bottom: 4),
+          child: Icon(
+            _recording ? Icons.stop_rounded : Icons.mic_rounded,
+            size: 22,
+            color: tokens.connectedAccent,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecordingRow(GlassTokens tokens) {
+    final held = _recordStart == null
+        ? Duration.zero
+        : DateTime.now().difference(_recordStart!);
+    final secs = held.inSeconds;
+    final clock = '${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: tokens.glassFill,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.redAccent.withValues(alpha: 0.5)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.fiber_manual_record_rounded,
+              size: 12, color: Colors.redAccent),
+          const SizedBox(width: 8),
+          Text(
+            clock,
+            style: TextStyle(
+              fontFamily: 'SpaceGrotesk',
+              color: tokens.starkWhite,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              context.l10n.messageInputRecording,
+              style: TextStyle(
+                fontFamily: 'SpaceGrotesk',
+                color: tokens.textDim,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildAttachmentPreview() {
     if (_pendingAttachment == null) return const SizedBox.shrink();
+    if (_pendingAttachment!.mimeType.startsWith('audio/')) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8.0),
+        child: PostAudioRow(
+          bytes: _pendingAttachment!.data,
+          filename: _pendingAttachment!.filename,
+          mimeType: _pendingAttachment!.mimeType,
+          title: context.l10n.messageInputVoiceNote,
+          color: GlassTokens.of(context).starkWhite,
+          eager: true,
+          showLoopAndMute: false,
+          onRemove: _clearPendingAttachment,
+        ),
+      );
+    }
 
     final tokens = GlassTokens.of(context);
     final isImage = _pendingAttachment!.mimeType.startsWith('image/');
@@ -1979,6 +2200,8 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
         handleRequestPayment();
         break;
       case _AttachOption.contact:
+        _startContactPick();
+        break;
       case _AttachOption.location:
         // Neutral (not error-red) snackbar — these are wired in later steps.
         if (mounted) {
@@ -1992,6 +2215,37 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
 
   /// The attachment options row — horizontally scrollable so future kinds don't
   /// overflow narrow screens. Glass-dark icon-over-label tiles.
+  void _startContactPick() {
+    _contactStash = _textController.text;
+    setState(() {
+      _pickingContact = true;
+      _isComposing = false;
+    });
+    _textController.clear();
+    _inputFocus.requestFocus();
+  }
+
+  /// Leave the contact search and put back what was typed before.
+  void _endContactPick() {
+    final stash = _contactStash;
+    _contactStash = '';
+    setState(() => _pickingContact = false);
+    _textController.text = stash;
+    _textController.selection = TextSelection.collapsed(offset: stash.length);
+  }
+
+  Future<void> _shareContact(String address) async {
+    final stash = _contactStash;
+    _contactStash = '';
+    setState(() => _pickingContact = false);
+    _textController.clear();
+    await _handleSubmitted(contactShareLink(address));
+    if (mounted && stash.isNotEmpty && _textController.text.isEmpty) {
+      _textController.text = stash;
+      _textController.selection = TextSelection.collapsed(offset: stash.length);
+    }
+  }
+
   Widget _buildAttachOptionsRow(GlassTokens tokens) {
     final l10n = context.l10n;
     final options = <({IconData icon, String label, _AttachOption kind})>[
@@ -2101,13 +2355,27 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOut,
               alignment: Alignment.bottomCenter,
-              child: _showAttachOptions
+              child: _pickingContact
                   ? Padding(
                       padding: const EdgeInsets.only(top: 6.0, bottom: 2.0),
-                      child: _buildAttachOptionsRow(tokens),
+                      child: ContactShareRow(
+                        key: _contactRowKey,
+                        query: _textController.text,
+                        onPick: _shareContact,
+                      ),
                     )
-                  : const SizedBox(width: double.infinity, height: 0),
+                  : _showAttachOptions
+                      ? Padding(
+                          padding: const EdgeInsets.only(top: 6.0, bottom: 2.0),
+                          child: _buildAttachOptionsRow(tokens),
+                        )
+                      : const SizedBox(width: double.infinity, height: 0),
             ),
+            if (_recording)
+              Padding(
+                padding: const EdgeInsets.only(top: 8.0, left: 12.0, right: 12.0),
+                child: _buildRecordingRow(tokens),
+              ),
             // Input row — the collapsed chips live here:
             // [key chip · name below] [field] [attach] [send]
             // (settings are in the browser address-bar gear)
@@ -2163,7 +2431,9 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
                               decoration: InputDecoration(
                                 hintText: _isSending
                                     ? context.l10n.messageInputHintSending
-                                    : _hasPending
+                                    : _pickingContact
+                                        ? context.l10n.messageInputHintSearchContact
+                                        : _hasPending
                                         ? context.l10n.messageInputHintAddDescription
                                         : context.l10n.messageInputHintTypeMessage,
                                 filled: false,
@@ -2189,7 +2459,9 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
                               ),
                               maxLines: 5,
                               minLines: 1,
-                              textCapitalization: TextCapitalization.sentences,
+                              textCapitalization: _pickingContact
+                                  ? TextCapitalization.none
+                                  : TextCapitalization.sentences,
                               keyboardType: TextInputType.multiline,
                               // Accept keyboard stickers (Gboard / Samsung /
                               // IME) on Android. Declaring these MIME types is
@@ -2211,20 +2483,27 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
                             child: _buildBarIcon(
                               tokens: tokens,
                               // Closes to an X while the options row is open.
-                              icon: _showAttachOptions
+                              icon: (_showAttachOptions || _pickingContact)
                                   ? Icons.close_rounded
                                   : Icons.attach_file_rounded,
-                              onTap: (widget.isInputEnabled &&
-                                      !_isSending &&
-                                      _pendingAttachment == null)
-                                  ? _toggleAttachOptions
-                                  : null,
+                              onTap: _pickingContact
+                                  ? _endContactPick
+                                  : (widget.isInputEnabled &&
+                                          !_isSending &&
+                                          _pendingAttachment == null)
+                                      ? _toggleAttachOptions
+                                      : null,
                             ),
                           )),
                         ],
                       ),
                     ),
                   ),
+                  // Voice note: the mic stands where Send is while the field
+                  // is empty (chat_audio_bubble).
+                  if (_canRecordVoice || _recording)
+                    _anchored(_buildMicButton(tokens))
+                  else
                   // Send — glass icon-only tap target
                   _anchored(InkResponse(
                     radius: 22,
@@ -2279,6 +2558,8 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _recordTick?.cancel();
+    _recorder?.dispose();
     _textController.removeListener(_handleTextChange);
     _textController.dispose();
     _inputFocus.removeListener(_handleFocusChange);

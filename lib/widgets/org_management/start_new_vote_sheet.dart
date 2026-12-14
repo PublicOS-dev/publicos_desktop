@@ -45,6 +45,7 @@ enum ManagementVoteAction {
   removeWallet,
   addSafeModule,
   removeSafeModule,
+  changeName,
 }
 
 extension ManagementVoteActionExtension on ManagementVoteAction {
@@ -62,6 +63,8 @@ extension ManagementVoteActionExtension on ManagementVoteAction {
         return l10n.startNewVoteSheetActionAddModule;
       case ManagementVoteAction.removeSafeModule:
         return l10n.startNewVoteSheetActionRemoveModule;
+      case ManagementVoteAction.changeName:
+        return l10n.startNewVoteSheetActionChangeName;
     }
   }
 
@@ -79,6 +82,8 @@ extension ManagementVoteActionExtension on ManagementVoteAction {
         return l10n.startNewVoteSheetDescAddModule;
       case ManagementVoteAction.removeSafeModule:
         return l10n.startNewVoteSheetDescRemoveModule;
+      case ManagementVoteAction.changeName:
+        return l10n.startNewVoteSheetDescChangeName;
     }
   }
 
@@ -96,6 +101,8 @@ extension ManagementVoteActionExtension on ManagementVoteAction {
         return Icons.extension_outlined;
       case ManagementVoteAction.removeSafeModule:
         return Icons.extension_off_outlined;
+      case ManagementVoteAction.changeName:
+        return Icons.badge_outlined;
     }
   }
 }
@@ -133,6 +140,21 @@ class _ProposalFormSheetState extends State<_ProposalFormSheet> {
 
   Wallet? _selectedWalletToRemove;
 
+  // CHANGE_NAME (49): the org's rename vote (org_domain_name_change_ui).
+  // Loaded only for that action: the name tier limits, the org's paid-until
+  // (NEVER = lifetime) and the domain period/max months. The quote is the
+  // NEW name's price for [months], paid by the org's MainSafe at run time.
+  final TextEditingController _newNameController = TextEditingController();
+  final TextEditingController _monthsController =
+      TextEditingController(text: '12');
+  NameTierLimits? _tierLimits;
+  BigInt? _paidUntil;
+  BigInt? _domainPeriod;
+  int _maxMonths = 120;
+  BigInt? _nameQuote;
+  int _nameQuoteSeq = 0;
+  static final BigInt _neverSentinel = BigInt.from(32503680000 - 1);
+
   // SET_VOTE_DURATION engine bounds (seconds): [1h, 30d].
   static const int _minDurationHours = 1;
   static const int _maxDurationHours = 720;
@@ -149,6 +171,8 @@ class _ProposalFormSheetState extends State<_ProposalFormSheet> {
     _addressController.dispose();
     _quorumController.dispose();
     _durationController.dispose();
+    _newNameController.dispose();
+    _monthsController.dispose();
     super.dispose();
   }
 
@@ -170,6 +194,18 @@ class _ProposalFormSheetState extends State<_ProposalFormSheet> {
       } else if (widget.action == ManagementVoteAction.setVoteDuration) {
         durationSeconds =
             await PublicOSGovernance.getOrgVoteDuration(orgAddress.eip55With0x);
+      }
+
+      if (widget.action == ManagementVoteAction.changeName) {
+        final limits = await PublicOSAccounts.getNameTierLimits();
+        final paid = await PublicOSTreasury.getDomainPaidUntil(orgAddress);
+        final info = await PublicOSTreasury.getDomainInfo();
+        _tierLimits = limits;
+        _paidUntil = paid;
+        _domainPeriod = info.domainPeriod;
+        if (info.maxDomainMonths > BigInt.zero) {
+          _maxMonths = info.maxDomainMonths.toInt();
+        }
       }
 
       if (mounted) {
@@ -238,6 +274,21 @@ class _ProposalFormSheetState extends State<_ProposalFormSheet> {
         }
         break;
 
+      case ManagementVoteAction.changeName:
+        final v = _validateNewName();
+        if (v == null || !v.ok) {
+          setState(() => _errorText = l10n.startNewVoteSheetErrorNameInvalid(
+              _nameMin, _nameMax));
+          return false;
+        }
+        final m = int.tryParse(_monthsController.text.trim());
+        if (m == null || m < 1 || m > _maxMonths) {
+          setState(() =>
+              _errorText = l10n.startNewVoteSheetErrorMonthsRange(_maxMonths));
+          return false;
+        }
+        break;
+
       case ManagementVoteAction.addSafeModule:
       case ManagementVoteAction.removeSafeModule:
         if (_addressController.text.trim().isEmpty) {
@@ -253,6 +304,42 @@ class _ProposalFormSheetState extends State<_ProposalFormSheet> {
 
     setState(() => _errorText = null);
     return true;
+  }
+
+  int get _nameMin => widget.group.isPublicOrg == true
+      ? (_tierLimits?.minPublicOrg ?? 4)
+      : (_tierLimits?.minPrivate ?? 8);
+  int get _nameMax => _tierLimits?.maxChars ?? 32;
+
+  NameValidationResult? _validateNewName() {
+    final name = _newNameController.text.trim();
+    if (name.isEmpty) return null;
+    return DisplayNameValidator.validate(name,
+        minLength: _nameMin, maxLength: _nameMax);
+  }
+
+  /// Re-quote the new name for the months typed; the latest request wins.
+  Future<void> _requote() async {
+    final seq = ++_nameQuoteSeq;
+    final v = _validateNewName();
+    final months = int.tryParse(_monthsController.text.trim());
+    final org = widget.group.publicosAddress;
+    if (v == null || !v.ok || months == null || months < 1 || org == null) {
+      if (mounted) setState(() => _nameQuote = null);
+      return;
+    }
+    try {
+      final q = await PublicOSAccounts.quoteName(
+        _newNameController.text.trim(),
+        months: months,
+        account: org,
+      );
+      if (!mounted || seq != _nameQuoteSeq) return;
+      setState(() => _nameQuote = q.cost);
+    } catch (_) {
+      if (!mounted || seq != _nameQuoteSeq) return;
+      setState(() => _nameQuote = null);
+    }
   }
 
   bool _isValidAddress(String address) {
@@ -349,6 +436,15 @@ class _ProposalFormSheetState extends State<_ProposalFormSheet> {
             orgAddress,
             _addressController.text.trim(),
           );
+          break;
+
+        case ManagementVoteAction.changeName:
+          success = await PublicOSGovernance.startVoteChangeName(
+            orgAddress,
+            _newNameController.text.trim(),
+            int.parse(_monthsController.text.trim()),
+          );
+          debugPrint('[org-rename] start vote ok=$success org=$orgAddress');
           break;
       }
 
@@ -477,7 +573,129 @@ class _ProposalFormSheetState extends State<_ProposalFormSheet> {
         return _buildAddressForm(tokens,
             context.l10n.startNewVoteSheetModuleAddressLabel, '0x...',
             Icons.extension_outlined);
+      case ManagementVoteAction.changeName:
+        return _buildChangeNameForm(tokens);
     }
+  }
+
+  Widget _buildChangeNameForm(GlassTokens tokens) {
+    final l10n = context.l10n;
+    final current = widget.group.publicosDisplayName ?? widget.group.displayName;
+    final months = int.tryParse(_monthsController.text.trim());
+    final lifetime = _paidUntil != null && _paidUntil! >= _neverSentinel;
+    String? lifetimeUntil;
+    if (lifetime && months != null && months >= 1 && _domainPeriod != null) {
+      final secs = months * _domainPeriod!.toInt();
+      final d = DateTime.now().add(Duration(seconds: secs));
+      lifetimeUntil = '${d.year}-${d.month.toString().padLeft(2, '0')}-'
+          '${d.day.toString().padLeft(2, '0')}';
+    }
+    final note = TextStyle(
+      fontFamily: 'SpaceGrotesk',
+      color: tokens.textDim,
+      fontSize: 12,
+      height: 1.35,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _CurrentValuePill(
+          tokens: tokens,
+          label: l10n.startNewVoteSheetNameCurrentPrefix,
+          value: current,
+        ),
+        const SizedBox(height: 14),
+        TextField(
+          controller: _newNameController,
+          onChanged: (_) => _requote(),
+          style: TextStyle(
+            fontFamily: 'SpaceGrotesk',
+            fontSize: 14,
+            color: tokens.starkWhite,
+          ),
+          decoration: InputDecoration(
+            labelText: l10n.startNewVoteSheetNewNameLabel,
+            labelStyle:
+                TextStyle(fontFamily: 'SpaceGrotesk', color: tokens.textDim),
+            prefixIcon:
+                Icon(Icons.badge_outlined, color: tokens.textDim, size: 20),
+            filled: true,
+            fillColor: tokens.surfaceElevated,
+            isDense: true,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: tokens.borderSubtle),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: tokens.borderSubtle),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _monthsController,
+          onChanged: (_) {
+            setState(() {});
+            _requote();
+          },
+          keyboardType: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          style: TextStyle(
+            fontFamily: 'SpaceGrotesk',
+            fontSize: 14,
+            color: tokens.starkWhite,
+          ),
+          decoration: InputDecoration(
+            labelText: l10n.startNewVoteSheetMonthsLabel,
+            labelStyle:
+                TextStyle(fontFamily: 'SpaceGrotesk', color: tokens.textDim),
+            prefixIcon: Icon(Icons.calendar_month_outlined,
+                color: tokens.textDim, size: 20),
+            filled: true,
+            fillColor: tokens.surfaceElevated,
+            isDense: true,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: tokens.borderSubtle),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: tokens.borderSubtle),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_nameQuote != null)
+          Text(
+            l10n.startNewVoteSheetNameCost(
+                _trimOx(_nameQuote!.toDouble() / 1e18)),
+            style: note.copyWith(color: tokens.starkWhite),
+          ),
+        const SizedBox(height: 8),
+        if (lifetime)
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: tokens.fallbackAccent.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                  color: tokens.fallbackAccent.withValues(alpha: 0.5)),
+            ),
+            child: Text(
+              l10n.startNewVoteSheetNameLifetimeWarning(lifetimeUntil ?? '-'),
+              style: note.copyWith(color: tokens.starkWhite),
+            ),
+          )
+        else
+          Text(l10n.startNewVoteSheetNameCarryOver, style: note),
+      ],
+    );
+  }
+
+  static String _trimOx(double v) {
+    final s = v.toStringAsFixed(2);
+    return s.endsWith('.00') ? s.substring(0, s.length - 3) : s;
   }
 
   Widget _buildQuorumForm(GlassTokens tokens) {

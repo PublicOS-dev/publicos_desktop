@@ -2,7 +2,7 @@
 # See https://dart.dev/tools/pub/glossary#lockfile
 packages:
   a2ui_core:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: a2ui_core
       sha256: d774a366d2e553809ff5f1168b84514312c3cd0bd9caf251b99ae8b94fde2ea1
@@ -10,7 +10,7 @@ packages:
     source: hosted
     version: "0.8.0"
   a2ui_flutter:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: a2ui_flutter
       sha256: c6eae36082659eddb393a9b0c551c4636ef1b66ae78fefe3e83111b33801e394
@@ -970,7 +970,7 @@ packages:
     description:
       path: "."
       ref: HEAD
-      resolved-ref: e3a82b968bfa3f8caf74cb23ec168b9075e9b689
+      resolved-ref: "163c7de21fa695511a940ab1549d624813daab0e"
       url: "https://github.com/PublicOS-dev/PublicOS_Core.git"
     source: git
     version: "0.8.0"
@@ -1007,6 +1007,46 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.3.0"
+  record:
+    dependency: "direct main"
+    description:
+      name: record
+      sha256: "3bbb68002de8bb2fc7178b6c955254fa882e2fe4c33fa98db4b98dd662d8a1d6"
+      url: "https://pub.dev"
+    source: hosted
+    version: "7.2.0"
+  record_android:
+    dependency: transitive
+    description:
+      name: record_android
+      sha256: "68c8cb40628a460b2a8bdf746697bd798a71cca7b03b8dac20e752d50425900f"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.3.0"
+  record_darwin:
+    dependency: transitive
+    description:
+      name: record_darwin
+      sha256: "6ff6477febaa928ae3a294014f1254c766aaf6bb8f288f02cbe7cda1b9e9be87"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.0.0"
+  record_linux:
+    dependency: transitive
+    description:
+      name: record_linux
+      sha256: a2c1680b908c899e8198ad46e553adbfba4d66fe41c1314705cf3afb888f8033
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.2.0"
+  record_platform_interface:
+    dependency: transitive
+    description:
+      name: record_platform_interface
+      sha256: "970b2a2c4ac4dc666adca8a41fefc3c4b0c62ef1dfc3c46ba5400def7155ac1a"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.2.0"
   record_use:
     dependency: transitive
     description:
@@ -1015,6 +1055,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.1"
+  record_web:
+    dependency: transitive
+    description:
+      name: record_web
+      sha256: "15852c45e3ac621090d919373faa5400ddffaf28403525359041132526a02b1d"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.2.0"
+  record_windows:
+    dependency: transitive
+    description:
+      name: record_windows
+      sha256: c708162ff3195e4b8898242410b66233a5081699f519226c4afe985d1eb877e0
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.4.0"
   safe_local_storage:
     dependency: transitive
     description:

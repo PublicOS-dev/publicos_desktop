@@ -49,6 +49,13 @@ class _CreateOrgPageState extends State<CreateOrgPage> {
 
   bool _isPublic = false;
 
+  // The org's kind, picked before saving (friend_group_orgs D2). Friends =
+  // quorum 0: right after createOrg the app starts a SET_QUORUM_BPS(0) vote,
+  // which runs on start while the org has 3 members or fewer (the 50 % floor
+  // rounds down to 1 = the proposer). Organization = the chain defaults
+  // (50 % quorum, 3 days): nothing more is sent.
+  bool _friendsKind = false;
+
   // Citizenship of the creator + selected members, resolved when the user
   // taps Next (page 1 → page 2). Reads the locally-cached `Contact.isCitizen`
   // (enriched on profile visit) and only hits the chain for members whose
@@ -319,6 +326,22 @@ class _CreateOrgPageState extends State<CreateOrgPage> {
 
       if (!mounted) return;
       if (orgAddress != null) {
+        if (_friendsKind) {
+          final memberCount = initialMembers.length;
+          final ok = await PublicOSGovernance.startVoteSetQuorumBps(
+              orgAddress.eip55With0x, 0);
+          debugPrint('[create-org] friends preset: quorum 0 vote '
+              'ok=$ok members=$memberCount org=${orgAddress.eip55With0x}');
+          if (!mounted) return;
+          if (!ok) {
+            _snack('Organization created. The Friends setting did not '
+                'apply: start a quorum vote from the org.');
+          } else if (memberCount > 3) {
+            _snack('Organization created. The Friends setting is a vote: '
+                'it applies once the members pass it.');
+          }
+        }
+        if (!mounted) return;
         // Hand the new org's address back to the caller and close. The
         // caller opens the profile via the router — this page never
         // touches go_router itself.
@@ -444,6 +467,9 @@ class _CreateOrgPageState extends State<CreateOrgPage> {
                         nameController: _nameController,
                         isPublic: _isPublic,
                         threshold: _threshold,
+                        friendsKind: _friendsKind,
+                        onKindChanged: (v) =>
+                            setState(() => _friendsKind = v),
                         selectedContacts: _selectedContacts,
                         onThresholdChanged: (v) =>
                             setState(() => _threshold = v),
@@ -1061,6 +1087,8 @@ class _DetailsPage extends StatelessWidget {
   final TextEditingController nameController;
   final bool isPublic;
   final int threshold;
+  final bool friendsKind;
+  final void Function(bool) onKindChanged;
   final List<Contact> selectedContacts;
   final void Function(int) onThresholdChanged;
   final NameValidationResult? nameValidation;
@@ -1076,6 +1104,8 @@ class _DetailsPage extends StatelessWidget {
     required this.nameController,
     required this.isPublic,
     required this.threshold,
+    required this.friendsKind,
+    required this.onKindChanged,
     required this.selectedContacts,
     required this.onThresholdChanged,
     required this.nameValidation,
@@ -1180,6 +1210,42 @@ class _DetailsPage extends StatelessWidget {
           ),
           const SizedBox(height: 22),
 
+          _FieldLabel(text: 'KIND', tokens: tokens),
+          const SizedBox(height: 6),
+          _KindOption(
+            tokens: tokens,
+            selected: friendsKind,
+            icon: Icons.groups_rounded,
+            title: 'Friends',
+            body: 'No quorum: a member\'s proposal runs as soon as they '
+                'start it. For a small group that trusts each other.',
+            onTap: () => onKindChanged(true),
+          ),
+          const SizedBox(height: 8),
+          _KindOption(
+            tokens: tokens,
+            selected: !friendsKind,
+            icon: Icons.account_balance_rounded,
+            title: 'Organization',
+            body: 'Half the members must take part in a vote. A vote stays '
+                'open up to 3 days.',
+            onTap: () => onKindChanged(false),
+          ),
+          if (friendsKind && memberCount > 3) ...[
+            const SizedBox(height: 6),
+            Text(
+              'With $memberCount members, Friends is set by a first vote '
+              'the others must pass.',
+              style: TextStyle(
+                fontFamily: 'SpaceGrotesk',
+                color: tokens.textDim,
+                fontSize: 11,
+                height: 1.35,
+              ),
+            ),
+          ],
+          const SizedBox(height: 22),
+
           _FieldLabel(text: 'VOTING THRESHOLD', tokens: tokens),
           const SizedBox(height: 6),
           Text(
@@ -1260,6 +1326,89 @@ class _DetailsPage extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// One choice of the org's kind (friend_group_orgs D2): a glass row with an
+/// icon, a title and one line of what it means; the picked one is outlined
+/// in the accent.
+class _KindOption extends StatelessWidget {
+  final GlassTokens tokens;
+  final bool selected;
+  final IconData icon;
+  final String title;
+  final String body;
+  final VoidCallback onTap;
+
+  const _KindOption({
+    required this.tokens,
+    required this.selected,
+    required this.icon,
+    required this.title,
+    required this.body,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = selected ? tokens.connectedAccent : tokens.textDim;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: tokens.glassFill,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected
+                ? tokens.connectedAccent.withValues(alpha: 0.7)
+                : tokens.borderSubtle,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 18, color: accent),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontFamily: 'SpaceGrotesk',
+                      color: tokens.starkWhite,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    body,
+                    style: TextStyle(
+                      fontFamily: 'SpaceGrotesk',
+                      color: tokens.textDim,
+                      fontSize: 11,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 18,
+              color: accent,
+            ),
+          ],
+        ),
       ),
     );
   }

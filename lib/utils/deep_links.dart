@@ -6,6 +6,8 @@ import '../l10n/l10n_ext.dart';
 import '../router.dart' show appNavigatorKey;
 import '../router_helpers.dart';
 import 'post_links.dart';
+import 'compose_link.dart';
+import '../screens/compose_from_link_page.dart';
 
 /// Inbound deep links on Windows — the Dart half.
 ///
@@ -142,6 +144,10 @@ abstract final class DeepLinks {
       case DeepLinkKind.post:
         return; // always carries a post: handled above
 
+      case DeepLinkKind.compose:
+        await _openCompose(link);
+        return;
+
       case DeepLinkKind.inboxId:
         AppNav.toInbox(context, link.identifier);
         return;
@@ -154,6 +160,25 @@ abstract final class DeepLinks {
         await _dispatchAddress(context, link);
         return;
     }
+  }
+
+  /// A compose link: the new-post screen, filled in, as a flow page in the
+  /// Feeds pane's reading column (the Feeds button's door). Nothing posts
+  /// until the user presses Post.
+  static Future<void> _openCompose(DeepLink link) async {
+    if (AppNav.onOpenFlow == null) {
+      AppNav.onShowFeeds?.call();
+      for (var i = 0; i < 30 && AppNav.onOpenFlow == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 16));
+      }
+    }
+    final open = AppNav.onOpenFlow;
+    if (open == null) {
+      Log.w('DeepLinks', 'compose link: Feeds not mounted');
+      return;
+    }
+    Log.d('DeepLinks', 'compose link: ${link.query.keys.join(',')}');
+    open(ComposeFromLinkPage(prefill: ComposePrefill.fromQuery(link.query)));
   }
 
   /// The parameters the link being opened carries for the website its tab

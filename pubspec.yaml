@@ -44,6 +44,12 @@ dependencies:
     git:
       url: https://github.com/PublicOS-dev/PublicOS_Core.git
 
+  # A2UI (https://a2ui.org): the renderer for surfaces an agent sends in a chat
+  # (widgets/messages/a2ui_chat_surfaces.dart). Pinned exactly: these are the
+  # versions that were read. A bump is a re-read.
+  a2ui_core: 0.8.0
+  a2ui_flutter: 0.4.0
+
   # The website-to-wallet bridge, shared with publicos_client so the signing
   # path exists exactly once. Knows nothing about the engine below it.
   publicos_web3_bridge:
@@ -101,6 +107,8 @@ dependencies:
   drift: ^2.35.4
   crypto: ^3.0.3
   path_provider: ^2.1.5
+  # Voice notes in chat (chat_audio_bubble).
+  record: ^7.2.0
   # utils/image_utils: the client compresses inline attachments
   # with flutter_image_compress, which has NO Windows impl — the desktop twin
   # runs on the pure-Dart image package instead (was already transitive).

@@ -246,13 +246,12 @@ class _SelectAccountScreenState extends State<SelectAccountScreen> {
       await AppStateNotifier.loadMyContact();
 
       // What this account still has to sign on its server (non-blocking, never
-      // fails the boot): the owner's claim on each channel, and posts from
-      // before a signature named the post's own address. Client parity
-      // (app_initializer.runBoot); one isolated block in Core
-      // (PublicOSSignatureBacklog), whose post half is temporary.
+      // fails the boot): the owner's claim on each channel, when the server
+      // has none or an old one. Client parity (app_initializer.runBoot); Core's
+      // PublicOSSignatureBacklog.
       PublicOSSignatureBacklog.run().catchError((e) {
         debugPrint('SelectAccount: signature backlog failed: $e');
-        return (channels: 0, posts: 0, failed: 0);
+        return (channels: 0, failed: 0);
       });
 
       // Non-blocking conversation sync.

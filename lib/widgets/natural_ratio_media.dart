@@ -67,6 +67,11 @@ class NaturalRatioMedia extends StatefulWidget {
   final Widget Function(BuildContext, Object, StackTrace?)? errorBuilder;
   final Widget Function(BuildContext, Widget, ImageChunkEvent?)? loadingBuilder;
 
+
+  /// A video shows its poster with a play button and opens on tap, instead
+  /// of an inline player that starts by itself (a post in a chat). False:
+  /// [TappableMedia]'s inline autoplay, as everywhere else.
+  final bool videoTapToFullscreen;
   const NaturalRatioMedia({
     super.key,
     this.mediaUrl,
@@ -86,6 +91,7 @@ class NaturalRatioMedia extends StatefulWidget {
     this.borderRadius,
     this.errorBuilder,
     this.loadingBuilder,
+    this.videoTapToFullscreen = false,
   }) : assert(
           (mediaUrl != null ? 1 : 0) +
                   (imageBytes != null ? 1 : 0) +
@@ -277,6 +283,7 @@ class _NaturalRatioMediaState extends State<NaturalRatioMedia> {
               borderRadius: widget.borderRadius,
               errorBuilder: widget.errorBuilder,
               loadingBuilder: widget.loadingBuilder,
+              videoTapToFullscreen: widget.videoTapToFullscreen,
             ),
           ),
         );

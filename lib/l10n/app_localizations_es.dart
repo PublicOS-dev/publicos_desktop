@@ -1317,6 +1317,22 @@ class AppLocalizationsEs extends AppLocalizations {
   String get domainBtnOnCooldown => 'EN ESPERA';
 
   @override
+  String get domainStatusReserved => 'Reservado';
+
+  @override
+  String get domainBtnReserved => 'RESERVADO';
+
+  @override
+  String get domainReservedNote =>
+      'Este nombre está reservado. Si crees que tienes derecho a usarlo, contacta a la organización PublicOS en Zocalo, o más directo a jmsl.';
+
+  @override
+  String get domainReservedZocalo => 'Zocalo';
+
+  @override
+  String get domainReservedJmsl => 'Escribir a jmsl';
+
+  @override
   String get domainBtnRenewFirst => 'RENUEVA TU DOMINIO PRIMERO';
 
   @override
@@ -6134,7 +6150,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get postsListChannelNotFoundUnfollow => 'Dejar de seguir';
 
   @override
-  String get postCardFeedContextOn => 'en';
+  String get postCardFeedContextOn => 'visto en';
 
   @override
   String get postCardFeedContextIn => 'en';
@@ -6546,6 +6562,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get messageInputAttachComingSoon => 'Próximamente';
 
   @override
+  String get messageInputHintSearchContact => 'Busca un contacto...';
+
+  @override
+  String get messageInputContactNoMatch => 'Ningún contacto con ese nombre';
+
+  @override
   String get messageInputNoRecipientRemote =>
       'Ningún destinatario seleccionado para enviar el adjunto remoto.';
 
@@ -6805,6 +6827,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get messageWidgetYou => 'Tú';
+
+  @override
+  String get messageWidgetYouSharedPost => 'Compartiste una publicación:';
+
+  @override
+  String get messageWidgetYouSharedContact => 'Compartiste un contacto:';
+
+  @override
+  String messageWidgetSharedContact(String name) {
+    return '$name compartió un contacto:';
+  }
+
+  @override
+  String messageWidgetSharedPost(String name) {
+    return '$name compartió una publicación:';
+  }
 
   @override
   String get messageWidgetLoading => 'Cargando...';
@@ -7891,6 +7929,65 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get membersSheetAddMember => 'AGREGAR MIEMBRO';
+
+  @override
+  String get startNewVoteSheetActionChangeName => 'Cambiar nombre';
+
+  @override
+  String get startNewVoteSheetDescChangeName =>
+      'Cambia el nombre de la organización. Cuando pase la votación, el dominio del nuevo nombre se paga desde la cartera de la org por los meses que elijas.';
+
+  @override
+  String get startNewVoteSheetNameCurrentPrefix => 'Nombre actual';
+
+  @override
+  String get startNewVoteSheetNewNameLabel => 'Nuevo nombre';
+
+  @override
+  String get startNewVoteSheetMonthsLabel => 'Meses de dominio';
+
+  @override
+  String startNewVoteSheetNameCost(String cost) {
+    return 'Cuesta $cost OX de la cartera de la org cuando pase la votación';
+  }
+
+  @override
+  String startNewVoteSheetNameLifetimeWarning(String date) {
+    return 'El nombre de esta org está pagado de por vida. Cambiarlo termina eso: el nuevo nombre queda pagado hasta cerca del $date y después la org paga para conservarlo.';
+  }
+
+  @override
+  String get startNewVoteSheetNameCarryOver =>
+      'El tiempo que le queda al nombre actual se conserva, ajustado al precio del nuevo nombre.';
+
+  @override
+  String startNewVoteSheetErrorNameInvalid(int min, int max) {
+    return 'Usa de $min a $max caracteres: letras, números, - y _, empezando con una letra.';
+  }
+
+  @override
+  String startNewVoteSheetErrorMonthsRange(int max) {
+    return 'Los meses deben estar entre 1 y $max.';
+  }
+
+  @override
+  String get groupVotingViewName => 'Nombre';
+
+  @override
+  String get groupVotingViewNameSubtitle => 'Cambiarlo es una votación';
+
+  @override
+  String get messageInputVoiceNote => 'Nota de voz';
+
+  @override
+  String get messageInputRecording => 'Grabando… toca detener para terminar';
+
+  @override
+  String get messageInputHoldToRecord => 'Demasiado corta para enviar';
+
+  @override
+  String get messageInputMicPermission =>
+      'Se necesita acceso al micrófono para grabar';
 
   @override
   String get startNewVoteSheetActionSetQuorum => 'Definir quórum';
@@ -9309,16 +9406,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get selectAccountScreenCopyAddress => 'Copiar dirección';
 
   @override
-  String get selectAccountScreenRemove => 'Quitar';
-
-  @override
   String get accountKeysTooltip => 'Llaves en este dispositivo';
 
   @override
   String get accountKeysTitle => 'Llaves en este dispositivo';
 
   @override
-  String get accountKeysSubtitle => 'Esta cuenta tiene más de una llave aquí. Elige con cuál inicia sesión.';
+  String get accountKeysSubtitle =>
+      'Esta cuenta tiene más de una llave aquí. Elige con cuál inicia sesión.';
 
   @override
   String get accountKeysInUse => 'En uso';
@@ -9336,10 +9431,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get accountKeysNoPhrase => 'Sin frase de recuperación guardada aquí';
 
   @override
-  String get accountKeysRemoveBody => 'Sus chats y ajustes en este dispositivo se van con ella. La llave sigue siendo válida para la cuenta: con su frase de recuperación puedes agregarla de nuevo.';
+  String get accountKeysRemoveBody =>
+      'Sus chats y ajustes en este dispositivo se van con ella. La llave sigue siendo válida para la cuenta: con su frase de recuperación puedes agregarla de nuevo.';
 
   @override
   String get accountKeysFailed => 'No funcionó. No se cambió nada.';
+
+  @override
+  String get selectAccountScreenRemove => 'Quitar';
 
   @override
   String get selectAccountScreenLogin => 'INICIAR SESIÓN';
@@ -10042,6 +10141,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get appSettingsPageSyncLogChip => 'Registro de sync';
 
   @override
+  String get appSettingsPagePushRecordTitle => 'Registrar notificaciones';
+
+  @override
+  String get appSettingsPagePushRecordSubtitle =>
+      'Guarda en este teléfono una línea por cada aviso que llega: cuándo, de qué chat y si se mostró o por qué no. Nunca el mensaje. Apagado por defecto.';
+
+  @override
   String get appSettingsPageTestSyncChip => 'Probar sync';
 
   @override
@@ -10583,6 +10689,20 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String composePostPageLinkMediaFailed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'No se pudieron cargar $count archivos del enlace',
+      one: 'No se pudo cargar 1 archivo del enlace',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get composeLinkNoChannel => 'Crea un canal primero para publicar';
+
+  @override
   String get composePostPagePickChannel => 'Elige un canal';
 
   @override
@@ -10717,6 +10837,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get composePostPageTooltipMedia =>
       'Medios de apoyo (imágenes / videos)';
+
+  @override
+  String get composePostPageTooltipDocument => 'Documento (PDF, hoja, zip...)';
 
   @override
   String get composePostPageTooltipAudio =>
@@ -16761,4 +16884,33 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get a2uiPressed => 'Presionaste';
+
+  @override
+  String get a2uiWaiting => 'Enviado · esperando…';
+
+  @override
+  String get a2uiNoAnswer => 'Sin respuesta aún';
+
+  @override
+  String get registerAppSheetDeleteButton => 'Eliminar app';
+
+  @override
+  String registerAppSheetDeleteTitle(Object name) {
+    return '¿Eliminar $name?';
+  }
+
+  @override
+  String registerAppSheetDeleteBody(Object slug) {
+    return 'Esto quita la app del registro. El nombre \"$slug\" queda libre y cualquiera puede registrarlo. Quienes guardaron la app la pierden.';
+  }
+
+  @override
+  String registerAppSheetDeletedSnack(Object name) {
+    return '$name eliminada';
+  }
+
+  @override
+  String registerAppSheetDeleteFailed(Object error) {
+    return 'No se pudo eliminar la app: $error';
+  }
 }

@@ -13,7 +13,7 @@ import 'package:publicos_desktop/widgets/system_app_action_button.dart';
 ///
 /// The new key's create-account consent carries the current PROTOCOL version
 /// (`signCreateAccountConsent` reads it live), so the account accepts this
-/// text when it is minted; agreement clause 16 says no app may ask for that
+/// text when it is minted; agreement clause 17 (Apps) says no app may ask for that
 /// signature without showing the agreement first. [agreement] is loaded by the
 /// caller (`PublicOSAgreements.currentText`). ACCEPT AND CONTINUE exists only
 /// once the reader reached the end of the text; a text that fits without

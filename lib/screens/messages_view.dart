@@ -174,9 +174,13 @@ class _MessagesViewState extends State<MessagesView> {
         message,
         isGroupUpdatedOnly: false,
         hasNoMessages: false,
-        unreadCount: (isFromOther && !isActiveConversation)
-            ? existingConv.unreadCount + 1
-            : existingConv.unreadCount,
+        // Sending in a chat reads it up to there,
+        // the same rule as the read mark in Core's getUnreadCounts.
+        unreadCount: !isFromOther
+            ? 0
+            : isActiveConversation
+                ? existingConv.unreadCount
+                : existingConv.unreadCount + 1,
       );
       setState(() {
         _allowedConversations.removeAt(allowedIndex);
@@ -194,9 +198,13 @@ class _MessagesViewState extends State<MessagesView> {
         message,
         isGroupUpdatedOnly: false,
         hasNoMessages: false,
-        unreadCount: (isFromOther && !isActiveConversation)
-            ? existingConv.unreadCount + 1
-            : existingConv.unreadCount,
+        // Sending in a chat reads it up to there,
+        // the same rule as the read mark in Core's getUnreadCounts.
+        unreadCount: !isFromOther
+            ? 0
+            : isActiveConversation
+                ? existingConv.unreadCount
+                : existingConv.unreadCount + 1,
       );
       setState(() {
         _unknownConversations.removeAt(unknownIndex);

@@ -1487,7 +1487,7 @@ abstract class AppLocalizations {
   /// No description provided for @onbContractBody.
   ///
   /// In en, this message translates to:
-  /// **'Citizenship is a public right. In return, you honor one pledge:\n\n**Vouched accounts are humans.** If it ever mattered, you could point to a real person behind anyone you vouch for.\n\nYou vouch for **humanity, not morality**. You are never responsible for what others do, only for the truth of your vouch.'**
+  /// **'Citizenship is a public right. In return, you make one promise each time you vouch:\n\n**You know this person.** In person. They are real, living and of legal age, you can say who they are, and as far as you know they hold no other citizen account.\n\n**A vouch stays with you.** If a lawful order ever asks, you say what you know about who is behind an account you vouched for, even after you leave.\n\nYou vouch for **who someone is, not how they behave**. You are never responsible for what they do, only for the truth of your vouch. A false vouch costs you your citizenship.'**
   String get onbContractBody;
 
   /// No description provided for @onbKeysTitle.
@@ -2329,6 +2329,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'ON COOLDOWN'**
   String get domainBtnOnCooldown;
+
+  /// No description provided for @domainStatusReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved'**
+  String get domainStatusReserved;
+
+  /// No description provided for @domainBtnReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'RESERVED'**
+  String get domainBtnReserved;
+
+  /// No description provided for @domainReservedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is reserved. If you think you are entitled to use it, contact the PublicOS org on Zocalo, or more directly jmsl.'**
+  String get domainReservedNote;
+
+  /// No description provided for @domainReservedZocalo.
+  ///
+  /// In en, this message translates to:
+  /// **'Zocalo'**
+  String get domainReservedZocalo;
+
+  /// No description provided for @domainReservedJmsl.
+  ///
+  /// In en, this message translates to:
+  /// **'Write to jmsl'**
+  String get domainReservedJmsl;
 
   /// No description provided for @domainBtnRenewFirst.
   ///
@@ -11001,6 +11031,18 @@ abstract class AppLocalizations {
   /// **'Coming soon'**
   String get messageInputAttachComingSoon;
 
+  /// No description provided for @messageInputHintSearchContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a contact...'**
+  String get messageInputHintSearchContact;
+
+  /// No description provided for @messageInputContactNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No contact by that name'**
+  String get messageInputContactNoMatch;
+
   /// No description provided for @messageInputNoRecipientRemote.
   ///
   /// In en, this message translates to:
@@ -11420,6 +11462,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You'**
   String get messageWidgetYou;
+
+  /// No description provided for @messageWidgetYouSharedPost.
+  ///
+  /// In en, this message translates to:
+  /// **'You shared a post:'**
+  String get messageWidgetYouSharedPost;
+
+  /// No description provided for @messageWidgetYouSharedContact.
+  ///
+  /// In en, this message translates to:
+  /// **'You shared a contact:'**
+  String get messageWidgetYouSharedContact;
+
+  /// Over a profile link in a chat, in place of the link: who shared it. name = the sender.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} shared a contact:'**
+  String messageWidgetSharedContact(String name);
+
+  /// Over a post link in a chat, in place of the link: who shared it. name = the sender, or You.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} shared a post:'**
+  String messageWidgetSharedPost(String name);
 
   /// No description provided for @messageWidgetLoading.
   ///
@@ -13155,6 +13221,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'ADD MEMBER'**
   String get membersSheetAddMember;
+
+  /// No description provided for @startNewVoteSheetActionChangeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Change name'**
+  String get startNewVoteSheetActionChangeName;
+
+  /// No description provided for @startNewVoteSheetDescChangeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename the organization. When the vote passes, the new name\'s domain is paid from the org\'s wallet for the months you choose.'**
+  String get startNewVoteSheetDescChangeName;
+
+  /// No description provided for @startNewVoteSheetNameCurrentPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Current name'**
+  String get startNewVoteSheetNameCurrentPrefix;
+
+  /// No description provided for @startNewVoteSheetNewNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New name'**
+  String get startNewVoteSheetNewNameLabel;
+
+  /// No description provided for @startNewVoteSheetMonthsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Months of domain'**
+  String get startNewVoteSheetMonthsLabel;
+
+  /// No description provided for @startNewVoteSheetNameCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Costs {cost} OX from the org\'s wallet when the vote passes'**
+  String startNewVoteSheetNameCost(String cost);
+
+  /// No description provided for @startNewVoteSheetNameLifetimeWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This org\'s name is paid for life. Renaming ends that: the new name is paid until about {date}, then the org pays to keep it.'**
+  String startNewVoteSheetNameLifetimeWarning(String date);
+
+  /// No description provided for @startNewVoteSheetNameCarryOver.
+  ///
+  /// In en, this message translates to:
+  /// **'The time left on the current name carries over, adjusted to the new name\'s price.'**
+  String get startNewVoteSheetNameCarryOver;
+
+  /// No description provided for @startNewVoteSheetErrorNameInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {min} to {max} characters: letters, numbers, - and _, starting with a letter.'**
+  String startNewVoteSheetErrorNameInvalid(int min, int max);
+
+  /// No description provided for @startNewVoteSheetErrorMonthsRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Months must be between 1 and {max}.'**
+  String startNewVoteSheetErrorMonthsRange(int max);
+
+  /// No description provided for @groupVotingViewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get groupVotingViewName;
+
+  /// No description provided for @groupVotingViewNameSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Renaming is a vote'**
+  String get groupVotingViewNameSubtitle;
+
+  /// No description provided for @messageInputVoiceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice note'**
+  String get messageInputVoiceNote;
+
+  /// No description provided for @messageInputRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording… tap stop to finish'**
+  String get messageInputRecording;
+
+  /// No description provided for @messageInputHoldToRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Too short to send'**
+  String get messageInputHoldToRecord;
+
+  /// No description provided for @messageInputMicPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Microphone access is needed to record'**
+  String get messageInputMicPermission;
 
   /// No description provided for @startNewVoteSheetActionSetQuorum.
   ///
@@ -16732,6 +16894,18 @@ abstract class AppLocalizations {
   /// **'Sync Log'**
   String get appSettingsPageSyncLogChip;
 
+  /// No description provided for @appSettingsPagePushRecordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record notifications'**
+  String get appSettingsPagePushRecordTitle;
+
+  /// No description provided for @appSettingsPagePushRecordSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a line on this phone for every incoming push: when, which chat, and whether it was shown or why not. Never the message. Off by default.'**
+  String get appSettingsPagePushRecordSubtitle;
+
   /// No description provided for @appSettingsPageTestSyncChip.
   ///
   /// In en, this message translates to:
@@ -17674,6 +17848,18 @@ abstract class AppLocalizations {
   /// **'Limit reached — {count, plural, =1{1 item per post} other{{count} items per post}}'**
   String composePostPageMediaLimit(int count);
 
+  /// No description provided for @composePostPageLinkMediaFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 file from the link could not be loaded} other{{count} files from the link could not be loaded}}'**
+  String composePostPageLinkMediaFailed(int count);
+
+  /// No description provided for @composeLinkNoChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a channel first to post'**
+  String get composeLinkNoChannel;
+
   /// No description provided for @composePostPagePickChannel.
   ///
   /// In en, this message translates to:
@@ -17919,6 +18105,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Support media (images / videos)'**
   String get composePostPageTooltipMedia;
+
+  /// No description provided for @composePostPageTooltipDocument.
+  ///
+  /// In en, this message translates to:
+  /// **'Document (PDF, sheet, zip...)'**
+  String get composePostPageTooltipDocument;
 
   /// No description provided for @composePostPageTooltipAudio.
   ///
@@ -28074,6 +28266,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pressed'**
   String get a2uiPressed;
+
+  /// A2UI surface: the pressed button a few seconds after a press, before the agent answers
+  ///
+  /// In en, this message translates to:
+  /// **'Sent · waiting…'**
+  String get a2uiWaiting;
+
+  /// A2UI surface: the pressed button after the wait timed out; the buttons work again
+  ///
+  /// In en, this message translates to:
+  /// **'No answer yet'**
+  String get a2uiNoAnswer;
+
+  /// App edit sheet: owner deletes the app from the registry
+  ///
+  /// In en, this message translates to:
+  /// **'Delete app'**
+  String get registerAppSheetDeleteButton;
+
+  /// App edit sheet: owner deletes the app from the registry
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String registerAppSheetDeleteTitle(Object name);
+
+  /// App edit sheet: owner deletes the app from the registry
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the app from the registry. The name \"{slug}\" becomes free, and anyone can register it. People who saved the app lose it.'**
+  String registerAppSheetDeleteBody(Object slug);
+
+  /// App edit sheet: owner deletes the app from the registry
+  ///
+  /// In en, this message translates to:
+  /// **'{name} deleted'**
+  String registerAppSheetDeletedSnack(Object name);
+
+  /// App edit sheet: owner deletes the app from the registry
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the app: {error}'**
+  String registerAppSheetDeleteFailed(Object error);
 }
 
 class _AppLocalizationsDelegate

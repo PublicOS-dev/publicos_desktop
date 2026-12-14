@@ -465,6 +465,19 @@ class _AppsViewState extends State<AppsView> {
   List<AppBookmark>? _filteredKeySearchResults;
   String? _filteredKeyQuery;
 
+  /// Apps in name order, so a reload never reshuffles them: the lists come
+  /// back in the order their reads finish, and a bookmark refresh rewrites
+  /// its `bookmarkedAt`.
+  static List<AppBookmark> _alphabetical(List<AppBookmark> apps) {
+    String key(AppBookmark a) =>
+        (a.displayName.trim().isNotEmpty ? a.displayName : a.appName)
+            .toLowerCase();
+    return [...apps]..sort((a, b) {
+        final byName = key(a).compareTo(key(b));
+        return byName != 0 ? byName : a.appName.compareTo(b.appName);
+      });
+  }
+
   List<AppBookmark> get _filteredApps {
     if (_cachedFiltered != null &&
         _filteredKeyFilter == _selectedFilter &&
@@ -479,13 +492,13 @@ class _AppsViewState extends State<AppsView> {
     List<AppBookmark> baseList;
     switch (_selectedFilter) {
       case AppsFilter.bookmarked:
-        baseList = _bookmarkedApps;
+        baseList = _alphabetical(_bookmarkedApps);
         break;
       case AppsFilter.myApps:
-        baseList = _myApps;
+        baseList = _alphabetical(_myApps);
         break;
       case AppsFilter.all:
-        result = _searchResults;
+        result = _alphabetical(_searchResults);
         baseList = result;
         _cachedFiltered = result;
         _filteredKeyFilter = _selectedFilter;

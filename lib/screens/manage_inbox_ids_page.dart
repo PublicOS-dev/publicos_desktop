@@ -177,7 +177,6 @@ class _ManageInboxIdsPageState extends State<ManageInboxIdsPage>
   }
 
   bool _isSyncingConsent = false;
-  bool _isSyncingHistory = false;
   bool _isRevokingOffline = false;
 
   String? _originalKeyLabel;
@@ -821,21 +820,6 @@ class _ManageInboxIdsPageState extends State<ManageInboxIdsPage>
     }
   }
 
-  Future<void> _sendSyncRequest() async {
-    if (_isSyncingHistory) return;
-    final l10n = context.l10n;
-    setState(() => _isSyncingHistory = true);
-    try {
-      final success = await PublicOSXmtp.sendSyncRequest();
-      _showSnack(success
-          ? l10n.inboxIdsHistorySyncRequested
-          : l10n.inboxIdsHistorySyncFailed);
-    } catch (e) {
-      _snackError(e);
-    } finally {
-      if (mounted) setState(() => _isSyncingHistory = false);
-    }
-  }
 
   Future<void> _confirmRevokeInstallation(
     String installationId,
@@ -2438,15 +2422,6 @@ class _ManageInboxIdsPageState extends State<ManageInboxIdsPage>
                   : context.l10n.inboxIdsActionSyncConsent,
               onTap: _isSyncingConsent ? null : _syncConsentPreferences,
               isLoading: _isSyncingConsent,
-              tokens: tokens,
-            ),
-            _ActionChipButton(
-              icon: _isSyncingHistory ? Icons.sync_rounded : Icons.history_rounded,
-              label: _isSyncingHistory
-                  ? context.l10n.inboxIdsActionRequesting
-                  : context.l10n.inboxIdsActionRequestHistory,
-              onTap: _isSyncingHistory ? null : _sendSyncRequest,
-              isLoading: _isSyncingHistory,
               tokens: tokens,
             ),
             if (hasOtherInstallations)

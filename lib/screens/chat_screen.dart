@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:publicos_core/publicos_core.dart';
+import 'package:publicos_desktop/widgets/messages/a2ui_chat_surfaces.dart';
 import 'package:flutter/material.dart';
 import 'package:publicos_desktop/widgets/message_input.dart';
 import 'package:publicos_desktop/widgets/messages/date_separator.dart';
 import 'package:publicos_desktop/widgets/messages/message_widget.dart';
+import 'package:publicos_desktop/widgets/messages/message_arrival.dart';
 import 'package:publicos_desktop/widgets/messages/group_event_line.dart';
 import 'package:publicos_desktop/widgets/messages/debug_chat_view.dart';
 import 'package:publicos_desktop/widgets/chat_appearance.dart';
@@ -99,7 +101,45 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
   Message? _replyToMessage; // Message being replied to
   String? _consentState; // Track conversation consent state
   String? _seenMessageId; // ID of the last message confirmed seen by peer
-  bool _displayReadReceipts = true; // Whether to display read receipts (user setting)
+  // Arrival animation: only a message that shows up while the chat is open
+  // grows in. The first list build primes the set, so history never plays it;
+  // the local id is kept too, so a sent message does not replay when its key
+  // turns from local to xmtp.
+  final DateTime _arrivalOpenedAt = DateTime.now();
+  final Set<String> _arrivalSeen = {};
+  bool _arrivalPrimed = false;
+
+  // A fresh message stays fresh for a short window, keyed by its id AND key:
+  // the list can be rebuilt again before the bubble's first frame (an incoming
+  // message triggers more than one build), and that later build must not turn
+  // the animation off before it starts. A key change (local to xmtp) is not
+  // fresh, so a sent message does not replay.
+  final Map<String, (String, DateTime)> _arrivalFresh = {};
+
+  bool _isArrival(Message m, String key) {
+    // A message from the live stream has no database id yet (id 0): every one
+    // of them would share 'id:0', so only a real id is used.
+    final idKey = m.id > 0 ? 'id:${m.id}' : key;
+    final now = DateTime.now();
+    final f = _arrivalFresh[idKey];
+    if (f != null) {
+      return f.$1 == key && now.difference(f.$2).inMilliseconds < 800;
+    }
+    if (_arrivalSeen.contains(key)) return false;
+    final fresh = _arrivalPrimed && !m.timestamp.isBefore(_arrivalOpenedAt);
+    if (_arrivalPrimed) {
+      Log.i('Arrival', '$key fresh=$fresh ts=${m.timestamp} '
+          'opened=$_arrivalOpenedAt');
+    }
+    _arrivalSeen
+      ..add(idKey)
+      ..add(key);
+    if (fresh) _arrivalFresh[idKey] = (key, now);
+    return fresh;
+  }
+
+  bool _displayReadReceipts =
+      true; // Whether to display read receipts (user setting)
   // Char budget for the shared "trim long messages" reading setting. null =
   // show every message in full. Loaded before the first list build.
   int? _messageTrimChars = kMessageTrimMaxChars;
@@ -342,6 +382,8 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       sent: a2uiL10n.a2uiSent,
       changed: a2uiL10n.a2uiChanged,
       pressed: a2uiL10n.a2uiPressed,
+      waiting: a2uiL10n.a2uiWaiting,
+      noAnswer: a2uiL10n.a2uiNoAnswer,
     );
     final a2uiTokens = GlassTokens.of(context);
     _a2ui.style = A2uiStyle(
@@ -422,6 +464,12 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       // Read before any list build — the budget is baked into each bubble.
       await _loadTrimSetting();
       await _loadBookmarks();
+      // What this chat's A2UI surfaces looked like when the person left.
+      await _a2ui.loadState(
+        (_currentTopic == null || _currentTopic!.isEmpty)
+            ? null
+            : 'a2ui_surfaces_$_currentTopic',
+      );
 
       // Local-first paint: everything here reads the local DB (messages,
       // contacts, consent, settings), so the conversation renders immediately.
@@ -726,7 +774,8 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
   Future<void> _loadMessages() async {
     if (!mounted) return;
 
-    final peerInboxId = widget.inboxId; // This is the targetInboxId for 1-on-1 from widget initialization
+    final peerInboxId = widget
+        .inboxId; // This is the targetInboxId for 1-on-1 from widget initialization
     final currentUserInboxId = PublicOS.clientXmtpInboxId;
 
     if (_currentTopic == null) {
@@ -915,6 +964,17 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     // A surface is drawn once, where the message that created it sits; later
     // messages for it and the presses sent back draw nothing (A2uiChatSurfaces).
     final String a2uiMe = PublicOS.clientXmtpInboxId ?? '';
+    // The newest message from the other side, of any kind: when it changes,
+    // a surface waiting on a press takes presses again.
+    String? a2uiLatestOther;
+    for (int i = messagesWithReactions.length - 1; i >= 0; i--) {
+      final m = messagesWithReactions[i];
+      if (m.senderInboxId != a2uiMe) {
+        a2uiLatestOther = _generateMessageKey(m);
+        break;
+      }
+    }
+    _a2ui.otherSideSaid(a2uiLatestOther);
     _a2ui.sync([
       for (final m in messagesWithReactions)
         if (m.content.value is A2uiContent)
@@ -1052,33 +1112,38 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
           child: Padding(
             key: ValueKey(_generateMessageKey(message)),
             padding: const EdgeInsets.symmetric(horizontal: 0),
-            child: MessageWidget(
-              key: ValueKey(_generateMessageKey(message)),
-              message: message,
-              previousMessage: prevMessage,
-              nextMessage: nxtMessage,
-              myInboxId: PublicOS.clientXmtpInboxId ?? '',
-              senderContact: senderContact,
-              isGroupChat: isGroupChat,
-              peerInboxId: widget.inboxId,
-              onReplySelected: _handleReplyToMessage,
-              showSeenIndicator: hasBeenRead,
-              peerContact: hasBeenRead ? _selectedChatContact : null,
-              contactLookup: (inboxId) => _contactCache[inboxId],
-              onSendTextMessage: _sendTextMessage,
-              a2uiSurfaces: _a2ui,
-              a2uiKey: _generateMessageKey(message),
-              videoAspectCache: _videoAspectCache,
-              bookmarkIds: _bookmarkIds,
-              onBookmarksChanged: _persistBookmarks,
-              showTimestamp: showTs,
-              trimMaxChars: _messageTrimChars,
+            child: MessageArrival(
+              animate: _isArrival(message, _generateMessageKey(message)),
+              isMe: message.senderInboxId == PublicOS.clientXmtpInboxId,
+              child: MessageWidget(
+                key: ValueKey(_generateMessageKey(message)),
+                message: message,
+                previousMessage: prevMessage,
+                nextMessage: nxtMessage,
+                myInboxId: PublicOS.clientXmtpInboxId ?? '',
+                senderContact: senderContact,
+                isGroupChat: isGroupChat,
+                peerInboxId: widget.inboxId,
+                onReplySelected: _handleReplyToMessage,
+                showSeenIndicator: hasBeenRead,
+                peerContact: hasBeenRead ? _selectedChatContact : null,
+                contactLookup: (inboxId) => _contactCache[inboxId],
+                onSendTextMessage: _sendTextMessage,
+                a2uiSurfaces: _a2ui,
+                a2uiKey: _generateMessageKey(message),
+                videoAspectCache: _videoAspectCache,
+                bookmarkIds: _bookmarkIds,
+                onBookmarksChanged: _persistBookmarks,
+                showTimestamp: showTs,
+                trimMaxChars: _messageTrimChars,
+              ),
             ),
           ),
         ),
       );
     }
 
+    _arrivalPrimed = true;
     setState(() {
       _dayGroups.clear();
       _dayGroups.addAll(newGroups);

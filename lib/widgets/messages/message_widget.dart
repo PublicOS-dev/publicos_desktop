@@ -4,8 +4,10 @@ import 'dart:math';
 
 import 'package:publicos_desktop/widgets/hover_grow.dart';
 import 'package:publicos_core/publicos_core.dart';
+import 'package:publicos_desktop/widgets/messages/a2ui_chat_surfaces.dart';
 
 import 'package:flutter/material.dart';
+import 'package:publicos_desktop/widgets/post_audio_row.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -172,7 +174,9 @@ class _MessageWidgetState extends State<MessageWidget>
   // attachments get a tight padding so the image isn't swimming in space.
   static const EdgeInsets _textBubblePadding =
       EdgeInsets.symmetric(vertical: 8, horizontal: 8);
-  static const EdgeInsets _attachmentBubblePadding = EdgeInsets.all(2);
+  // Zero: a captioned photo or video reaches the bubble's edge, so photo and
+  // caption read as one object.
+  static const EdgeInsets _attachmentBubblePadding = EdgeInsets.zero;
   static const double _senderIconSize = 28;
   static const Duration _groupingTimeThreshold = Duration(seconds: 60);
 
@@ -601,8 +605,14 @@ class _MessageWidgetState extends State<MessageWidget>
       // For text and non-image/described attachments, use the colored bubble.
       // Media attachments take a tighter padding than text — tune the two
       // _*BubblePadding constants independently.
-      final EdgeInsets bubblePadding =
-          (widget.message.content.type == MessageType.attachment ||
+      // A message that is one link draws its card edge to edge: no bubble
+      // padding, the link text keeps its own (_buildTextWithLinkPreview).
+      final bool isLinkCard = widget.message.content.type == MessageType.text &&
+          widget.message.content.value is String &&
+          _singleUrl(widget.message.content.value as String) != null;
+      final EdgeInsets bubblePadding = isLinkCard
+          ? EdgeInsets.zero
+          : (widget.message.content.type == MessageType.attachment ||
                   widget.message.content.type == MessageType.remoteAttachment ||
                   widget.message.content.type == MessageType.multiRemoteAttachment)
               ? _attachmentBubblePadding
@@ -633,7 +643,10 @@ class _MessageWidgetState extends State<MessageWidget>
                     // color you choose is never the color you get — white
                     // comes out grey, and every dark tone comes out black.
                     // See _bubbleFg for the contrast rule that makes this safe.
-                    color: _bubbleFill,
+                    // A one-link message paints its colour under the text
+                    // part only (_buildTextWithLinkPreview): under a card
+                    // it showed as a fringe at the card's edges.
+                    color: isLinkCard ? null : _bubbleFill,
                     borderRadius: bubbleBorderRadius,
                   ),
                   child: _buildContent(context),
@@ -1408,6 +1421,13 @@ class _MessageWidgetState extends State<MessageWidget>
     return BigInt.parse('$whole$frac');
   }
 
+  static const _audioExts = ['.m4a', '.mp3', '.aac', '.wav', '.ogg', '.oga', '.opus'];
+  bool _isAudioAttachment(AttachmentContent a) {
+    if (a.mimeType.startsWith('audio/')) return true;
+    final name = a.filename.toLowerCase();
+    return _audioExts.any(name.endsWith);
+  }
+
   Widget _buildAttachmentContent(dynamic content, ThemeData theme, BuildContext context) {
     // Try to convert to AttachmentContent if it's not already
     AttachmentContent? attachmentContent = _parseAttachmentContent(content);
@@ -1491,6 +1511,39 @@ class _MessageWidgetState extends State<MessageWidget>
             if (attachmentContent.description != null && attachmentContent.description!.isNotEmpty)
               _buildAttachmentDescription(attachmentContent.description!, theme),
           ],
+        );
+      } else if (_isAudioAttachment(attachmentContent) &&
+          attachmentContent.data.isNotEmpty) {
+        // Voice note / audio file (chat_audio_bubble): the post card's audio
+        // row, playing the bytes we already hold (inline, or decrypted from a
+        // RemoteAttachment by _loadRemoteAttachment). No scope above it, so a
+        // tap plays it; one row plays at a time app-wide.
+        final isVoiceNote =
+            attachmentContent.filename.startsWith('voice_note_');
+        return SizedBox(
+          // Half the screen, so the scrub line is long enough to drag
+          // comfortably.
+          width: MediaQuery.of(context).size.width * 0.5,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: PostAudioRow(
+                  bytes: attachmentContent.data,
+                  filename: attachmentContent.filename,
+                  mimeType: attachmentContent.mimeType,
+                  title: isVoiceNote
+                      ? context.l10n.messageInputVoiceNote
+                      : attachmentContent.filename,
+                  color: _bubbleFg,
+                  showLoopAndMute: false,
+                ),
+              ),
+              if (caption.isNotEmpty)
+                _buildAttachmentDescription(caption, theme),
+            ],
+          ),
         );
       } else if ((isVideoMime(attachmentContent.mimeType) ||
               isVideoFilename(attachmentContent.filename)) &&
@@ -2444,26 +2497,93 @@ class _MessageWidgetState extends State<MessageWidget>
     return '${text.substring(0, maxLength)}...';
   }
 
-  /// Build text content — single-URL messages get a preview card, mixed text gets clickable links only.
-  Widget _buildTextWithLinkPreview(String text) {
+  /// The URL when the message is one link and nothing else, else null.
+  String? _singleUrl(String text) {
     final trimmed = text.trim();
-    final urlMatch = LinkPreviewUtils.urlRegex.firstMatch(trimmed);
+    final m = LinkPreviewUtils.urlRegex.firstMatch(trimmed);
+    if (m == null || m.start != 0 || m.end != trimmed.length) return null;
+    return m.group(0);
+  }
 
-    // Single URL, nothing else → show clickable link + preview card
-    if (urlMatch != null &&
-        urlMatch.start == 0 &&
-        urlMatch.end == trimmed.length) {
-      final url = urlMatch.group(0)!;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildTextWithClickableLinks(text),
-          LinkPreviewWidget(url: url),
-        ],
+  /// Whether this one-link message's card is on screen (told by the card).
+  bool _linkCardShown = false;
+
+  /// Build text content: a message that is one link gets a card, mixed text
+  /// gets clickable links only. The card fills the bubble edge to edge, like a
+  /// captioned photo. Our profile card sits on top of the link; a web preview
+  /// under it; a post link hides the link and reads "x shared a post:" over
+  /// the post. The bubble's colour is painted under the text part only, never
+  /// under a card (see isLinkCard), and the text part is rounded as a whole
+  /// bubble until a card is on screen.
+  Widget _buildTextWithLinkPreview(String text) {
+    final url = _singleUrl(text);
+    if (url == null) return _buildTextWithClickableLinks(text);
+    final isPost = LinkPreviewWidget.isPostLink(url);
+    final isContact = !isPost && LinkPreviewWidget.isContactLink(url);
+    // A shared post or contact: "x shared a …:" in place of the link, card under it.
+    final isShare = isPost || isContact;
+    final cardOnTop = !isShare && LinkPreviewWidget.isOwnCard(url);
+    final r = bubbleBorderRadius;
+    final top = BorderRadius.only(topLeft: r.topLeft, topRight: r.topRight);
+    final bottom =
+        BorderRadius.only(bottomLeft: r.bottomLeft, bottomRight: r.bottomRight);
+    final card = LinkPreviewWidget(
+      url: url,
+      borderRadius: cardOnTop ? top : bottom,
+      onShown: (shown) {
+        if (mounted && shown != _linkCardShown) {
+          setState(() => _linkCardShown = shown);
+        }
+      },
+    );
+    final sender = widget.senderContact?.displayName ??
+        _formatSenderAddress(
+            widget.message.senderInboxId ?? widget.message.senderAddress);
+    final Widget words = isShare
+        ? Text(
+            isPost
+                ? (isMe
+                    ? context.l10n.messageWidgetYouSharedPost
+                    : context.l10n.messageWidgetSharedPost(sender))
+                : (isMe
+                    ? context.l10n.messageWidgetYouSharedContact
+                    : context.l10n.messageWidgetSharedContact(sender)),
+            style: TextStyle(color: _bubbleFg, fontSize: 16),
+          )
+        : _buildTextWithClickableLinks(text);
+    final textPart = DecoratedBox(
+      decoration: BoxDecoration(
+        color: _bubbleFill,
+        borderRadius: !_linkCardShown ? r : (cardOnTop ? bottom : top),
+      ),
+      child: Padding(padding: _textBubblePadding, child: words),
+    );
+    return LayoutBuilder(builder: (context, constraints) {
+      final double w = constraints.hasBoundedWidth
+          ? min(constraints.maxWidth, 320.0)
+          : 300.0;
+      return SizedBox(
+        width: w,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: cardOnTop
+              ? [card, textPart]
+              // A web preview's fill is see-through: it keeps the bubble's
+              // colour under it, on its own rounded corners.
+              : [
+                  textPart,
+                  if (isShare)
+                    card
+                  else
+                    DecoratedBox(
+                      decoration:
+                          BoxDecoration(color: _bubbleFill, borderRadius: bottom),
+                      child: card,
+                    ),
+                ],
+        ),
       );
-    }
-
-    return _buildTextWithClickableLinks(text);
+    });
   }
 
   /// Build text with clickable URL links, honoring the trim setting.

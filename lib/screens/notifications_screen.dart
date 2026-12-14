@@ -496,7 +496,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ? () => _openTransfer(e)
                   : kSocialKinds.contains(item.kind)
                       ? () => _openSocial(item)
-                      : () => AppNav.toProfile(context, primary),
+                      : () {
+                          // A profile row ("updated their bio") closes the
+                          // notifications too, like the avatar does.
+                          _dismiss();
+                          AppNav.toProfile(context, primary);
+                        },
             );
           },
         );
@@ -531,6 +536,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       ok = false;
     }
     if (ok || !mounted) return;
+    _dismiss();
     AppNav.toProfile(context, e.actor);
   }
 

@@ -26,6 +26,10 @@ import 'package:publicos_desktop/utils/media_dimensions.dart';
 import 'package:publicos_desktop/utils/media_mime.dart';
 import 'package:publicos_desktop/utils/media_picker.dart';
 import 'package:publicos_desktop/utils/audio_picker.dart';
+import 'package:publicos_desktop/utils/document_picker.dart';
+import 'package:publicos_desktop/utils/open_file.dart';
+import 'package:publicos_desktop/widgets/post_file_tile.dart';
+import 'package:publicos_desktop/utils/compose_link.dart';
 import 'package:publicos_desktop/utils/video_poster.dart';
 import 'package:publicos_desktop/widgets/post_audio_row.dart';
 import 'package:publicos_desktop/widgets/error/write_error_dispatcher.dart';
@@ -96,6 +100,11 @@ class ComposePostPage extends StatefulWidget {
   /// under the post. An edit keeps the quote its post already has.
   final PostPointer? quote;
 
+  /// A new post filled in from a compose link (`/compose?…`): text fields
+  /// set at once, its media fetched and uploaded like picks. Nothing posts
+  /// until the user presses Post.
+  final ComposePrefill? prefill;
+
   const ComposePostPage({
     super.key,
     this.channels = const [],
@@ -108,6 +117,7 @@ class ComposePostPage extends StatefulWidget {
     this.forcedChannelIsPrivate = false,
     this.onPostSaved,
     this.quote,
+    this.prefill,
   });
 
   /// The channel the user last posted to from the picker, remembered per
@@ -215,6 +225,17 @@ class _DraftMedia {
         isAudio = true,
         isPrivate = false;
 
+  /// A document for the carousel (the Document button): no pixels, no
+  /// poster; shown as the card's file tile, uploaded with its type named.
+  _DraftMedia.document(PickedDocument p)
+      : file = null,
+        bytes = p.bytes,
+        filename = p.filename,
+        mimeType = p.mimeType,
+        isVideo = false,
+        isAudio = false,
+        isPrivate = false;
+
   _DraftMedia.remote(PostMedia remote, {this.server})
       : file = null,
         bytes = null,
@@ -247,6 +268,11 @@ class _DraftMedia {
   /// The `audio` slot's item: no pixels, no poster; the upload names its
   /// type explicitly and the row learns its [durationSeconds].
   final bool isAudio;
+
+  /// A file, not media: the card draws it as `PostFileTile` (the same MIME
+  /// test, `PostMediaItem.isFile`), so the composer does too.
+  bool get isDocument =>
+      !isAudio && PostMediaItem(url: '', mimeType: mimeType).isFile;
 
   /// Audio: what the player reported once it opened the file; signed as
   /// `duration_in_seconds` at Post.
@@ -455,6 +481,8 @@ class _ComposePostPageState extends State<ComposePostPage> {
       _channel = widget.initialChannel ??
           (widget.channels.isNotEmpty ? widget.channels.first : null);
     }
+    final prefill = _isEdit ? null : widget.prefill;
+    if (prefill != null) _applyPrefill(prefill);
     _bodyCtrl.addListener(() => setState(() {}));
     _titleCtrl.addListener(() => setState(() {}));
     _urlCtrl.addListener(() => setState(() {}));
@@ -734,7 +762,14 @@ class _ComposePostPageState extends State<ComposePostPage> {
     // toggle (`_mediaPost`); it means nothing without a hero, so it goes
     // as false then.
     final heroes = [for (final m in _heroes) m.media!];
-    final support = [for (final m in _support) m.media!];
+    // A freshly picked document travels with its filename as its title (the
+    // stored URL is a hash, often `.bin`); an edited one keeps its own.
+    final support = [
+      for (final m in _support)
+        m.isDocument && m.bytes != null && m.filename.isNotEmpty
+            ? m.media!.copyWith(title: m.filename)
+            : m.media!,
+    ];
     final mediaPost = _heroes.isNotEmpty && _mediaPost;
     // The sound track: the upload's object plus what only the composer
     // knows: the author's loop intent, the duration the row read, and a
@@ -874,7 +909,7 @@ class _ComposePostPageState extends State<ComposePostPage> {
   Future<void> _measure(_DraftMedia m) async {
     // Audio has no pixels and no poster; its duration comes from the row's
     // player (`onDuration`), not from here.
-    if (m.isAudio) return;
+    if (m.isAudio || m.isDocument) return;
     if (m.isVideo) {
       final poster = await videoPosterOf(
         file: m.file,
@@ -925,7 +960,9 @@ class _ComposePostPageState extends State<ComposePostPage> {
       await m.measuring;
       // Audio names its type: neither Core's sniffer nor the server's can
       // tell a headerless mp3 or a wav from a blob (both would answer 415).
-      final mimeType = m.isAudio ? m.mimeType : null;
+      // A document names its type too (from its extension; Core's sniffer
+      // knows only media).
+      final mimeType = (m.isAudio || m.isDocument) ? m.mimeType : null;
       if (toPrivate) {
         final resp = await PublicOSSsp.uploadPedia(
           bytes,
@@ -1182,6 +1219,65 @@ class _ComposePostPageState extends State<ComposePostPage> {
   // Picks
   // ---------------------------------------------------------------------------
 
+  /// A compose link's text fields, before the first frame.
+  void _applyPrefill(ComposePrefill p) {
+    if (p.title.isNotEmpty) {
+      _titleCtrl.text = p.title;
+      _showTitle = true;
+    }
+    if (p.summary.isNotEmpty) {
+      _summaryCtrl.text = p.summary;
+      _showSummary = true;
+    }
+    if (p.link.isNotEmpty) {
+      _urlCtrl.text = p.link;
+      _showUrl = true;
+    }
+    if (p.text.isNotEmpty) _bodyCtrl.text = p.text;
+    if (p.language != null) _language = p.language!;
+    if (p.tags.isNotEmpty) {
+      _tags.addAll(p.tags);
+      _showTags = true;
+    }
+    if (p.hasMedia) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _fetchPrefillMedia(p));
+    }
+  }
+
+  /// A compose link's media: fetched in order, each then measured and
+  /// uploaded like a pick. A file that cannot be fetched is left out, and
+  /// the user is told once.
+  Future<void> _fetchPrefillMedia(ComposePrefill p) async {
+    debugPrint('[compose] link media: ${p.heroes.length} hero, ${p.media.length} media');
+    var failed = 0;
+    Future<void> into(List<_DraftMedia> list, List<Uri> urls, int limit) async {
+      for (final u in urls) {
+        if (!mounted) return;
+        if (list.length >= limit) break;
+        final picked = await fetchLinkMedia(u);
+        if (!mounted) return;
+        if (picked == null) {
+          debugPrint('[compose] link media failed: $u');
+          failed++;
+          continue;
+        }
+        final m = _DraftMedia.local(picked);
+        final firstHero = identical(list, _heroes) && _heroes.isEmpty;
+        setState(() {
+          list.add(m);
+          if (firstHero) _mediaPost = m.isVideo;
+        });
+        _startMeasure(m);
+        _startUpload(m);
+      }
+    }
+    await into(_heroes, p.heroes, _maxHeroItems);
+    await into(_support, p.media, _maxSupportItems);
+    if (failed > 0 && mounted) {
+      _showError(context.l10n.composePostPageLinkMediaFailed(failed));
+    }
+  }
+
   /// Hero: a multi-pick of images and videos appended to the heroes, up to
   /// the standard's 30. One hero is the banner the card shows under the
   /// title; several are its hero pager, swiped together.
@@ -1213,6 +1309,39 @@ class _ComposePostPageState extends State<ComposePostPage> {
         _audio = m;
         _audioLoop = _heroes.isNotEmpty; // ambient under a hero, by default
       });
+      _startUpload(m);
+    } finally {
+      if (mounted) setState(() => _isPicking = false);
+    }
+  }
+
+  /// Document: one file (a PDF, a sheet, a zip...) appended to the support
+  /// media, where the card shows it as a file tile. Chat's picker; a photo
+  /// or a clip picked here goes in as media, as it does in chat.
+  Future<void> _onAddDocument() async {
+    if (_isPicking || _isSaving) return;
+    if (_remainingSupportSlots <= 0) {
+      _showError(context.l10n.composePostPageMediaLimit(_maxSupportItems));
+      return;
+    }
+    setState(() => _isPicking = true);
+    try {
+      final p = await pickDocument(context: context);
+      if (!mounted || p == null) return;
+      final isImage = p.mimeType.startsWith('image/');
+      final isVideo = p.mimeType.startsWith('video/');
+      final m = (isImage || isVideo)
+          ? _DraftMedia.local(PickedMedia(
+              file: XFile.fromData(p.bytes,
+                  name: p.filename, mimeType: p.mimeType),
+              bytes: p.bytes,
+              filename: p.filename,
+              mimeType: p.mimeType,
+              isVideo: isVideo,
+            ))
+          : _DraftMedia.document(p);
+      setState(() => _support.add(m));
+      if (isImage || isVideo) _startMeasure(m);
       _startUpload(m);
     } finally {
       if (mounted) setState(() => _isPicking = false);
@@ -1428,9 +1557,11 @@ class _ComposePostPageState extends State<ComposePostPage> {
                 onAddHero: _onAddHero,
                 onAddAudio: _onAddAudio,
                 onAddMedia: _onAddSupport,
+                onAddDocument: _onAddDocument,
                 heroCount: _heroes.length,
                 audioActive: _audio != null,
-                mediaCount: _support.length,
+                mediaCount: _support.where((m) => !m.isDocument).length,
+                documentCount: _support.where((m) => m.isDocument).length,
                 onToggleTitle: () => setState(() {
                   _showTitle = !_showTitle;
                   if (!_showTitle) _titleCtrl.clear();
@@ -1882,6 +2013,30 @@ class _ComposePostPageState extends State<ComposePostPage> {
   }) {
     final items = _support;
     final canAdd = _remainingSupportSlots > 0;
+    // A lone document is a square tile the carousel's height, so it sits
+    // with the photos instead of stretching into a wide row.
+    if (items.length == 1 && items[0].isDocument) {
+      const side = PostCard.mediaTileHeight;
+      return Padding(
+        padding: EdgeInsets.only(left: startInset, right: 16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _DraftTile(
+              media: items[0],
+              onRemove: () => _drop(items[0]),
+              width: side,
+              height: side,
+              radius: 14,
+            ),
+            if (canAdd) ...[
+              const SizedBox(width: 8),
+              _AddMediaTile(onTap: _onAddSupport, width: 120, height: side),
+            ],
+          ],
+        ),
+      );
+    }
     if (items.length == 1) {
       return Padding(
         padding: EdgeInsets.only(left: startInset, right: 16),
@@ -2442,7 +2597,26 @@ class _DraftTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final br = BorderRadius.circular(radius);
     Widget face;
-    if (natural) {
+    if (media.isDocument) {
+      // The card's own file tile (a lone one is its compact row). No tap:
+      // in the composer it is a preview, not a link.
+      face = IgnorePointer(
+        child: PostFileTile(
+          item: PostMediaItem(
+            url: media.url ?? '',
+            mimeType: media.mimeType,
+            title: media.filename.isNotEmpty
+                ? media.filename
+                : media.media?.title,
+            sizeInBytes: media.bytes?.length ?? media.media?.sizeInBytes,
+          ),
+          width: natural ? null : width,
+          height: natural ? null : height,
+          borderRadius: br,
+          compact: natural,
+        ),
+      );
+    } else if (natural) {
       // The local source first, for as long as the page lives: a picked
       // image from its bytes, a picked clip PLAYING from its bytes (the
       // upload is the app's business). Only a remote-born
@@ -2502,6 +2676,30 @@ class _DraftTile extends StatelessWidget {
         children: [
           face,
           _UploadScrim(media: media, ringSize: natural ? 32 : 24),
+          // A document opens from the tile, bottom-right, so the poster can
+          // check it is the file they meant to attach.
+          if (media.isDocument && media.bytes != null)
+            Positioned(
+              bottom: 8,
+              right: 8,
+              child: _RemoveButton(
+                icon: Icons.open_in_new_rounded,
+                pad: 5,
+                size: 14,
+                onTap: () async {
+                  final ok = await openFileWithSystem(
+                    bytes: media.bytes!,
+                    filename: media.filename,
+                    mimeType: media.mimeType,
+                  );
+                  if (!ok && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(context.l10n.documentOpenFailed)),
+                    );
+                  }
+                },
+              ),
+            ),
           // A video's top-right corner belongs to the player's expand
           // button, so a video's × always sits bottom-right (compact too).
           Positioned(
@@ -2730,10 +2928,13 @@ class _RemoveButton extends StatelessWidget {
   final VoidCallback onTap;
   final double pad;
   final double size;
+  /// The glyph; the remove × unless another round action reuses the look.
+  final IconData icon;
   const _RemoveButton({
     required this.onTap,
     required this.pad,
     required this.size,
+    this.icon = Icons.close_rounded,
   });
 
   @override
@@ -2746,7 +2947,7 @@ class _RemoveButton extends StatelessWidget {
         customBorder: const CircleBorder(),
         child: Padding(
           padding: EdgeInsets.all(pad),
-          child: Icon(Icons.close_rounded, size: size, color: Colors.white),
+          child: Icon(icon, size: size, color: Colors.white),
         ),
       ),
     );
@@ -3610,6 +3811,7 @@ class _Toolbar extends StatelessWidget {
   final VoidCallback onAddHero;
   final VoidCallback onAddAudio;
   final VoidCallback onAddMedia;
+  final VoidCallback onAddDocument;
   final VoidCallback onToggleTitle;
   final VoidCallback onToggleSummary;
   final VoidCallback onToggleLink;
@@ -3624,6 +3826,9 @@ class _Toolbar extends StatelessWidget {
   final int heroCount;
   final int mediaCount;
 
+  /// Documents among the support items (the Document button's count).
+  final int documentCount;
+
   /// The draft holds its sound track (one at most; a pick replaces it).
   final bool audioActive;
   final PostLayoutMode layout;
@@ -3633,6 +3838,7 @@ class _Toolbar extends StatelessWidget {
     required this.onAddHero,
     required this.onAddAudio,
     required this.onAddMedia,
+    required this.onAddDocument,
     required this.audioActive,
     required this.onToggleTitle,
     required this.onToggleSummary,
@@ -3644,6 +3850,7 @@ class _Toolbar extends StatelessWidget {
     required this.tagsActive,
     required this.heroCount,
     required this.mediaCount,
+    required this.documentCount,
     required this.layout,
     required this.onLayout,
   });
@@ -3709,6 +3916,13 @@ class _Toolbar extends StatelessWidget {
                       active: mediaCount > 0,
                       count: mediaCount,
                       onTap: onAddMedia,
+                    ),
+                    _ToolBtn(
+                      icon: Icons.attach_file_rounded,
+                      tooltip: context.l10n.composePostPageTooltipDocument,
+                      active: documentCount > 0,
+                      count: documentCount,
+                      onTap: onAddDocument,
                     ),
                     _ToolBtn(
                       icon: Icons.tag_rounded,

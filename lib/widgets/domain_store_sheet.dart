@@ -10,6 +10,7 @@ import 'package:publicos_desktop/widgets/pixel_rain_loading_widget.dart';
 import 'package:publicos_desktop/widgets/system_app_scaffold.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/widgets/error/error_l10n.dart';
+import 'package:publicos_desktop/utils/deep_links.dart';
 
 /// Opens the unified **Domain Store** as a tall draggable sheet. Reused from
 /// onboarding (Your Domain) and — later — the account center, which already
@@ -112,6 +113,9 @@ class _DomainStoreSheetState extends State<_DomainStoreSheet> {
   int _searchSeq = 0; // drops out-of-order resolves (mirrors _quoteSeq)
   Contact? _searchedContact; // the holder, if the searched name is taken
   int? _claimStatus; // 0 avail · 1 evictable · 2 blocked · 3 cooldown · 4 yours
+  // Status 3 split: a reserved name is a cooldown over a year away (the genesis
+  // list pins 500 years); a short one is a name freed by its holder.
+  bool _reserved = false;
   NameValidationResult? _validation; // format check on the typed name
   NameTierLimits? _tierLimits; // governance-set name min/max, read once
 
@@ -229,6 +233,7 @@ class _DomainStoreSheetState extends State<_DomainStoreSheet> {
           _searching = false;
           _searchedContact = null;
           _claimStatus = null;
+          _reserved = false;
           _quote = null;
           _loadingQuote = false;
         });
@@ -248,6 +253,7 @@ class _DomainStoreSheetState extends State<_DomainStoreSheet> {
       setState(() {
         _searchedContact = null;
         _claimStatus = null;
+          _reserved = false;
       });
       return;
     }
@@ -260,6 +266,7 @@ class _DomainStoreSheetState extends State<_DomainStoreSheet> {
       _searching = true;
       _searchedContact = null;
       _claimStatus = null;
+          _reserved = false;
     });
     Contact? contact;
     int? status;
@@ -276,6 +283,14 @@ class _DomainStoreSheetState extends State<_DomainStoreSheet> {
     try {
       status = await PublicOSAccounts.getNameClaimStatus(q);
     } catch (_) {}
+    var reserved = false;
+    if (status == 3) {
+      try {
+        final until = await PublicOSAccounts.getNameCooldownUntil(q);
+        final nowSec = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+        reserved = until.toInt() - nowSec > 365 * 86400;
+      } catch (_) {}
+    }
     // Only the latest in-flight resolve wins → an earlier, slower read of a
     // different name (the debounce cancels the timer, not the started request)
     // can't clobber the current one's results.
@@ -283,6 +298,7 @@ class _DomainStoreSheetState extends State<_DomainStoreSheet> {
     setState(() {
       _searchedContact = contact;
       _claimStatus = status;
+      _reserved = reserved;
       _searching = false;
     });
   }
@@ -720,7 +736,7 @@ class _DomainStoreSheetState extends State<_DomainStoreSheet> {
       0 => (context.l10n.domainStatusAvailable, tokens.connectedAccent),
       1 => (context.l10n.domainStatusLapsed, const Color(0xFFFFAB40)),
       2 => (context.l10n.domainStatusTaken, tokens.textDim),
-      3 => (context.l10n.domainStatusCooldown, tokens.textDim),
+      3 => (_reserved ? context.l10n.domainStatusReserved : context.l10n.domainStatusCooldown, tokens.textDim),
       4 => (context.l10n.domainStatusYours, tokens.connectedAccent),
       _ => (_searching ? context.l10n.domainChecking : '—', tokens.textDim),
     };
@@ -764,7 +780,62 @@ class _DomainStoreSheetState extends State<_DomainStoreSheet> {
         ),
       ];
     }
+    if (!_isOwnNameFocused && _effectiveClaimStatus == 3 && _reserved) {
+      return [
+        const SizedBox(height: 6),
+        _reservedNote(tokens),
+      ];
+    }
     return const [];
+  }
+
+  // Re-point both on a genesis (accounts are CREATE-deployed): the publicos org
+  // (registry key PUBLICOS_ROOT_ORG) and jmsl; Zocalo is the org's tab
+  // `rss.publicos`, jmsl's inbox label is `publicbox`.
+  static const String _kZocaloLink =
+      'https://publicos.dev/publicosAddress/0x814f894Eb8F1B36b615baeCB7c4a35eBACa739bD/tab/rss.publicos';
+  static const String _kJmslChatLink =
+      'https://publicos.dev/publicosAddress/0xcdac50Be80cAB95Ab6C989CF80f69D1C5F04d039/chat/publicbox';
+
+  Future<void> _openReservedLink(String url) async {
+    Navigator.of(context).maybePop();
+    DeepLinks.handle(url);
+  }
+
+  /// Under a reserved name: who to write to when you think it is yours.
+  Widget _reservedNote(GlassTokens tokens) {
+    final style = TextStyle(fontSize: 12, color: tokens.textDim, height: 1.35);
+    final link = TextStyle(
+        fontSize: 12, color: tokens.connectedAccent, fontWeight: FontWeight.w600, height: 1.35);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Icons.lock_outline_rounded, size: 14, color: tokens.textDim),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(context.l10n.domainReservedNote, style: style),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 14,
+                children: [
+                  GestureDetector(
+                    onTap: () => _openReservedLink(_kZocaloLink),
+                    child: Text(context.l10n.domainReservedZocalo, style: link),
+                  ),
+                  GestureDetector(
+                    onTap: () => _openReservedLink(_kJmslChatLink),
+                    child: Text(context.l10n.domainReservedJmsl, style: link),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   /// Maps the canonical validator's reason to a short message (mirrors the
@@ -1073,6 +1144,7 @@ class _DomainStoreSheetState extends State<_DomainStoreSheet> {
       case 2:
         return none(Icons.block_rounded, context.l10n.domainBtnNameTaken);
       case 3:
+        if (_reserved) return none(Icons.lock_outline_rounded, context.l10n.domainBtnReserved);
         return none(Icons.hourglass_bottom_rounded, context.l10n.domainBtnOnCooldown);
       case 0:
       case 1:
@@ -1338,6 +1410,7 @@ class _DomainStoreSheetState extends State<_DomainStoreSheet> {
         _validation = null;
         _searchedContact = null;
         _claimStatus = null;
+          _reserved = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

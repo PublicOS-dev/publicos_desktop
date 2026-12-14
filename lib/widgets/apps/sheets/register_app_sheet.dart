@@ -218,8 +218,82 @@ class _RegisterAppSheetState extends State<_RegisterAppSheet> {
           helper: l10n.registerAppSheetIconUrlHelper,
           keyboardType: TextInputType.url,
         ),
+        if (_isEditMode) ...[
+          const SizedBox(height: 32),
+          Center(
+            child: TextButton.icon(
+              onPressed: _isLoading ? null : _deleteApp,
+              icon: Icon(Icons.delete_outline, color: tokens.softDanger, size: 18),
+              label: Text(
+                l10n.registerAppSheetDeleteButton,
+                style: TextStyle(
+                  fontFamily: 'SpaceGrotesk',
+                  color: tokens.softDanger,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
+  }
+
+  /// The owner removes the app from the registry. The warning comes first:
+  /// the name becomes free for anyone, and everyone who saved it loses it
+  /// (their apps list drops it silently on its next refresh).
+  Future<void> _deleteApp() async {
+    final l10n = context.l10n;
+    final tokens = GlassTokens.of(context);
+    final app = widget.existingApp!;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: tokens.surfaceDeep,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: tokens.borderSubtle),
+        ),
+        title: Text(l10n.registerAppSheetDeleteTitle(app.displayName),
+            style: TextStyle(color: tokens.starkWhite, fontSize: 16)),
+        content: Text(l10n.registerAppSheetDeleteBody(app.appName),
+            style: TextStyle(color: tokens.textDim, fontSize: 13)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.dlgCancel,
+                style: TextStyle(color: tokens.textDim)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.registerAppSheetDeleteButton,
+                style: TextStyle(color: tokens.softDanger)),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _isLoading = true);
+    try {
+      final removed = await PublicOSAppRegistry.removeApp(app.appName);
+      if (!removed) throw Exception('Failed to delete app');
+      await PublicOSAppRegistry.removeBookmark(
+          app.appName, app.ownerAccountAddress);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(l10n.registerAppSheetDeletedSnack(app.displayName))));
+        Navigator.pop(context);
+        widget.onSuccess?.call();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(l10n.registerAppSheetDeleteFailed(
+                localizedError(l10n, PublicOS.lastError ?? e)))));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   Widget _buildMetadataStep(GlassTokens tokens) {

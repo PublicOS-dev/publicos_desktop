@@ -26,19 +26,31 @@ class QuotedPosts {
 
   static String _key(PostPointer p) => '${p.url}#${p.hash ?? ''}';
 
+  /// How long one read of the original may take.
+  static const _tryTimeout = Duration(seconds: 8);
+
+  /// One read of the original; null on any failure, a timeout included.
+  static Future<Post?> _try(PostPointer pointer) => PublicOSChannels
+      .getQuotedPost(pointer)
+      .timeout(_tryTimeout)
+      .then((r) => r.success ? r.data : null)
+      .catchError((_) => null);
+
   /// The original, or null when it is gone, gated, or not the post that was
   /// quoted. Every "no" reads the same to the reader: not available.
+  /// One try with a timeout, then ONE retry; the card shows the same
+  /// "not available" either way.
   static Future<Post?> read(PostPointer pointer) {
     final key = _key(pointer);
-    return _reads[key] ??=
-        PublicOSChannels.getQuotedPost(pointer).then((r) async {
-      final post = r.success ? r.data : null;
+    return _reads[key] ??= () async {
+      final post = await _try(pointer) ?? await _try(pointer);
       if (post == null) {
         _reads.remove(key);
         return null;
       }
       return _fresh[key] = await _stamp(post, pointer);
-    }).catchError((_) {
+    }()
+        .catchError((_) {
       _reads.remove(key);
       return null;
     });

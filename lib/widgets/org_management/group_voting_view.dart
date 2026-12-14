@@ -1405,6 +1405,19 @@ class _GroupVotingViewState extends State<GroupVotingView> {
             trailing: Icon(Icons.chevron_right_rounded, color: tokens.textDim, size: 20),
             onTap: _openDelegateSheet,
           ),
+        // The org's name: renaming is a CHANGE_NAME (49) vote that also pays
+        // the new name's domain from the org's Safe (org_domain_name_change_ui).
+        _SettingsRow(
+          tokens: tokens,
+          icon: Icons.badge_outlined,
+          title: context.l10n.groupVotingViewName,
+          subtitle: widget.contact?.publicosDisplayName ??
+              context.l10n.groupVotingViewNameSubtitle,
+          trailing: Icon(Icons.chevron_right_rounded, color: tokens.textDim, size: 20),
+          onTap: widget.isOrgMember
+              ? () => _startProposal(ManagementVoteAction.changeName)
+              : null,
+        ),
         // Governance knobs — quorum + vote duration (org self-service, 58/59).
         _SettingsRow(
           tokens: tokens,
