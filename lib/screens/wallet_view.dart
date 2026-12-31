@@ -825,17 +825,18 @@ class WalletViewState extends State<WalletView> {
                   padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
                   child: Row(
                     children: [
-                      Text(
-                        context.l10n.walletSettingsTitle,
-                        style: TextStyle(
-                          fontFamily: 'SpaceGrotesk',
-                          color: tokens.starkWhite,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.4,
+                      Expanded(
+                        child: Text(
+                          context.l10n.walletSettingsTitle,
+                          style: TextStyle(
+                            fontFamily: 'SpaceGrotesk',
+                            color: tokens.starkWhite,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.4,
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       IconButton(
                         icon: Icon(Icons.close_rounded,
                             color: tokens.starkWhite),
@@ -923,17 +924,18 @@ class WalletViewState extends State<WalletView> {
                   padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
                   child: Row(
                     children: [
-                      Text(
-                        context.l10n.walletSelectManagerTitle,
-                        style: TextStyle(
-                          fontFamily: 'SpaceGrotesk',
-                          color: tokens.starkWhite,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.4,
+                      Expanded(
+                        child: Text(
+                          context.l10n.walletSelectManagerTitle,
+                          style: TextStyle(
+                            fontFamily: 'SpaceGrotesk',
+                            color: tokens.starkWhite,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.4,
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       IconButton(
                         icon: Icon(Icons.close_rounded,
                             color: tokens.starkWhite),
@@ -2485,15 +2487,16 @@ class WalletViewState extends State<WalletView> {
             ),
           ),
           const SizedBox(width: 10),
-          Text(
-            short,
-            style: TextStyle(
-              color: tokens.textDim,
-              fontSize: 11.5,
-              fontFamily: 'monospace',
+          Expanded(
+            child: Text(
+              short,
+              style: TextStyle(
+                color: tokens.textDim,
+                fontSize: 11.5,
+                fontFamily: 'monospace',
+              ),
             ),
           ),
-          const Spacer(),
           IconButton(
             icon: Icon(Icons.close_rounded, size: 18, color: tokens.textDim),
             onPressed: () => Navigator.of(ctx).pop(),
@@ -3568,7 +3571,7 @@ class _AddWalletSheetState extends State<_AddWalletSheet>
       final deadline = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600;
       uri = Uri.parse(
           'https://publicos.dev/Link_ethereum_wallet?account=${account.eip55With0x}'
-          '&wdm=${wdm.eip55With0x}&deadline=$deadline&return=app&debug=1');
+          '&wdm=${wdm.eip55With0x}&deadline=$deadline&return=app');
       _mmLog('_openLinkingPage: EVM wdm=${wdm.eip55With0x} deadline=$deadline');
     } else {
       uri = Uri.parse(
@@ -3608,12 +3611,10 @@ class _AddWalletSheetState extends State<_AddWalletSheet>
     }
     final deadline = DateTime.now().millisecondsSinceEpoch ~/ 1000 + 3600;
     // No scheme on the dapp segment — MetaMask strips it (origin.slice(8)).
-    // &debug=1 turns on the in-page debug log on the signing page (no devtools
-    // in MetaMask's in-app browser); strip it before public launch.
     final path = 'publicos.dev/Link_ethereum_wallet'
         '?account=${account.eip55With0x}'
         '&wdm=${wdm.eip55With0x}'
-        '&deadline=$deadline&return=app&debug=1';
+        '&deadline=$deadline&return=app';
     final mm = Uri.parse('https://link.metamask.io/dapp/$path');
     _mmLog('_openMetaMask: wdm=${wdm.eip55With0x} deadline=$deadline');
     _mmLog('_openMetaMask: deeplink=$mm');

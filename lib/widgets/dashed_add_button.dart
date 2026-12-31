@@ -42,12 +42,14 @@ class DashedAddButton extends StatelessWidget {
               children: [
                 Icon(icon, size: 18, color: tokens.starkWhite),
                 const SizedBox(width: 12),
-                Text(
-                  label,
-                  style: TextStyle(
-                    color: tokens.starkWhite,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                Flexible(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: tokens.starkWhite,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ],

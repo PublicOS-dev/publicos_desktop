@@ -18,7 +18,6 @@ import 'package:publicos_desktop/widgets/org_management/history_sheet.dart';
 import 'package:publicos_desktop/widgets/org_management/members_sheet.dart';
 import 'package:publicos_desktop/widgets/org_management/start_new_vote_sheet.dart';
 import 'package:publicos_desktop/widgets/org_management/voters_sheet.dart';
-import 'package:publicos_desktop/widgets/orgs/manage_group_inbox_ids_sheet.dart';
 import 'package:publicos_desktop/widgets/orgs/pick_org_members_sheet.dart';
 import 'package:publicos_desktop/widgets/pixel_rain_loading_widget.dart';
 import 'package:publicos_desktop/widgets/send_icon.dart';
@@ -30,6 +29,7 @@ import 'package:publicos_desktop/l10n/app_localizations.dart';
 import 'package:publicos_desktop/widgets/error/error_l10n.dart';
 import 'package:publicos_desktop/widgets/error/revert_reason_l10n.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
+import 'package:publicos_desktop/widgets/org_management/vote_action_name.dart';
 
 /// Org Management screen — settings-page idiom (bare section headers + light
 /// glass rows; **no** bordered section cards; **no** floating action button).
@@ -104,7 +104,20 @@ class _GroupVotingViewState extends State<GroupVotingView> {
   // (null / self = not delegated). Loaded only for org members.
   String? _myDelegatee;
 
-  List<Map<String, String>> _registeredInboxIds = const [];
+  /// The delegate left this org: the ballot they carry counts for nobody on
+  /// new proposals until this member picks someone else or votes themselves.
+  /// Only said when the member list was really read (a failed read is empty;
+  /// a good one holds this member).
+  bool get _delegateLeft {
+    final delegatee = _myDelegatee?.toLowerCase();
+    final me = AppStateNotifier.currentMyContact?.publicosAddress?.eip55With0x.toLowerCase();
+    if (delegatee == null || me == null) return false;
+    final members = _memberContacts
+        .map((c) => c.publicosAddress?.eip55With0x.toLowerCase())
+        .toSet();
+    return members.contains(me) && !members.contains(delegatee);
+  }
+
   List<Wallet> _wallets = const [];
 
   double? _safeBalance;
@@ -113,8 +126,8 @@ class _GroupVotingViewState extends State<GroupVotingView> {
   /// splitter for OX? null = not read yet / read failed → no button.
   bool? _splitterActive;
 
-  /// The one open collapsible group ('votes' · 'wallets' · 'records' ·
-  /// 'inboxes'); Votes starts open. Page state only.
+  /// The one open collapsible group ('votes' · 'wallets' · 'records');
+  /// Votes starts open. Page state only.
   String? _openGroup = 'votes';
   void _toggleGroup(String id) =>
       setState(() => _openGroup = _openGroup == id ? null : id);
@@ -174,7 +187,6 @@ class _GroupVotingViewState extends State<GroupVotingView> {
       final results = await Future.wait([
         PublicOSGovernance.getVotingHistory(orgAddress.eip55With0x, since: historySince),
         PublicOSGovernance.getOrgMembers(orgAddress),
-        _loadRegisteredInboxIds(),
         PublicOSWallets.getWallets(orgAddress),
         PublicOSGovernance.getParentOrg(orgAddress),
         PublicOSGovernance.getChildOrgCount(orgAddress),
@@ -192,19 +204,18 @@ class _GroupVotingViewState extends State<GroupVotingView> {
       final votes = results[0] as List<VoteHistoryItem>;
       _historySince = historySince;
       final members = results[1] as List<EthereumAddress>;
-      final inboxIds = results[2] as List<Map<String, String>>;
-      final wallets = results[3] as List<Wallet>;
-      final parentAddress = results[4] as EthereumAddress?;
-      final childCount = results[5] as int;
-      final childAddresses = results[6] as List<EthereumAddress>;
-      final quorumBps = results[7] as BigInt?;
-      final voteDuration = results[8] as BigInt?;
-      final openInfo = results[9] as List<ActiveVoteInfo>;
-      final maxOpen = results[10] as int?;
-      final waitFull = results[11] as bool?;
-      final proposerCap = results[12] as bool?;
-      final vetoer = results[13] as String?;
-      final cancelCooldown = results[14] as int?;
+      final wallets = results[2] as List<Wallet>;
+      final parentAddress = results[3] as EthereumAddress?;
+      final childCount = results[4] as int;
+      final childAddresses = results[5] as List<EthereumAddress>;
+      final quorumBps = results[6] as BigInt?;
+      final voteDuration = results[7] as BigInt?;
+      final openInfo = results[8] as List<ActiveVoteInfo>;
+      final maxOpen = results[9] as int?;
+      final waitFull = results[10] as bool?;
+      final proposerCap = results[11] as bool?;
+      final vetoer = results[12] as String?;
+      final cancelCooldown = results[13] as int?;
 
       final memberContacts = <Contact>[];
       for (final addr in members) {
@@ -264,7 +275,6 @@ class _GroupVotingViewState extends State<GroupVotingView> {
           _cancelCooldown = cancelCooldown ?? 0;
           _memberAddresses = members;
           _memberContacts = memberContacts;
-          _registeredInboxIds = inboxIds;
           _wallets = wallets;
           _parentContact = parentContact;
           _childCount = childCount;
@@ -489,26 +499,6 @@ class _GroupVotingViewState extends State<GroupVotingView> {
       ),
     );
     if (mounted) await _loadAllData();
-  }
-
-  Future<List<Map<String, String>>> _loadRegisteredInboxIds() async {
-    if (widget.contact?.publicosAddress == null) return const [];
-    try {
-      final result = await PublicOSXmtp.getAllAccountInboxIds(
-        widget.contact!.publicosAddress!,
-      );
-      if (result == null || result.inboxIds.isEmpty) return const [];
-      final out = <Map<String, String>>[];
-      for (var i = 0; i < result.inboxIds.length; i++) {
-        out.add({
-          'id': bytes32ToString(result.inboxIds[i]),
-          'label': i < result.labels.length ? result.labels[i] : 'Unlabeled',
-        });
-      }
-      return out;
-    } catch (_) {
-      return const [];
-    }
   }
 
   // ─── Vote actions ─────────────────────────────────────────────────────
@@ -1013,16 +1003,6 @@ class _GroupVotingViewState extends State<GroupVotingView> {
     if (mounted) _loadAllData();
   }
 
-  void _showInboxIdsSheet() async {
-    if (widget.contact?.publicosAddress == null) return;
-    final changed = await showManageGroupInboxIdsSheet(
-      context,
-      orgAddress: widget.contact!.publicosAddress!,
-      groupName: widget.contact!.displayName,
-    );
-    if (changed == true) _loadAllData();
-  }
-
   void _showSnackBar(String message, {bool isError = false}) {
     final tokens = GlassTokens.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -1146,7 +1126,6 @@ class _GroupVotingViewState extends State<GroupVotingView> {
           _votingSection(tokens, activeVotes, pastVotes, cardVotes, recentVotes),
           _walletsSection(tokens),
           _recordsSection(tokens),
-          _inboxIdsSection(tokens),
         ],
       ),
     );
@@ -1397,11 +1376,16 @@ class _GroupVotingViewState extends State<GroupVotingView> {
             tokens: tokens,
             icon: _myDelegatee == null
                 ? Icons.person_outline_rounded
-                : Icons.how_to_reg_rounded,
+                : _delegateLeft
+                    ? Icons.warning_amber_rounded
+                    : Icons.how_to_reg_rounded,
+            warn: _delegateLeft,
             title: context.l10n.groupVotingViewDelegate,
             subtitle: _myDelegatee == null
                 ? context.l10n.groupVotingViewDelegateNone
-                : context.l10n.groupVotingViewDelegateTo(_delegateeName(_myDelegatee!)),
+                : _delegateLeft
+                    ? context.l10n.groupVotingViewDelegateLeft
+                    : context.l10n.groupVotingViewDelegateTo(_delegateeName(_myDelegatee!)),
             trailing: Icon(Icons.chevron_right_rounded, color: tokens.textDim, size: 20),
             onTap: _openDelegateSheet,
           ),
@@ -1703,33 +1687,6 @@ class _GroupVotingViewState extends State<GroupVotingView> {
     );
   }
 
-  // ─── Section: Inbox IDs ───────────────────────────────────────────────
-
-  Widget _inboxIdsSection(GlassTokens tokens) {
-    return _Section(
-      tokens: tokens,
-      icon: Icons.inbox_outlined,
-      title: context.l10n.groupVotingViewInboxIds,
-      open: _openGroup == 'inboxes',
-      onToggle: () => _toggleGroup('inboxes'),
-      pill: _registeredInboxIds.isEmpty ? null : '${_registeredInboxIds.length}',
-      children: [
-        _SettingsRow(
-          tokens: tokens,
-          icon: Icons.settings_outlined,
-          title: context.l10n.groupVotingViewManageInboxIds,
-          subtitle: context.l10n.groupVotingViewManageInboxIdsSubtitle,
-          trailing: Icon(
-            Icons.chevron_right_rounded,
-            color: tokens.textDim,
-            size: 20,
-          ),
-          onTap: widget.isOrgMember ? _showInboxIdsSheet : null,
-        ),
-      ],
-    );
-  }
-
   String _short(String addr) {
     if (addr.length < 10) return addr;
     return '${addr.substring(0, 6)}...${addr.substring(addr.length - 4)}';
@@ -1909,6 +1866,7 @@ class _SettingsRow extends StatelessWidget {
   final Widget? trailing;
   final VoidCallback? onTap;
   final bool mono;
+  final bool warn;
 
   const _SettingsRow({
     required this.tokens,
@@ -1918,6 +1876,7 @@ class _SettingsRow extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.mono = false,
+    this.warn = false,
   });
 
   @override
@@ -1939,7 +1898,8 @@ class _SettingsRow extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
               border: Border.all(color: tokens.borderSubtle),
             ),
-            child: Icon(icon, color: tokens.connectedAccent, size: 18),
+            child: Icon(icon,
+                color: warn ? tokens.fallbackAccent : tokens.connectedAccent, size: 18),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1963,7 +1923,7 @@ class _SettingsRow extends StatelessWidget {
                     subtitle,
                     style: TextStyle(
                       fontFamily: mono ? 'monospace' : 'SpaceGrotesk',
-                      color: tokens.textDim,
+                      color: warn ? tokens.fallbackAccent : tokens.textDim,
                       fontSize: 11,
                     ),
                     maxLines: 1,
@@ -4034,7 +3994,7 @@ class _VoteHeadlineState extends State<_VoteHeadline> {
       title = t(l10n.groupVotingViewCooldown);
       change = _change(now == null ? null : cd(now.cancelCooldown), cd(_val.toInt()));
     } else if (type == VoteActionType.setThreshold) {
-      title = t(vote.actionDisplayName);
+      title = t(voteActionName(l10n, vote));
       change = _change(null, '$_val');
     }
 
@@ -4134,7 +4094,7 @@ class _VoteHeadlineState extends State<_VoteHeadline> {
 
     // ---- anything else: Core's name + the strings it carries ------------------
     if (title == null) {
-      title = t(vote.actionDisplayName);
+      title = t(voteActionName(l10n, vote));
       final bits = [
         if (_key.isNotEmpty) _clip(_key, 40),
         if (_vstr.isNotEmpty) _clip(_vstr, 40),

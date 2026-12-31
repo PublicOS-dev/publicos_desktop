@@ -110,7 +110,9 @@ class _VotersSheet extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    // The three counts take a second line when they don't fit.
+                    Wrap(
+                      spacing: 18,
                       children: [
                         _Count(
                           value: vote.forVotes,
@@ -118,14 +120,12 @@ class _VotersSheet extends StatelessWidget {
                           color: tokens.connectedAccent,
                           tokens: tokens,
                         ),
-                        const SizedBox(width: 18),
                         _Count(
                           value: vote.abstainVotes,
                           label: l10n.votersSheetStatAbstain,
                           color: tokens.textDim,
                           tokens: tokens,
                         ),
-                        const SizedBox(width: 18),
                         _Count(
                           value: vote.againstVotes,
                           label: l10n.votersSheetStatAgainst,

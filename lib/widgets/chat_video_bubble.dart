@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
+import 'package:publicos_desktop/utils/video_poster.dart';
 import 'package:publicos_desktop/widgets/tappable_media.dart';
 import 'package:zero_cached_thumbnail/zero_cached_thumbnail.dart';
 
@@ -23,8 +24,16 @@ class ChatVideoBubble extends StatefulWidget {
   final String heroTag;
   final double width;
   final double maxHeight;
+  /// A clip taller than [maxHeight] keeps the full [width] and is cropped,
+  /// as a captioned image is (NaturalRatioMedia.fillWidth). False: the box
+  /// takes the clip's own shape.
+  final bool fillWidth;
   final BorderRadius? borderRadius;
   final Map<String, double> videoAspectCache;
+
+  /// Opens the media somewhere else (the chat: its conversation viewer).
+  /// False = it could not, and the tile opens it alone as before.
+  final Future<bool> Function()? onOpen;
 
   const ChatVideoBubble({
     super.key,
@@ -35,7 +44,9 @@ class ChatVideoBubble extends StatefulWidget {
     this.filename,
     this.width = 300,
     this.maxHeight = 300,
+    this.fillWidth = false,
     this.borderRadius,
+    this.onOpen,
   });
 
   @override
@@ -63,6 +74,8 @@ class _ChatVideoBubbleState extends State<ChatVideoBubble> {
           widget.videoBytes,
           cacheKey: 'msg_${widget.messageId}',
         ),
+        maxWidth: kVideoPreviewWidth,
+        maxHeight: kVideoPreviewHeight,
       );
       if (!mounted) return;
       // Measure aspect from the JPEG BEFORE committing to state so the
@@ -120,7 +133,7 @@ class _ChatVideoBubbleState extends State<ChatVideoBubble> {
       h = w / ar;
       if (h > widget.maxHeight) {
         h = widget.maxHeight;
-        w = h * ar;
+        if (!widget.fillWidth) w = h * ar;
       }
     }
 
@@ -134,6 +147,7 @@ class _ChatVideoBubbleState extends State<ChatVideoBubble> {
           videoBytes: widget.videoBytes,
           filename: widget.filename,
           heroTag: widget.heroTag,
+          onOpen: widget.onOpen,
           width: w,
           height: h,
           borderRadius: widget.borderRadius,

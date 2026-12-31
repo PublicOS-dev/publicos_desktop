@@ -29,7 +29,7 @@ class ProfileImagePicker extends StatefulWidget {
 
   final bool enabled;
 
-  final void Function(int fileId)? onUploaded;
+  final void Function(int? fileId)? onUploaded;
   final VoidCallback? onUploadDeleted;
 
   /// Rendered inside the preview box when there's nothing to show

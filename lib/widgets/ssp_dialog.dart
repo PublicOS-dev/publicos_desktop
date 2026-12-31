@@ -68,7 +68,7 @@ class _SspDialogState extends State<_SspDialog> {
   String? _error;
 
   // Server connection status. Source values come from the derived
-  // 'ssp' | 'custom' | 'default' | 'unknown' classification done
+  // 'ssp' | 'default' | 'unknown' classification done
   // locally in _loadServerStatus — we don't rely on PublicOS.activeSspSource
   // because switchToFeedServer only writes to secure storage, it doesn't
   // refresh that static field until the next initSSP call.
@@ -94,7 +94,6 @@ class _SspDialogState extends State<_SspDialog> {
   // are shown. The chain directory of every other SSP lives in Treasury's
   // picker sheet.
   List<_SspInfo> _mySsps = const [];
-  List<FeedServerEntry> _customServers = const [];
 
   // Resolved owner contacts, keyed by lowercased eip55 address. Loaded
   // asynchronously after the SSP lists; nulls mean we tried and got nothing.
@@ -129,7 +128,6 @@ class _SspDialogState extends State<_SspDialog> {
 
       await _loadSubscription(addr);
       await _loadMySsps(addr);
-      await _loadCustomServers();
       await _loadServerStatus();
 
       if (mounted) {
@@ -150,8 +148,8 @@ class _SspDialogState extends State<_SspDialog> {
     }
   }
 
-  /// Resolve the currently active SSP URL (secure-storage selection →
-  /// subscription → custom default → SSP default) and test reachability.
+  /// Resolve the currently active SSP URL (subscription → SSP default) and
+  /// test reachability.
   /// Also derives a local [_sspSource] from the active URL so the header
   /// stays honest after a mid-session switch that hasn't re-run initSSP.
   Future<void> _loadServerStatus() async {
@@ -179,7 +177,6 @@ class _SspDialogState extends State<_SspDialog> {
     if (_subscribedSsp != null && url == _subscribedSsp!.apiUrl) {
       return 'ssp';
     }
-    if (_customServers.any((e) => e.url == url)) return 'custom';
     if (url == PublicOS.DEFAULT_SSP_URL) return 'default';
     return 'unknown';
   }
@@ -212,15 +209,6 @@ class _SspDialogState extends State<_SspDialog> {
       }
       _mySsps = list;
     } catch (_) {}
-  }
-
-  Future<void> _loadCustomServers() async {
-    try {
-      final all = await PublicOSSsp.buildFeedServerList();
-      _customServers = all.where((e) => e.source == 'custom').toList();
-    } catch (_) {
-      _customServers = const [];
-    }
   }
 
   Future<void> _loadOwnerContacts() async {
@@ -358,31 +346,10 @@ class _SspDialogState extends State<_SspDialog> {
     await _loadData();
   }
 
-  Future<void> _deleteCustomServer(FeedServerEntry entry) async {
-    final id = entry.feedServerId;
-    if (id == null) return;
-    final ok = await PublicOSSsp.removeFeedServer(id);
-    if (!mounted) return;
-    if (ok) {
-      _snack(context.l10n.browserRemovedApp(entry.label));
-      await _loadData();
-    } else {
-      _snack(context.l10n.bspScreenCouldNotRemove(entry.label));
-    }
-  }
-
   Future<void> _showRegisterSspDialog() async {
     final result = await showDialog<bool>(
       context: context,
       builder: (_) => const _RegisterSspDialog(),
-    );
-    if (result == true && mounted) await _loadData();
-  }
-
-  Future<void> _showAddCustomServerDialog() async {
-    final result = await showDialog<bool>(
-      context: context,
-      builder: (_) => const _AddCustomServerDialog(),
     );
     if (result == true && mounted) await _loadData();
   }
@@ -544,18 +511,6 @@ class _SspDialogState extends State<_SspDialog> {
       title: 'Providers',
       children: [
         ...list,
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: _DialogActionButton(
-                label: context.l10n.sspScreenAddCustom,
-                icon: Icons.storage_rounded,
-                onTap: _showAddCustomServerDialog,
-              ),
-            ),
-          ],
-        ),
       ],
     );
   }
@@ -612,27 +567,6 @@ class _SspDialogState extends State<_SspDialog> {
       ));
     }
 
-    // 3. Customs (server endpoints — not chain SSPs)
-    for (final custom in _customServers) {
-      entries.add((
-        ValueKey('server:${custom.url}'),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: _CustomServerCard(
-            entry: custom,
-            isActive: _isUrlActive(custom.url),
-            onConnect: () => _connectTo(custom.url, 'custom', custom.label),
-            onManage: () => _openManageServer(
-              overrideUrl: custom.url,
-              overrideLabel: custom.label,
-              overrideIsSSP: false,
-            ),
-            onDelete: () => _deleteCustomServer(custom),
-          ),
-        ),
-      ));
-    }
-
     if (entries.isEmpty) {
       // Stay silent while the first load is in flight — the rain loader already
       // signals work; otherwise the empty-state copy flashes before the cards
@@ -674,7 +608,6 @@ class _SspDialogState extends State<_SspDialog> {
   Color _serverColor(GlassTokens tokens) {
     if (!_sspReachable) return tokens.textDim;
     if (_sspSource == 'ssp' ||
-        _sspSource == 'custom' ||
         _sspSource == 'override') {
       return tokens.connectedAccent;
     }
@@ -696,11 +629,6 @@ class _SspDialogState extends State<_SspDialog> {
           description:
               context.l10n.sspScreenStatusSspDesc,
         );
-      case 'custom':
-        return (
-          label: context.l10n.sspScreenStatusCustomLabel,
-          description: context.l10n.sspScreenStatusCustomDesc,
-        );
       case 'override':
         return (
           label: context.l10n.sspScreenStatusOverrideLabel,
@@ -720,7 +648,7 @@ class _SspDialogState extends State<_SspDialog> {
     final items = <(Color, String)>[
       (tokens.textDim, context.l10n.sspScreenLegendNoServer),
       (Colors.orangeAccent, context.l10n.sspScreenLegendPublicFallback),
-      (tokens.connectedAccent, context.l10n.sspScreenLegendSspOrCustom),
+      (tokens.connectedAccent, context.l10n.sspScreenLegendSsp),
     ];
     return Container(
       padding: const EdgeInsets.all(10),
@@ -872,33 +800,6 @@ class _SspDialogState extends State<_SspDialog> {
   }
 
   // ── Section helpers ─────────────────────────────────────────────────────
-
-  Widget _sectionHeader(
-    GlassTokens tokens,
-    IconData icon,
-    String title, {
-    Widget? trailing,
-  }) {
-    return Row(
-      children: [
-        Icon(icon, color: tokens.connectedAccent, size: 18),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            title,
-            style: TextStyle(
-              fontFamily: 'SpaceGrotesk',
-              color: tokens.starkWhite,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.4,
-            ),
-          ),
-        ),
-        if (trailing != null) trailing,
-      ],
-    );
-  }
 
   Widget _pillBadge(GlassTokens tokens, String label, Color color) {
     return Container(
@@ -1213,162 +1114,15 @@ class _SspCard extends StatelessWidget {
   }
 }
 
-class _CustomServerCard extends StatelessWidget {
-  final FeedServerEntry entry;
-  final bool isActive;
-  final VoidCallback? onConnect;
-  final VoidCallback? onManage;
-  final VoidCallback? onDelete;
-
-  const _CustomServerCard({
-    required this.entry,
-    required this.isActive,
-    this.onConnect,
-    this.onManage,
-    this.onDelete,
-  });
-
-  String _truncateUrl(String url) {
-    if (url.length <= 38) return url;
-    return '${url.substring(0, 35)}...';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = GlassTokens.of(context);
-    final borderColor = isActive
-        ? tokens.connectedAccent.withValues(alpha: 0.55)
-        : tokens.borderSubtle;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.04),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor, width: isActive ? 1.4 : 1.0),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        if (isActive) ...[
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: tokens.connectedAccent,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                        ],
-                        Flexible(
-                          child: Text(
-                            entry.label,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: tokens.starkWhite,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      context.l10n.sspScreenCustomServerSubtitle,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: tokens.textDim,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: 50,
-                child: Text(
-                  context.l10n.netCardUrl,
-                  style: TextStyle(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.2,
-                    color: tokens.textDim,
-                  ),
-                ),
-              ),
-              Expanded(
-                child: Text(
-                  _truncateUrl(entry.url),
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: tokens.starkWhite,
-                    letterSpacing: 0.3,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              if (onConnect != null)
-                _CardActionButton(
-                  label: isActive ? context.l10n.appSettingsPageConnectedBadge : context.l10n.bootRetry,
-                  icon: Icons.link,
-                  onTap: isActive ? null : onConnect,
-                ),
-              if (onConnect != null && onManage != null)
-                const SizedBox(width: 8),
-              if (onManage != null)
-                _CardActionButton(
-                  label: context.l10n.sspScreenManage,
-                  icon: Icons.dns_rounded,
-                  onTap: onManage,
-                ),
-              if ((onConnect != null || onManage != null) && onDelete != null)
-                const SizedBox(width: 8),
-              if (onDelete != null)
-                _CardActionButton(
-                  label: context.l10n.selectAccountScreenDelete,
-                  icon: Icons.delete_outline,
-                  onTap: onDelete,
-                  destructive: true,
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CardActionButton extends StatelessWidget {
   final String label;
   final IconData icon;
   final VoidCallback? onTap;
-  final bool destructive;
 
   const _CardActionButton({
     required this.label,
     required this.icon,
     required this.onTap,
-    this.destructive = false,
   });
 
   @override
@@ -1376,13 +1130,9 @@ class _CardActionButton extends StatelessWidget {
     final tokens = GlassTokens.of(context);
     final Color fg = onTap == null
         ? tokens.textDim
-        : destructive
-        ? Colors.redAccent
         : tokens.starkWhite;
     final Color border = onTap == null
         ? tokens.borderSubtle
-        : destructive
-        ? Colors.redAccent.withValues(alpha: 0.4)
         : tokens.borderMedium;
     return Material(
       color: Colors.transparent,
@@ -1751,145 +1501,6 @@ class _RegisterSspDialogState extends State<_RegisterSspDialog> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _AddCustomServerDialog extends StatefulWidget {
-  const _AddCustomServerDialog();
-
-  @override
-  State<_AddCustomServerDialog> createState() => _AddCustomServerDialogState();
-}
-
-class _AddCustomServerDialogState extends State<_AddCustomServerDialog> {
-  final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _url = TextEditingController();
-
-  bool _submitting = false;
-  String? _error;
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _url.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_submitting) return;
-    if (!_formKey.currentState!.validate()) return;
-    setState(() {
-      _submitting = true;
-      _error = null;
-    });
-    try {
-      final url = _url.text.trim();
-      final nameText = _name.text.trim();
-      final result = await PublicOSSsp.addFeedServer(
-        url,
-        name: nameText.isNotEmpty ? nameText : null,
-      );
-      if (result == null) {
-        throw Exception('Could not save this server');
-      }
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _submitting = false;
-        _error = e.toString();
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = GlassTokens.of(context);
-    return _FormDialogShell(
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.l10n.sspScreenAddCustom,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 2,
-                color: tokens.textDim,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              context.l10n.sspScreenAddCustomTitle,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: tokens.starkWhite,
-                letterSpacing: 0.5,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              context.l10n.sspScreenAddCustomSubtitle,
-              style: TextStyle(fontSize: 12, color: tokens.textDim),
-            ),
-            const SizedBox(height: 22),
-            _SheetField(
-              controller: _name,
-              label: context.l10n.domainName,
-              hint: context.l10n.sspScreenNameHint,
-              enabled: !_submitting,
-            ),
-            const SizedBox(height: 14),
-            _SheetField(
-              controller: _url,
-              label: context.l10n.sspScreenFieldServerUrl,
-              hint: 'https://...',
-              enabled: !_submitting,
-              validator: (v) =>
-                  (v == null || v.trim().isEmpty) ? context.l10n.bspScreenUrlRequired : null,
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _error!,
-                style: const TextStyle(fontSize: 11, color: Colors.redAccent),
-              ),
-            ],
-            const SizedBox(height: 22),
-            Row(
-              children: [
-                Expanded(
-                  child: _sheetButton(
-                    context,
-                    label: context.l10n.actionCancel,
-                    filled: false,
-                    onTap: _submitting
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: _sheetButton(
-                    context,
-                    label: _submitting ? context.l10n.bspScreenTesting : context.l10n.bspScreenAdd,
-                    filled: true,
-                    onTap: _submitting ? null : _submit,
-                  ),
-                ),
-              ],
-            ),
-          ],
         ),
       ),
     );

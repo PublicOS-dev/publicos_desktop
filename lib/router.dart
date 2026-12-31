@@ -58,7 +58,7 @@ class AppStateNotifier extends ChangeNotifier {
     // Subscribe ONCE. Core emits the signed-in user's fresh Contact here every
     // time `fetchContact` refreshes our own profile (avatar / membership /
     // records). Domain-event stream carrying the payload — the allowed side of
-    // the no-stream-subscriptions rule, same as the XMTP stream.
+    // the no-stream-subscriptions rule, same as the message stream.
     _selfContactSub = PublicOS.selfContactUpdates.listen((contact) {
       _myContact = contact;
       notifyListeners();

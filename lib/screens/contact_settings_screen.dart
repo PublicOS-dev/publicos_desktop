@@ -2,7 +2,6 @@ import 'package:publicos_core/publicos_core.dart';
 import 'package:flutter/material.dart';
 import 'package:publicos_desktop/screens/contact_settings/xmtp_contact_settings.dart';
 import 'package:publicos_desktop/screens/contact_settings/group_account_settings.dart';
-import 'package:publicos_desktop/screens/contact_settings/group_chat_settings.dart';
 import 'package:publicos_desktop/screens/contact_settings/publicos_account_settings.dart';
 // import 'package:publicos_desktop/screens/user_account_settings.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
@@ -49,13 +48,8 @@ class ContactSettingsScreen extends StatelessWidget {
       return PublicOSAccountSettings(contact: displayedContact);
     }
 
-    // XMTP group-chat stub — settings for the group itself (name/image/members).
-    if (displayedContact.isGroupChat &&
-        displayedContact.xmtpConversationTopic != null) {
-      return GroupChatSettings(topic: displayedContact.xmtpConversationTopic!);
-    }
-
-    // All other contacts (XMTP-only DMs, unresolved contacts, etc.)
+    // A contact with no PublicOS account: its name, colour and addresses,
+    // kept on this device.
     return XmtpContactSettings(contact: displayedContact);
   }
 }

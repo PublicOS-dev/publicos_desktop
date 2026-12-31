@@ -35,6 +35,8 @@ Future<void> seedDemoContactsIfNeeded({bool force = false}) async {
     await _supersedeRetiredAccounts();
     // Apps added to the starting set after this account was seeded.
     await _bookmarkAppsAddedLater();
+    // Seeded apps that closed for good.
+    await _removeClosedApps();
 
     if (!force) {
       final already = await PublicOSSettings.getSetting(_seededFlagKey);
@@ -125,9 +127,45 @@ Future<void> _supersedeRetiredApps() async {
 }
 
 /// Apps that joined the starting bookmarks after accounts already existed. A
-/// fixed list of slugs from the baked snapshot, oldest first.
-/// MonsterRanch's `monsters`.
-const List<String> _appsAddedLater = ['monsters'];
+/// fixed list of slugs from the baked snapshot, oldest first. Empty today.
+const List<String> _appsAddedLater = [];
+
+/// Seeded apps that closed with no successor, slug -> the account that owned
+/// it. A fixed list.
+/// The game Monsters and its org, MonsterRanch.
+const Map<String, String> _closedApps = {
+  'monsters': '0x13230DE114CBaBe920613c5D2C2482FC69482853',
+};
+
+/// Take every closed app off this device: its bookmark, its row in the open
+/// history, and the contact of the org that ran it. Only rows owned by that
+/// org are touched, so someone else registering the slug is never affected.
+/// Runs every boot (from [seedDemoContactsIfNeeded], before its one-time
+/// gate); idempotent and best-effort, never throws.
+Future<void> _removeClosedApps() async {
+  try {
+    final bookmarks = await PublicOSAppRegistry.getBookmarkedApps();
+    final recent = await PublicOSAppRegistry.getRecentApps();
+    for (final closed in _closedApps.entries) {
+      final owner = closed.value.toLowerCase();
+      bool isClosed(AppBookmark a) =>
+          a.appName == closed.key &&
+          a.ownerAccountAddress.eip55With0x.toLowerCase() == owner;
+      for (final b in bookmarks.where(isClosed)) {
+        await PublicOSAppRegistry.removeBookmark(
+            b.appName, b.ownerAccountAddress);
+      }
+      if (recent.any(isClosed)) {
+        await PublicOSAppRegistry.removeFromRecentApps(closed.key);
+      }
+      final contact = await PublicOSContacts.getContact(
+          EthereumAddress.fromHex(closed.value));
+      if (contact != null) await PublicOSContacts.removeContact(contact);
+    }
+  } catch (_) {
+    // Never blocks boot.
+  }
+}
 
 /// Bookmark each of [_appsAddedLater] once per account, on an account that was
 /// seeded before it joined the list. A per-slug flag records that it was

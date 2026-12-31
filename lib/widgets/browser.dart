@@ -13,8 +13,6 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/router.dart';
 import 'package:publicos_desktop/utils/deep_links.dart';
 import 'package:publicos_desktop/utils/mature_accounts.dart';
-import 'package:publicos_desktop/widgets/chat_no_key_state.dart';
-import 'package:publicos_desktop/widgets/keychain_dialog.dart';
 import 'package:publicos_desktop/screens/chat_screen.dart';
 import 'package:publicos_desktop/screens/contact_settings_screen.dart';
 import 'package:publicos_desktop/screens/profile_pane.dart';
@@ -29,6 +27,9 @@ import 'package:publicos_desktop/widgets/feeds/feed_source.dart';
 import 'package:publicos_desktop/widgets/feeds/channel_signin_dialogs.dart';
 import 'package:publicos_desktop/widgets/feeds/posts_list.dart';
 import 'package:publicos_desktop/widgets/glass_contact_icon.dart';
+import 'package:publicos_desktop/widgets/messages/browser_chats.dart';
+import 'package:publicos_desktop/widgets/messages/chat_tabs.dart' show readProfileAgain;
+import 'package:publicos_desktop/widgets/messages/group_chat.dart';
 import 'package:publicos_desktop/widgets/org_management/group_voting_view.dart';
 import 'package:publicos_desktop/widgets/image_overlay.dart';
 import 'package:publicos_desktop/widgets/nft_banner.dart';
@@ -71,9 +72,8 @@ class _PanelTab {
   final String label;
   final IconData icon;
 
-  /// Chat tabs only — the peer inbox this tab converses with (null for the
-  /// group chat tab, which rides the conversation topic instead).
-  final String? inboxId;
+  /// Chat tabs only — the account address this tab converses with.
+  final String? peer;
 
   /// Feed/Web tabs only — the router record behind the tab (channel record →
   /// feed body; web-tab record → the URL the launcher fires).
@@ -83,25 +83,18 @@ class _PanelTab {
   /// launchable links).
   final AppBookmark? app;
 
-  /// Chat tabs only — true when this tab points at the inbox THIS DEVICE has
-  /// loaded (`PublicOS.clientXmtpInboxId`). Shown dimmed and inert instead of
-  /// hidden. Not a "my own profile" test: an org
-  /// admin holding the org's Admin key matches it on the ORG's profile.
-  final bool isLoadedInbox;
-
   const _PanelTab({
     required this.kind,
     required this.label,
     required this.icon,
-    this.inboxId,
+    this.peer,
     this.record,
     this.app,
-    this.isLoadedInbox = false,
   });
 
   /// Identity for preserving the selection across tab-list rebuilds.
   String get key =>
-      '${kind.name}:${inboxId ?? record?.key ?? app?.appName ?? ''}';
+      '${kind.name}:${peer ?? record?.key ?? app?.appName ?? ''}';
 }
 
 /// THE shared per-contact content panel: one tabbed panel behind BOTH the
@@ -120,8 +113,8 @@ class _PanelTab {
 ///
 /// - Profile: always (group card for group chats); the pane renders content
 ///   only (`externalHeader`) — the panel header owns banner/avatar/name.
-/// - Chat: one tab per registered peer inbox (the loaded inbox rides along dimmed + inert); groups
-///   always get exactly one (topic-direct, inboxId null).
+/// - Chat: one tab per account (the account's address), your own too;
+///   none for orgs and groups.
 /// - Feeds: one tab per non-expired channel record — PostsList over the
 ///   record URL (the client's channel-tab body), expanded-family.
 /// - Web: one tab per non-expired web-tab record, RENDERED IN PLACE in the
@@ -160,15 +153,15 @@ class Browser extends StatefulWidget {
   final Contact contact;
   final BrowserDoor door;
 
-  /// Messages door, DMs: the conversation's peer inbox ID — lets the panel
-  /// land on the right Chat tab immediately instead of waiting for the
-  /// inbox-ID fetch.
-  final String? initialInboxId;
+  /// Messages door: the conversation's peer account address — lets the panel
+  /// land on the Chat tab immediately instead of waiting for the
+  /// chat-available check.
+  final String? initialPeer;
 
   /// Apps landing (`AppNav.toApp` — the Apps dialog, the rail's history, the
   /// app-profile sheet): the registry app whose tab the panel should land on,
   /// the client's `/publicosAddress/:address/app/:appName` route. Seeded onto
-  /// the strip at first paint, like [initialInboxId], then confirmed by the
+  /// the strip at first paint, like [initialPeer], then confirmed by the
   /// registry fetch.
   final AppBookmark? initialApp;
 
@@ -182,12 +175,6 @@ class Browser extends StatefulWidget {
   /// records arrive with the Contact, so the tab already exists by the time
   /// the strip is built.
   final String? initialTabKey;
-
-  /// DM topic fallback, passed through to `SimpleChatScreen` (the browser
-  /// passes it "defensively when this browser was opened with a topic
-  /// identifier" — same contract here; groups carry their topic on the
-  /// Contact).
-  final String? topic;
 
   /// The content-width caps, **one per tab group** (desktop-only settings,
   /// changed in the Settings dialog behind the contacts-list footer row).
@@ -204,11 +191,6 @@ class Browser extends StatefulWidget {
   /// Open another contact's profile (the org-founder row).
   final void Function(Contact contact)? onOpenContact;
 
-  /// Bubbled from the chat input when the user switches the active XMTP key —
-  /// the ValueKey remount below handles the rebind; hosts may also want to
-  /// refresh their conversation list.
-  final VoidCallback? onActiveKeyChanged;
-
   /// Where the deck's selection slab last rested, owned by the host pane so
   /// it outlives this widget's per-contact remount: contact → contact slides
   /// the slab from there; a pane that is new (arrived from another rail
@@ -219,14 +201,12 @@ class Browser extends StatefulWidget {
     super.key,
     required this.contact,
     required this.door,
-    this.initialInboxId,
+    this.initialPeer,
     this.initialApp,
     this.initialTabKey,
-    this.topic,
     this.widths = const BrowserWidths.defaults(),
     this.onRefresh,
     this.onOpenContact,
-    this.onActiveKeyChanged,
     this.deckMemory,
   });
 
@@ -524,9 +504,9 @@ class _BrowserState extends State<Browser>
     }
   }
 
-  /// Chat tabs resolved asynchronously (inbox-ID fetch); seeded synchronously
-  /// for groups and for the Messages door's `initialInboxId` so landing on
-  /// Chat never waits on the network.
+  /// Chat tabs resolved asynchronously ([_loadChatTabs]); seeded synchronously
+  /// for the Messages door's `initialPeer` so landing on Chat never waits
+  /// on the network.
   List<_PanelTab> _chatTabs = const [];
 
   /// App launcher tabs, resolved asynchronously from the on-chain registry
@@ -661,12 +641,111 @@ class _BrowserState extends State<Browser>
   /// an app tab.
   bool _currentAppBookmarked = false;
 
-  bool get _isGroup => widget.contact.isGroupChat;
+  /// Who this panel is of: the contact it was opened with, or the profile that
+  /// a group chat opened on its own turned out to be a tab of.
+  Contact get _contact => _foundOn ?? widget.contact;
+  Contact? _foundOn;
+  Future<void> Function()? get _refresh => _foundOn == null ? widget.onRefresh : _refreshFound;
+  Future<void> _finding = Future.value();
+
+  /// This panel is a group chat alone, not an account.
+  bool get _isGroup => _contact.isGroupChat;
+
+  late final BrowserChats _chats = BrowserChats(
+    unnamed: (room) => room ? context.l10n.roomUnnamed : context.l10n.groupUnnamed,
+    onGone: (chat) {
+      // one opened from Messages is closed by its pane
+      if (mounted && _current.peer == chat && !widget.contact.isGroupChat) _selectTab(_tabs.first);
+    },
+  );
+
+  void _onChats() {
+    if (!mounted) return;
+    setState(() {
+      _chatTabs = _localChatTabs();
+      _rebuildTabs(selectLanding: false);
+    });
+    _findProfile();
+  }
+
+  /// A group chat opened on its own: brings the profile it is a tab of.
+  /// Once found, looks whether it still is one.
+  /// One look after the other, so that no change is missed.
+  Future<void> _findProfile() => _finding = _finding.then((_) => _lookForProfile());
+
+  Future<void> _lookForProfile() async {
+    if (!mounted) return;
+    if (_foundOn != null) return _checkFound();
+    if (!_isGroup) return;
+    final on = await _chats.profile();
+    if (on?.publicosAddress == null || !mounted || !_isGroup) return;
+    _showProfile(on!);
+    unawaited(_refreshFound());
+  }
+
+  /// The chat was taken off the profile it was found on: it is on its own again.
+  Future<void> _checkFound() async {
+    final left = await _chats.left(_foundOn!.publicosAddress!.eip55With0x);
+    if (!left || !mounted || _foundOn == null) return;
+    setState(() {
+      _foundOn = null;
+      _chats.forgetProfile();
+      _appTabs = [];
+      _chatTabs = _localChatTabs();
+      _rebuildTabs(selectLanding: false);
+    });
+  }
+
+  /// The found profile, read or read again. The chat's tab stays on screen.
+  void _showProfile(Contact profile) {
+    setState(() {
+      _foundOn = profile;
+      _chatTabs = _localChatTabs();
+      _rebuildTabs(selectLanding: false);
+    });
+    _markInteracted();
+    _refreshAccountFollowState();
+    _loadProfileChats();
+    _loadChatTabs();
+    _loadAppTabs();
+    _loadOrgMembership();
+  }
+
+  /// The found profile from the chain: the pane only reads what it opened.
+  Future<void> _refreshFound() async {
+    final had = _foundOn;
+    if (had == null) return;
+    try {
+      final read = await PublicOSContacts.fetchContact(had.publicosAddress!, requireRecords: true);
+      final now = read.copyWith(createdAt: had.createdAt);
+      await PublicOSContacts.saveContact(now);
+      if (mounted && _foundOn != null) _showProfile(now);
+    } catch (e) {
+      debugPrint('[browser] the profile could not be read: $e'); // the local copy stands
+    }
+  }
+
+  /// Which chats are tabs of this profile: the kept answers first, then the
+  /// chats themselves.
+  Future<void> _loadProfileChats() async {
+    final address = _contact.publicosAddress?.eip55With0x, records = _contact.records;
+    if (address == null) return;
+    try {
+      await _chats.readTabs(address, records);
+      if (mounted) await _chats.readTabs(address, records, fresh: true);
+    } catch (e) {
+      debugPrint('[browser] the chats of the profile could not be read: $e');
+    }
+  }
+
+  /// The group chat of [t], when it is one.
+  ChatTab? _groupTab(_PanelTab t) => _chats.tabs.where((x) => x.chat == t.peer).firstOrNull;
+  bool _isGroupTab(_PanelTab t) => t.kind == _TabKind.chat && t.peer != null && isGroupId(t.peer!);
 
   /// True when the panel shows the signed-in account (browser.dart
   /// `_isViewingSelf`): self-settings live in the Account app, not here.
   bool get _isSelf {
-    final address = widget.contact.publicosAddress;
+    final address = _contact.publicosAddress;
     final mine = AppStateNotifier.currentMyContact?.publicosAddress;
     return address != null && mine != null &&
         address.eip55With0x == mine.eip55With0x;
@@ -686,6 +765,10 @@ class _BrowserState extends State<Browser>
       value: 1,
     );
     _markInteracted();
+    _chats.addListener(_onChats);
+    if (_isGroup) {
+      unawaited(_chats.open(PublicOSMessages.peerOf(_contact.xmtpConversationTopic!)!, seen: _contact));
+    }
   }
 
   bool _interactionMarked = false;
@@ -697,7 +780,7 @@ class _BrowserState extends State<Browser>
   /// alone.
   Future<void> _markInteracted() async {
     if (_interactionMarked) return;
-    if (await PublicOSContacts.markInteracted(widget.contact.publicosAddress)) {
+    if (await PublicOSContacts.markInteracted(_contact.publicosAddress)) {
       _interactionMarked = true;
     }
   }
@@ -716,6 +799,7 @@ class _BrowserState extends State<Browser>
     _bootstrapped = true;
     _refreshAccountFollowState();
     _seedChatTabs();
+    _loadProfileChats();
     _seedAppTab();
     _rebuildTabs(selectLanding: true);
     // Land at the tab's resting state — no entrance animation. The panel is
@@ -749,7 +833,7 @@ class _BrowserState extends State<Browser>
 
   /// Apps landing: put the arrival app's tab on the strip at first paint so
   /// the panel can land on it without waiting for the registry fetch — the
-  /// `initialInboxId` pattern. `_loadAppTabs` then CONFIRMS it (its no-flicker
+  /// `initialPeer` pattern. `_loadAppTabs` then CONFIRMS it (its no-flicker
   /// compare is by slug + label, and the seeded tab is built by the same
   /// `_appTabFor`, so a fetch that lists the app leaves the strip untouched).
   void _seedAppTab() {
@@ -763,6 +847,9 @@ class _BrowserState extends State<Browser>
     _headerAnim.dispose();
     _dockAnim.dispose();
     _capAnim.dispose();
+    _chats
+      ..removeListener(_onChats)
+      ..dispose();
     super.dispose();
   }
 
@@ -775,9 +862,11 @@ class _BrowserState extends State<Browser>
     // client's rule (browser.dart `_initializeChatState`): re-seed from local
     // records only when EMPTY — never stomp tabs the chain fetch already
     // confirmed (that's the local→chain→local flicker).
-    if (widget.contact != oldWidget.contact) {
+    // a found profile does not come from the pane
+    if (_foundOn == null && widget.contact != oldWidget.contact) {
+      if (!_isGroup) _loadProfileChats();
       _markInteracted();
-      if (widget.contact.publicosAddress != oldWidget.contact.publicosAddress) {
+      if (_contact.publicosAddress != oldWidget.contact.publicosAddress) {
         _refreshAccountFollowState();
       }
       if (_chatTabs.isEmpty) _seedChatTabs();
@@ -786,7 +875,7 @@ class _BrowserState extends State<Browser>
       _loadAppTabs();
       _loadOrgMembership();
       _checkCurrentFeedInList();
-      if (_profileIdentity(widget.contact) !=
+      if (_profileIdentity(_contact) !=
           _profileIdentity(oldWidget.contact)) {
         _resetHeaderForProfileRemount();
       }
@@ -795,7 +884,7 @@ class _BrowserState extends State<Browser>
       _isEditMode = false;
       // A chain sync hands the SAME account back as a new instance; only a
       // different account closes an open post.
-      if (widget.contact.publicosAddress != oldWidget.contact.publicosAddress) {
+      if (_contact.publicosAddress != oldWidget.contact.publicosAddress) {
         _focusedPost = null;
       }
     }
@@ -841,122 +930,68 @@ class _BrowserState extends State<Browser>
 
   // ── Tab construction ──────────────────────────────────────────────────────
 
-  /// Synchronous chat tabs: the group's single topic-tab, or a placeholder
-  /// tab for the Messages door's known peer inbox.
-  ///
-  /// LOCAL-FIRST (client parity, browser.dart `_initializeChatState`): chat
-  /// tabs paint synchronously from the contact's locally stored
-  /// `registeredInboxIDs` — one per inbox, carrying the locally stored label
-  /// "so first paint matches what the chain sync will later confirm; 'Chat'
-  /// is only the empty-label fallback". The chain fetch then CONFIRMS rather
-  /// than introduces tabs in the common case, so the strip doesn't jump.
+  /// Synchronous chat tabs, painted from what is already known
+  /// ([_localChatTabs]); [_loadChatTabs] then confirms.
   void _seedChatTabs() {
-    if (_isGroup) {
-      _chatTabs = [
-        _PanelTab(
-          kind: _TabKind.chat,
-          label: context.l10n.browserTabChat,
-          icon: Icons.chat_bubble_outline,
-        ),
-      ];
-      return;
-    }
-
-    final tabs = _localChatTabs();
-
-    // Messages door: make sure the conversation we arrived on has its tab on
-    // first paint even if the local record set lags behind.
-    final seeded = widget.initialInboxId;
-    if (seeded != null && !tabs.any((t) => t.inboxId == seeded)) {
-      tabs.insert(
-        0,
-        _PanelTab(
-          kind: _TabKind.chat,
-          label: context.l10n.browserTabChat,
-          icon: Icons.chat_bubble_outline,
-          inboxId: seeded,
-        ),
-      );
-    }
-    _chatTabs = tabs;
+    // PublicOS messages: one chat per account, and a group is one chat. Orgs
+    // have none in this version.
+    _chatTabs = _localChatTabs();
   }
 
-  /// The client's `_localChatTabsFor`, verbatim rules: one tab per locally
-  /// stored [InboxEntry], stored label ('Chat' fallback). The loaded key's own
-  /// inbox is flagged rather than skipped — shown dimmed and inert.
+  /// The one chat tab with this account, when a chat is known to exist or the
+  /// pane was opened on it.
   List<_PanelTab> _localChatTabs() {
-    final tabs = <_PanelTab>[];
-    for (final entry in widget.contact.registeredInboxIDs ?? <InboxEntry>[]) {
-      final label = entry.label.trim();
-      tabs.add(
+    final a = _ownChatAddress;
+    // the chat the pane was opened on is shown without asking (an account
+    // that can not be reached says so in the chat)
+    _PanelTab group(String id, String label) =>
+        _PanelTab(kind: _TabKind.chat, label: label, icon: Icons.forum_outlined, peer: id);
+    // the group chat on the screen stays while the profile's list is read
+    final open = _chats.chat;
+    final openIsTab = _chats.tabs.any((t) => t.chat == open);
+    return [
+      if (a != null && (_chatKnown[a] == true || widget.initialPeer == a))
         _PanelTab(
           kind: _TabKind.chat,
-          label: label.isNotEmpty ? label : context.l10n.browserTabChat,
+          label: context.l10n.browserTabChat,
           icon: Icons.chat_bubble_outline,
-          inboxId: entry.inboxId,
-          isLoadedInbox: _isLoadedInbox(entry.inboxId),
+          peer: a,
         ),
-      );
-    }
-    return tabs;
+      if (open != null && !openIsTab && (_isGroup || _foundOn != null))
+        group(open, _chats.contact?.displayName ?? _chats.unnamed(PublicOSRooms.isRoom(open))),
+      for (final t in _chats.tabs)
+        group(t.chat, t.chat == open ? _chats.contact?.displayName ?? t.name : _chats.faceOf(t).displayName),
+    ];
   }
 
-  /// Phase 2 — the browser's chain fetch (browser.dart:648-717):
-  /// `getAllAccountInboxIds` for publicos contacts replaces the local tabs
-  /// when it lands. XMTP-only contacts have no chain listing — their local
-  /// tabs ARE the truth, nothing to fetch.
+  // account address (lower case) -> there is a chat to show with it
+  static final Map<String, bool> _chatKnown = {};
+
+  /// The address a chat with this contact goes to (it stands where an inbox
+  /// id stood), or null when it has none in this version: no account, an org,
+  /// or a group. The signed-in account has one too, with itself: what it
+  /// writes there goes to its own devices.
+  String? get _ownChatAddress {
+    final c = _contact;
+    final a = c.publicosAddress?.eip55With0x.toLowerCase();
+    if (a == null || _isGroup || c.isOrgAccount == true) return null;
+    return a;
+  }
+
+  /// Phase 2: asks whether there is a chat with this account and updates the
+  /// tab when the answer lands.
   Future<void> _loadChatTabs() async {
-    final l10n = context.l10n; // resolved before the awaits below
-    if (_isGroup) return;
-    final contact = widget.contact;
-    if (contact.publicosAddress == null) return;
-    final tabs = <_PanelTab>[];
-
+    // There is a chat when this device holds messages with the account, or
+    // else when the chain says the account has a home SSP.
+    final a = _ownChatAddress;
+    if (a == null) return;
     try {
-      final inboxData =
-          await PublicOSXmtp.getAllAccountInboxIds(contact.publicosAddress!);
-      if (inboxData == null) return; // no listing → keep the local paint
-      for (int i = 0; i < inboxData.inboxIds.length; i++) {
-        final inboxIdHex = inboxData.inboxIds[i]
-            .map((b) => b.toRadixString(16).padLeft(2, '0'))
-            .join();
-        final label = (i < inboxData.labels.length &&
-                inboxData.labels[i].trim().isNotEmpty)
-            ? inboxData.labels[i]
-            : l10n.browserTabChat;
-        tabs.add(
-          _PanelTab(
-            kind: _TabKind.chat,
-            label: label,
-            isLoadedInbox: _isLoadedInbox(inboxIdHex),
-            icon: Icons.chat_bubble_outline,
-            inboxId: inboxIdHex,
-          ),
-        );
-      }
+      _chatKnown[a] = await PublicOSMessages.chatAvailable(a);
     } catch (_) {
-      // Fetch failed → keep the local-first paint; a Messages-door tab still
-      // converses (it came in with a live inbox ID).
-      return;
+      return; // not known: keep what is shown
     }
-
     if (!mounted) return;
-    // Keep the arrival tab if the chain listing lags behind the live
-    // conversation.
-    final seeded = widget.initialInboxId;
-    if (seeded != null && !tabs.any((t) => t.inboxId == seeded)) {
-      tabs.insert(
-        0,
-        _PanelTab(
-          kind: _TabKind.chat,
-          label: l10n.browserTabChat,
-          icon: Icons.chat_bubble_outline,
-          inboxId: seeded,
-        ),
-      );
-    }
-    // The common case: the chain confirms exactly what the local records
-    // painted. Skip the rebuild entirely so the strip never flickers.
+    final tabs = _localChatTabs();
     if (_sameTabs(tabs, _chatTabs)) return;
     setState(() {
       _chatTabs = tabs;
@@ -967,24 +1002,11 @@ class _BrowserState extends State<Browser>
   static bool _sameTabs(List<_PanelTab> a, List<_PanelTab> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
-      // isLoadedInbox is compared too: switching keys changes only the flag,
-      // and the strip must repaint for the dim to move.
-      if (a[i].inboxId != b[i].inboxId ||
-          a[i].label != b[i].label ||
-          a[i].isLoadedInbox != b[i].isLoadedInbox) {
+      if (a[i].peer != b[i].peer || a[i].label != b[i].label) {
         return false;
       }
     }
     return true;
-  }
-
-  /// True when [inboxId] is the inbox loaded into XMTP on this device right
-  /// now. Twin of the client's `_isLoadedInbox`.
-  bool _isLoadedInbox(String inboxId) {
-    final current = PublicOS.clientXmtpInboxId;
-    return current != null &&
-        current.isNotEmpty &&
-        inboxId.toLowerCase() == current.toLowerCase();
   }
 
   /// The app's launchable links, in launch-priority order — web app first
@@ -1093,10 +1115,10 @@ class _BrowserState extends State<Browser>
 
   /// Who may write to the profile currently on screen.
   bool get _canEditProfile =>
-      _isSelf || (widget.contact.isOrgAccount && _isOrgMember);
+      _isSelf || (_contact.isOrgAccount && _isOrgMember);
 
   Future<void> _loadOrgMembership() async {
-    final contact = widget.contact;
+    final contact = _contact;
     final me = AppStateNotifier.currentMyContact?.publicosAddress;
     if (!(contact.isOrgAccount == true) ||
         contact.publicosAddress == null ||
@@ -1116,7 +1138,7 @@ class _BrowserState extends State<Browser>
   }
 
   Future<void> _loadAppTabs() async {
-    final address = widget.contact.publicosAddress;
+    final address = _contact.publicosAddress;
     if (address == null) return;
     List<AppBookmark>? apps;
     try {
@@ -1156,7 +1178,7 @@ class _BrowserState extends State<Browser>
   }
 
   void _rebuildTabs({required bool selectLanding}) {
-    final contact = widget.contact;
+    final contact = _contact;
 
     // Record-derived tabs — client parity (browser custom tabs) + the old
     // ContactDetailPanel's enumeration: ONE tab per non-expired router record,
@@ -1174,7 +1196,8 @@ class _BrowserState extends State<Browser>
       ..sort((a, b) => a.order.compareTo(b.order));
 
     final tabs = <_PanelTab>[
-      _PanelTab(
+      // a group chat or a chat room is its chat, and the gear
+      if (!_isGroup) _PanelTab(
         kind: _TabKind.profile,
         label: context.l10n.browserTabProfile,
         icon: Icons.person_outline,
@@ -1201,7 +1224,7 @@ class _BrowserState extends State<Browser>
           label: context.l10n.browserTabManagement,
           icon: Icons.how_to_vote_outlined,
         ),
-      if (!_isSelf)
+      if (!_isSelf && !_isGroup)
         _PanelTab(
           kind: _TabKind.settings,
           label: context.l10n.browserTabSettings,
@@ -1271,41 +1294,23 @@ class _BrowserState extends State<Browser>
       } else if (widget.door == BrowserDoor.messages) {
         // Land on the chat tab of the inbox the conversation was opened on,
         // not the contact's first inbox.
-        // The client selects `_selectedChatInboxId` the same way. The seed above
+        // The client selects `_chatPeer` the same way. The seed above
         // guarantees that tab exists.
         final chat = tabs.where((t) => t.kind == _TabKind.chat).toList();
-        final arrived = widget.initialInboxId?.toLowerCase();
+        final arrived = widget.initialPeer?.toLowerCase();
         final match = arrived == null
             ? null
-            : chat.where((t) => t.inboxId?.toLowerCase() == arrived).firstOrNull;
+            : chat.where((t) => t.peer?.toLowerCase() == arrived).firstOrNull;
         _currentKey = (match ?? (chat.isNotEmpty ? chat.first : tabs.first)).key;
         // A chat link's `?message=`: taken once, for the chat it was written
         // for. The box shows it and never sends it.
-        final draft = DeepLinks.takeMessageDraft(match?.inboxId);
+        final draft = DeepLinks.takeMessageDraft(match?.peer);
         if (draft != null) {
           _messageDraft = draft;
           _messageDraftTab = match!.key;
         }
       } else {
-        // An XMTP contact (no PublicOS address) has no profile to land on, so
-        // it opens on its conversation. Port of the client's
-        // `AppNav.toContact` (router_helpers.dart): address -> profile, else
-        // first inbox -> chat. Without it every Contacts-door open of an XMTP
-        // contact (a list row, a bubble avatar, a group member) would show an
-        // empty profile and never the chat. The inbox this device has loaded
-        // is skipped: the client's self-chat guard lands that on the profile.
-        final address = contact.publicosAddress?.eip55With0x;
-        final hasAddress = address != null &&
-            address != '0x0000000000000000000000000000000000000000';
-        final xmtpChat = hasAddress || _isGroup
-            ? null
-            : tabs
-                .where((t) =>
-                    t.kind == _TabKind.chat &&
-                    t.inboxId != null &&
-                    !t.isLoadedInbox)
-                .firstOrNull;
-        _currentKey = (xmtpChat ?? tabs.first).key;
+        _currentKey = tabs.first.key;
       }
     } else if (!tabs.any((t) => t.key == _currentKey)) {
       // A tab that no longer exists can't stay selected (client parity).
@@ -1328,8 +1333,10 @@ class _BrowserState extends State<Browser>
   String? _matureDeclined;
 
   String? get _matureGateKey {
-    final c = widget.contact;
+    final c = _contact;
     if (!c.isMatureContent) return null;
+    // a chat opened on its own stays; the profile's other tabs ask
+    if (_foundOn != null && _isGroupTab(_current)) return null;
     return c.publicosAddress?.eip55With0x ?? c.displayName;
   }
 
@@ -1535,9 +1542,9 @@ class _BrowserState extends State<Browser>
   /// The plain banner URL the shared art geometry is built from; null for an
   /// NFT banner (its art keeps its own cover fit) or no banner.
   String? get _plainBannerUrl {
-    if (widget.contact.bannerIsBackground) return null;
-    final url = widget.contact.bannerUrl;
-    return widget.contact.nftBanner == null && url.isNotEmpty ? url : null;
+    if (_contact.bannerIsBackground) return null;
+    final url = _contact.bannerUrl;
+    return _contact.nftBanner == null && url.isNotEmpty ? url : null;
   }
 
   /// No banner of any kind but a page background: the background stands in
@@ -1547,8 +1554,8 @@ class _BrowserState extends State<Browser>
   /// Core's [Contact.bannerIsBackground] decides: removed (empty
   /// record) and never set (no record, where `bannerUrl` answers the default
   /// banner) both fall back.
-  String? get _bgAsBannerUrl => widget.contact.bannerIsBackground
-      ? widget.contact.backgroundUrl
+  String? get _bgAsBannerUrl => _contact.bannerIsBackground
+      ? _contact.backgroundUrl
       : null;
 
   /// How far the header's collapse (and the dock) has lifted the banner box:
@@ -1626,12 +1633,12 @@ class _BrowserState extends State<Browser>
   bool get _showsLiveConstellation =>
       _current.kind == _TabKind.profile &&
       ConstellationCanvas.isFor(
-          displayName: widget.contact.displayName,
-          isOrg: widget.contact.isOrgAccount);
+          displayName: _contact.displayName,
+          isOrg: _contact.isOrgAccount);
 
   /// The live `_osux_profile_background_url_` value, or null when unset.
   String? get _profileBackgroundUrl {
-    for (final rec in widget.contact.records) {
+    for (final rec in _contact.records) {
       if (rec.key == _kProfileBackgroundKey &&
           !rec.isExpired &&
           rec.value.trim().isNotEmpty) {
@@ -1675,9 +1682,6 @@ class _BrowserState extends State<Browser>
   /// What fires outward: an app whose only pointers are store or
   /// download links. There is no page to show for an `appstore_link`.
   void _selectTab(_PanelTab tab) {
-    // The loaded inbox is shown but inert: clicking it does nothing.
-    // You cannot converse with yourself.
-    if (tab.isLoadedInbox) return;
     // Clicking the tab you are already on while a pinned post covers it is
     // Back: close the post and restore the header, rather than re-landing.
     if (tab.key == _currentKey && _focusedPost != null) {
@@ -1731,6 +1735,7 @@ class _BrowserState extends State<Browser>
         _chatSettingsOpener = null;
       }
     });
+    if (_isGroupTab(tab)) unawaited(_chats.open(tab.peer!));
     // Header animates toward the new tab's resting state
     // (client `_selectTab` → `_updateProfileAnimationState`).
     _updateHeaderAnimationState();
@@ -1849,7 +1854,7 @@ class _BrowserState extends State<Browser>
       feedUrl: t.record!.value,
       feedTitle: t.label,
       feedDescription: null,
-      feedFoundAtAccountAddress: widget.contact.publicosAddress?.eip55With0x,
+      feedFoundAtAccountAddress: _contact.publicosAddress?.eip55With0x,
       feedRecordKey: t.record!.key,
     );
     if (result == true) _checkCurrentFeedInList();
@@ -1857,7 +1862,7 @@ class _BrowserState extends State<Browser>
 
   /// Client `_copyProfileLink`, verbatim.
   void _copyProfileLink() {
-    final address = widget.contact.publicosAddress?.eip55With0x;
+    final address = _contact.publicosAddress?.eip55With0x;
     if (address == null) return;
     Clipboard.setData(
         ClipboardData(text: 'https://publicos.dev/publicosAddress/$address'));
@@ -1873,7 +1878,7 @@ class _BrowserState extends State<Browser>
   /// a double-click can't stack two `fetchContact`s — the host's generation
   /// counter would drop the loser anyway, but the second read is free to skip.
   Future<void> _reloadProfile() async {
-    final refresh = widget.onRefresh;
+    final refresh = _refresh;
     if (refresh == null || _reloading) return;
     _reloading = true;
     try {
@@ -1886,14 +1891,14 @@ class _BrowserState extends State<Browser>
   /// Client `_openProfileQR` — desktop pushes the same page as a route
   /// (select_account_screen does likewise for the account QR).
   void _openProfileQR() {
-    final address = widget.contact.publicosAddress?.eip55With0x;
+    final address = _contact.publicosAddress?.eip55With0x;
     if (address == null) return;
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ProfileQrPage(
           address: address,
-          contact: widget.contact,
-          displayName: widget.contact.displayName,
+          contact: _contact,
+          displayName: _contact.displayName,
         ),
       ),
     );
@@ -1947,9 +1952,9 @@ class _BrowserState extends State<Browser>
   /// Offered on another account's profile; never on the user's own, never on
   /// the publicos org (always starred, no toggle).
   bool get _starShown =>
-      widget.contact.publicosAddress != null &&
+      _contact.publicosAddress != null &&
       !_isSelf &&
-      !PublicOSContacts.isAlwaysStarred(widget.contact.publicosAddress!);
+      !PublicOSContacts.isAlwaysStarred(_contact.publicosAddress!);
 
   /// Re-entry guard for the follow tap. No spinner — the sheet is the only
   /// writer and every write is local DB, so the icon just flips when it lands.
@@ -1966,7 +1971,7 @@ class _BrowserState extends State<Browser>
   /// Re-read the star. Runs with the follow read, so it follows the same
   /// lifecycle (init, contact change).
   Future<void> _refreshStarState() async {
-    final account = widget.contact.publicosAddress;
+    final account = _contact.publicosAddress;
     var starred = false;
     if (account != null && !_isSelf) {
       try {
@@ -1983,7 +1988,7 @@ class _BrowserState extends State<Browser>
     final next = !_isStarred;
     setState(() => _isStarred = next); // the button answers at once
     try {
-      final now = await PublicOSContacts.setStarred(widget.contact, next);
+      final now = await PublicOSContacts.setStarred(_contact, next);
       if (mounted && now != _isStarred) setState(() => _isStarred = now);
     } catch (_) {
       if (mounted) setState(() => _isStarred = !next);
@@ -1992,7 +1997,7 @@ class _BrowserState extends State<Browser>
 
   Future<void> _refreshAccountFollowState() async {
     _refreshStarState();
-    final addr = widget.contact.publicosAddress?.eip55With0x;
+    final addr = _contact.publicosAddress?.eip55With0x;
     final session = PublicOS.sessionBlockchainAddress;
     if (addr == null || session == null || _isSelf) {
       if (mounted && _isFollowingAccount) {
@@ -2012,7 +2017,7 @@ class _BrowserState extends State<Browser>
   /// the same surface both follows and manages membership. There is no separate
   /// follow-vs-manage path, and no magic list to toggle against.
   Future<void> _toggleFollowCurrentAccount() async {
-    final account = widget.contact.publicosAddress;
+    final account = _contact.publicosAddress;
     final session = PublicOS.sessionBlockchainAddress;
     if (account == null || session == null || _isSelf) return;
     if (_togglingAccountFollow) return;
@@ -2023,7 +2028,7 @@ class _BrowserState extends State<Browser>
       final changed = await showAddToListsSheet(
         context,
         accountAddress: accountEip55,
-        feedTitle: widget.contact.publicosDisplayName ?? widget.contact.displayName,
+        feedTitle: _contact.publicosDisplayName ?? _contact.displayName,
       );
 
       // Dedupe only makes sense after an actual add. Sweep every list the
@@ -2119,7 +2124,7 @@ class _BrowserState extends State<Browser>
   /// peer bubble uses — so a contact with no swatch frames identically to the
   /// way their messages already paint.
   DeckPalette get _deckPalette {
-    final raw = widget.contact.getRecordValue('color');
+    final raw = _contact.getRecordValue('color');
     final argb = int.tryParse(raw ?? '');
     return DeckPalette(
         argb == null ? Colors.indigo.shade700 : Color(argb));
@@ -2155,7 +2160,7 @@ class _BrowserState extends State<Browser>
     // the gate is applied inside each one.
     final onProfile = _current.kind == _TabKind.profile &&
         _focusedPost == null &&
-        widget.contact.publicosAddress != null;
+        _contact.publicosAddress != null;
     final pal = _deckPalette;
     final dock = _dockAnim.value.clamp(0.0, 1.0);
 
@@ -2210,10 +2215,7 @@ class _BrowserState extends State<Browser>
                         // outside" mark.
                         launcher: _isLauncherTab(t),
                         onPick: () => _selectTab(t),
-                        // Dimmed and inert: the inbox this device has loaded.
-                        child: Opacity(
-                          opacity: t.isLoadedInbox ? 0.4 : 1.0,
-                          child: ChromeTab(
+                        child: ChromeTab(
                           label: t.label,
                           url: _urlOf(t),
                           copyUrl: _shareLinkOf(t),
@@ -2228,12 +2230,11 @@ class _BrowserState extends State<Browser>
                           // Only the Profile tab morphs: docked, it stops saying
                           // "Profile" and starts saying who this is.
                           dockedTitle: t.kind == _TabKind.profile
-                              ? widget.contact.displayName
+                              ? _contact.displayName
                               : null,
                           dockedSubtitle:
                               t.kind == _TabKind.profile ? _shortAddress : null,
                           onTap: () => _selectTab(t),
-                          ),
                         ),
                       ),
                   ],
@@ -2335,7 +2336,7 @@ class _BrowserState extends State<Browser>
                 // is no way to ask for a fresh read at all. Same callback, so
                 // the host's PhigitalLoadingWidget is the progress indicator
                 // for both paths (contacts_pane / messages_pane `_syncing`).
-                visible: onProfile && widget.onRefresh != null,
+                visible: onProfile && _refresh != null,
                 build: () => _deckButton(pal, dock,
                     icon: Icons.refresh_rounded,
                     tooltip: context.l10n.desktopReloadProfile,
@@ -2367,7 +2368,7 @@ class _BrowserState extends State<Browser>
                   // the Contacts right-click opens, one known recipient,
                   // straight to the amount. The client has it in its "…" menu.
                   visible: onProfile &&
-                      widget.contact.publicosAddress != null &&
+                      _contact.publicosAddress != null &&
                       !_isSelf,
                   build: () => _deckButton(
                     pal,
@@ -2382,8 +2383,8 @@ class _BrowserState extends State<Browser>
                         targetMode: SendTargetMode.fixed,
                         candidates: [
                           SendCandidate(
-                            address: widget.contact.publicosAddress!,
-                            contact: widget.contact,
+                            address: _contact.publicosAddress!,
+                            contact: _contact,
                           ),
                         ],
                       ),
@@ -2418,7 +2419,7 @@ class _BrowserState extends State<Browser>
                   // Only a real on-chain account that isn't you:
                   // XMTP-only contacts have no address to follow.
                   visible: onProfile &&
-                      widget.contact.publicosAddress != null &&
+                      _contact.publicosAddress != null &&
                       !_isSelf,
                   build: () => _deckButton(
                     pal,
@@ -2480,7 +2481,7 @@ class _BrowserState extends State<Browser>
                   // edit, left of the tabs chevron. Opens
                   // the shared flag sheet. The client's address-bar twin.
                   visible: onProfile &&
-                      widget.contact.publicosAddress != null &&
+                      _contact.publicosAddress != null &&
                       !_isSelf,
                   build: () => _deckButton(
                     pal,
@@ -2489,7 +2490,7 @@ class _BrowserState extends State<Browser>
                     tooltip: context.l10n.flagAction,
                     onPressed: () => showFlagSheet(
                       context,
-                      owner: widget.contact.publicosAddress!,
+                      owner: _contact.publicosAddress!,
                       kind: FlagTargetKind.profile,
                     ),
                   ),
@@ -2603,10 +2604,10 @@ class _BrowserState extends State<Browser>
   }
 
   /// The contact's address, short form, for the docked Profile tab's second
-  /// line. Null for a contact with no chain account (a plain XMTP stub), in
+  /// line. Null for a contact with no chain account, in
   /// which case the tab shows the display name alone.
   String? get _shortAddress {
-    final addr = widget.contact.publicosAddress?.eip55With0x;
+    final addr = _contact.publicosAddress?.eip55With0x;
     if (addr == null || addr.length < 12) return null;
     return '${addr.substring(0, 6)}\u2026${addr.substring(addr.length - 4)}';
   }
@@ -2617,7 +2618,7 @@ class _BrowserState extends State<Browser>
   /// fallback: the tab morph still plays, and the frame simply stays the
   /// colour it already was.
   Widget _deckBannerArt(GlassTokens tokens) {
-    final contact = widget.contact;
+    final contact = _contact;
     if (contact.nftBanner != null) return NftBanner(contact: contact);
     final bannerUrl = contact.bannerUrl;
     if (_bgAsBannerUrl != null || bannerUrl.isEmpty) {
@@ -2695,41 +2696,22 @@ class _BrowserState extends State<Browser>
                 ),
               Opacity(
                 opacity: dock,
-                child: GlassContactIcon(contact: widget.contact, size: size),
+                child: GlassContactIcon(contact: _contact, size: size),
               ),
             ],
           ),
         );
       case _TabKind.chat:
-        final chatGlyph = Icon(
+        final group = _groupTab(t);
+        final face = t.peer == _chats.chat ? _chats.contact : (group == null ? null : _chats.faceOf(group));
+        if (_isGroupTab(t) && face != null) {
+          return _withTypeBadge(GlassContactIcon(contact: face, size: 20),
+              icon: Icons.forum_rounded, hasArt: true);
+        }
+        return Icon(
           Icons.chat_bubble_outline_rounded,
           size: 15,
           color: on(tokens.starkWhite),
-        );
-        if (!t.isLoadedInbox) return chatGlyph;
-        // The inbox this device has loaded: the keychain's "loaded key" sim in
-        // the tab-type notch, as on the client's switcher row.
-        // Scaled to 12 px for the 15 px glyph (the art badges are
-        // 14 on 20); the glyph keeps its footprint, so the tab doesn't reflow
-        // when keys switch.
-        return SizedBox(
-          width: 15,
-          height: 15,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              chatGlyph,
-              Positioned(
-                right: -5,
-                bottom: -5,
-                child: Transform.scale(
-                  scale: 12 / TabTypeBadge.size,
-                  alignment: Alignment.bottomRight,
-                  child: const TabTypeBadge(icon: Icons.sim_card_rounded),
-                ),
-              ),
-            ],
-          ),
         );
       case _TabKind.feeds:
         // v6: the REAL feed icon, the same [FeedFavicon]
@@ -2837,7 +2819,7 @@ class _BrowserState extends State<Browser>
   String _tooltipFor(_PanelTab t) {
     switch (t.kind) {
       case _TabKind.chat:
-        return context.l10n.desktopTabTooltipChat(t.label);
+        return _isGroupTab(t) ? t.label : context.l10n.desktopTabTooltipChat(t.label);
       case _TabKind.feeds:
         return context.l10n.desktopTabTooltipChannel(t.label);
       case _TabKind.web:
@@ -2891,7 +2873,9 @@ class _BrowserState extends State<Browser>
   /// An app tab hands out `/app/<app name>` instead, the client's
   /// `_tabShareLink` rule.
   String? _shareLinkOf(_PanelTab t) {
-    final address = widget.contact.publicosAddress?.eip55With0x;
+    final group = _groupTab(t);
+    if (group != null) return ChatLink(group.chat, group.owner, room: group.room).url;
+    final address = _contact.publicosAddress?.eip55With0x;
     if (address == null) return null;
     final base = 'https://publicos.dev/publicosAddress/$address';
     final key = t.record?.key;
@@ -3030,9 +3014,9 @@ class _BrowserState extends State<Browser>
           // different contact already remounts the whole Browser (both
           // callers key it on the contact), and ProfilePane.didUpdateWidget
           // takes a refreshed copy in place.
-          key: ValueKey('panel-profile:${_profileIdentity(widget.contact)}'),
-          contact: widget.contact,
-          onRefresh: widget.onRefresh,
+          key: ValueKey('panel-profile:${_profileIdentity(_contact)}'),
+          contact: _contact,
+          onRefresh: _refresh,
           onOpenContact: widget.onOpenContact,
           externalHeader: true,
           topInset: _expandedVisualHeight,
@@ -3043,31 +3027,26 @@ class _BrowserState extends State<Browser>
 
       case _TabKind.chat:
         // The browser's mount contract, re-derived (browser.dart:3812-3835):
-        // the ValueKey remounts the screen on an XMTP key switch so a fresh
-        // _initialize() re-resolves the (new key ↔ peer) DM topic; groups pass
-        // inboxId null and ride the contact's topic. Chat is collapsed-family:
-        // the _body branch pads it below the strip.
-        //
-        // No inbox loaded: the chat is not built at all (it
-        // threw a red error resolving a topic against no inbox); a "load a
-        // key" tile stands in. `xmtpKeyEpoch` rebuilds this branch when a key
-        // is loaded or switched from the status bar, so the chat mounts (or
-        // remounts on the new inbox) by itself.
-        return ValueListenableBuilder<int>(
-          valueListenable: xmtpKeyEpoch,
-          builder: (context, _, __) => PublicOS.clientXmtpInboxId == null
-              ? ChatNoKeyState(onLoadKeys: _loadKeysForChat)
-              : SimpleChatScreen(
-                  key: ValueKey(
-                      'chat:${tab.inboxId}:${PublicOS.clientXmtpInboxId}'),
-                  contact: widget.contact,
-                  inboxId: _isGroup ? null : tab.inboxId,
-                  topic: widget.topic,
-                  onActiveKeyChanged: widget.onActiveKeyChanged,
-                  onChatSettingsAvailable: _onChatSettingsAvailable,
-                  messageDraft:
-                      tab.key == _messageDraftTab ? _messageDraft : null,
-                ),
+        // Chat is collapsed-family: the _body branch pads it below the strip.
+        if (_isGroupTab(tab)) {
+          final chat = _chats.contact;
+          if (_chats.notReached) return Center(child: Text(context.l10n.roomNotReached));
+          if (_chats.chat != tab.peer || chat == null) return const SizedBox.shrink();
+          return GroupChat(
+            key: ValueKey('chat:${tab.peer}'),
+            group: tab.peer!,
+            contact: chat,
+            onChatSettingsAvailable: _onChatSettingsAvailable,
+          );
+        }
+        final chatWith = _ownChatAddress;
+        if (chatWith == null) return const SizedBox.shrink();
+        return SimpleChatScreen(
+          key: ValueKey('chat:$chatWith'),
+          contact: _contact,
+          inboxId: chatWith,
+          onChatSettingsAvailable: _onChatSettingsAvailable,
+          messageDraft: tab.key == _messageDraftTab ? _messageDraft : null,
         );
 
       case _TabKind.feeds:
@@ -3084,7 +3063,7 @@ class _BrowserState extends State<Browser>
               FeedSource(
                 url: tab.record?.value ?? '',
                 title: tab.label,
-                foundAtContact: widget.contact,
+                foundAtContact: _contact,
                 recordKey: tab.record?.key,
               ),
             ],
@@ -3169,17 +3148,17 @@ class _BrowserState extends State<Browser>
         // while the collapsed branch was adding that padding; passing it now
         // would leave the first vote card under the banner.
         return GroupVotingView(
-          contact: widget.contact,
+          contact: _contact,
           isOrgMember: _isOrgMember,
           topInset: _expandedVisualHeight,
-          onContactRefresh: widget.onRefresh,
+          onContactRefresh: _refresh,
         );
 
       case _TabKind.settings:
         // The client's per-contact settings router (contact_settings_screen →
         // 4 pages by contact type), mounted as the tab body exactly like the
         // browser's settings tab.
-        return ContactSettingsScreen(contact: widget.contact);
+        return ContactSettingsScreen(contact: _contact);
     }
   }
 
@@ -3199,8 +3178,8 @@ class _BrowserState extends State<Browser>
   /// org write this is what separates a threshold-1 auto-execute (no vote) from
   /// a threshold-N proposal members still have to approve.
   Future<bool> _isOrgVoteOpen() async {
-    if (!widget.contact.isOrgAccount || _isSelf) return false;
-    final addr = widget.contact.publicosAddress;
+    if (!_contact.isOrgAccount || _isSelf) return false;
+    final addr = _contact.publicosAddress;
     if (addr == null) return false;
     try {
       return await PublicOSGovernance.hasPendingVoteBy(
@@ -3220,7 +3199,7 @@ class _BrowserState extends State<Browser>
   /// actually renders — NFT wins — with no re-resolve flash.
   void _showEditImageSheet(String type, String? currentUrl) {
     if (!_canEditProfile) return;
-    final contact = widget.contact;
+    final contact = _contact;
 
     final nft = type == 'avatar'
         ? contact.nftAvatar
@@ -3266,7 +3245,7 @@ class _BrowserState extends State<Browser>
         if (saved) {
           final voteOpen = await _isOrgVoteOpen();
           // Full reload so a newly-opened vote shows.
-          await widget.onRefresh?.call();
+          await _refresh?.call();
           _snack(voteOpen
               ? l10n.browserVoteStartedMembersApprove
               : l10n.browserProfileImageUpdated);
@@ -3294,7 +3273,7 @@ class _BrowserState extends State<Browser>
       if (ok) {
         overlay.updateMessage(l10n.browserRefreshingProfile);
         await AppStateNotifier.loadMyContact();
-        await widget.onRefresh?.call();
+        await _refresh?.call();
       }
       _snack(ok ? l10n.browserAvatarUpdated : l10n.browserCouldNotSetAvatar);
       return ok;
@@ -3312,7 +3291,7 @@ class _BrowserState extends State<Browser>
     if (!_canEditProfile || !_isEditMode) return;
 
     String? currentBackgroundImageUrl;
-    for (final rec in widget.contact.records) {
+    for (final rec in _contact.records) {
       if (rec.key == _kProfileBackgroundKey &&
           !rec.isExpired &&
           rec.value.trim().isNotEmpty) {
@@ -3331,7 +3310,7 @@ class _BrowserState extends State<Browser>
 
   Future<void> _saveProfileBackgroundImage(String imageUrl) async {
     if (!_canEditProfile) return;
-    final contact = widget.contact;
+    final contact = _contact;
     final l10n = context.l10n;
     final isOrgWrite =
         contact.isOrgAccount && _isOrgMember && contact.publicosAddress != null;
@@ -3373,7 +3352,7 @@ class _BrowserState extends State<Browser>
 
       if (success) {
         final voteOpen = await _isOrgVoteOpen();
-        await widget.onRefresh?.call();
+        await _refresh?.call();
         _snack(voteOpen
             ? l10n.browserVoteStartedMembersApprove
             : imageUrl.trim().isEmpty
@@ -3393,10 +3372,19 @@ class _BrowserState extends State<Browser>
   Future<void> _openManageProfileTabs() async {
     final result = await showManageProfileTabsSheet(
       context: context,
-      contact: _isSelf ? null : widget.contact,
+      contact: _isSelf ? null : _contact,
       isOrgMember: _isOrgMember,
     );
-    if (result == true) await widget.onRefresh?.call();
+    if (result != true) return;
+    final now = _contact.publicosAddress == null ? null : await readProfileAgain(_contact);
+    if (!mounted) return;
+    if (_foundOn != null) await _findProfile();
+    if (!mounted || _isGroup) return;
+    // the chat on the screen is no tab any more
+    if (now != null && _foundOn == null && _isGroupTab(_current) && !PublicOSChatTabs.tabsIn(now.records).any((t) => t.chat == _current.peer)) {
+      _selectTab(_tabs.first);
+    }
+    await _refresh?.call();
   }
 
   Widget _buildHeader(GlassTokens tokens) {
@@ -3477,7 +3465,7 @@ class _BrowserState extends State<Browser>
                 child: _editPencil(
                   tokens,
                   context.l10n.desktopEditBanner,
-                  () => _showEditImageSheet('banner', widget.contact.bannerUrl),
+                  () => _showEditImageSheet('banner', _contact.bannerUrl),
                 ),
               ),
             ),
@@ -3489,7 +3477,7 @@ class _BrowserState extends State<Browser>
                 child: _editPencil(
                   tokens,
                   context.l10n.desktopEditAvatar,
-                  () => _showEditImageSheet('avatar', widget.contact.avatarUrl),
+                  () => _showEditImageSheet('avatar', _contact.avatarUrl),
                 ),
               ),
             ),
@@ -3577,7 +3565,7 @@ class _BrowserState extends State<Browser>
   }
 
   Widget _buildBannerArt(GlassTokens tokens, double progress, double dock) {
-    final contact = widget.contact;
+    final contact = _contact;
     final bannerUrl = contact.bannerUrl;
     final nftBanner = contact.nftBanner;
     final nftVerdict = contact.verifiedNftBannerData;
@@ -3677,7 +3665,7 @@ class _BrowserState extends State<Browser>
   /// NFT info dialog for a verified NFT avatar, full-screen image otherwise.
   Widget _buildAvatarAndName(
       GlassTokens tokens, double progress, double avatarSize) {
-    final contact = widget.contact;
+    final contact = _contact;
     final addr = contact.publicosAddress?.eip55With0x;
 
     final avatarUrl = contact.avatarUrl;
@@ -3744,7 +3732,7 @@ class _BrowserState extends State<Browser>
                     TextSpan(
                       text: contact.displayName,
                       children: [
-                        if (_current.kind != _TabKind.profile)
+                        if (_current.kind != _TabKind.profile && !_isGroup)
                           TextSpan(
                             text: '/${_current.label}',
                             style: TextStyle(
@@ -3779,17 +3767,6 @@ class _BrowserState extends State<Browser>
   /// SimpleChatScreen publishes/retracts its conversation-settings opener as
   /// topics resolve; it can fire during build, so defer the setState. Method
   /// tear-offs of the same State compare equal — dedupe to avoid loops.
-  /// The no-key tile's action: the keychain, then the chat if an inbox was
-  /// loaded there.
-  Future<void> _loadKeysForChat() async {
-    final before = PublicOS.clientXmtpInboxId;
-    await showKeychainDialog(context,
-        myContact: AppStateNotifier.currentMyContact);
-    if (PublicOS.clientXmtpInboxId == before) return;
-    xmtpKeyEpoch.value++;
-    widget.onActiveKeyChanged?.call();
-  }
-
   void _onChatSettingsAvailable(VoidCallback? opener) {
     if (_chatSettingsOpener == opener) {
       debugPrint('[browser] chat settings opener unchanged '

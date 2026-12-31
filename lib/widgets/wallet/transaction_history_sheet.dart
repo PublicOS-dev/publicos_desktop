@@ -305,17 +305,18 @@ class _TransactionHistorySheetState extends State<TransactionHistorySheet>
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Text(
-                        context.l10n.walletActivityTitle,
-                        style: TextStyle(
-                          fontFamily: 'SpaceGrotesk',
-                          color: tokens.starkWhite,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.4,
+                      Expanded(
+                        child: Text(
+                          context.l10n.walletActivityTitle,
+                          style: TextStyle(
+                            fontFamily: 'SpaceGrotesk',
+                            color: tokens.starkWhite,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.4,
+                          ),
                         ),
                       ),
-                      const Spacer(),
                       IconButton(
                         icon: Icon(
                           Icons.close_rounded,

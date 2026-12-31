@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/router.dart' show appRouteObserver;
+import 'package:publicos_desktop/utils/m4a.dart';
 import 'package:publicos_desktop/widgets/post_playback_scope.dart';
 import 'package:publicos_desktop/widgets/video_controls_pill.dart';
 import 'package:video_player/video_player.dart';
@@ -119,6 +120,10 @@ class PostAudioRow extends StatefulWidget {
   /// and the bubble) show only play, the scrub line and times.
   final bool showLoopAndMute;
 
+  /// Draws the sound of [bytes] in place of the plain line, when the file
+  /// tells it.
+  final bool wave;
+
   const PostAudioRow({
     super.key,
     this.url,
@@ -136,6 +141,7 @@ class PostAudioRow extends StatefulWidget {
     this.playbackId,
     this.postKey,
     this.showLoopAndMute = true,
+    this.wave = false,
   }) : assert(url != null || bytes != null);
 
   /// The message bubble's foreground crossover (hand-copied on purpose): a
@@ -185,9 +191,12 @@ class _PostAudioRowState extends State<PostAudioRow>
     if (d != null && d > Duration.zero) return d;
     final hint = widget.durationHint;
     return hint == null
-        ? Duration.zero
+        ? _file.length
         : Duration(milliseconds: (hint * 1000).round());
   }
+
+  /// What the file itself says, before it is opened.
+  late M4a _file = M4a.read(widget.bytes);
 
   Duration get _position => _ctrl?.value.position ?? Duration.zero;
 
@@ -316,6 +325,7 @@ class _PostAudioRowState extends State<PostAudioRow>
     // the row keeps playing the local file.
     final newBytes = !identical(old.bytes, widget.bytes);
     final newUrl = widget.bytes == null && old.url != widget.url;
+    if (newBytes) _file = M4a.read(widget.bytes);
     if (newBytes || newUrl) {
       _disposeController();
       if (widget.eager) _open();
@@ -568,6 +578,7 @@ class _PostAudioRowState extends State<PostAudioRow>
                     child: _ScrubLine(
                       fraction: frac,
                       color: color,
+                      wave: widget.wave && _file.levels.isNotEmpty ? _file : null,
                       onStart: (f) => setState(() => _scrub = f),
                       onUpdate: (f) => setState(() => _scrub = f),
                       onEnd: (f) {
@@ -670,10 +681,11 @@ class _LiveBars extends StatelessWidget {
 }
 
 /// The 2 px line with its knob; the touch strip is 16 px tall so a finger
-/// can find it. Drag or tap to seek.
+/// can find it. Drag or tap to seek. With a [wave], the bars of its sound.
 class _ScrubLine extends StatelessWidget {
   final double fraction;
   final Color color;
+  final M4a? wave;
   final ValueChanged<double> onStart;
   final ValueChanged<double> onUpdate;
   final ValueChanged<double> onEnd;
@@ -681,6 +693,7 @@ class _ScrubLine extends StatelessWidget {
   const _ScrubLine({
     required this.fraction,
     required this.color,
+    this.wave,
     required this.onStart,
     required this.onUpdate,
     required this.onEnd,
@@ -699,14 +712,47 @@ class _ScrubLine extends StatelessWidget {
         onHorizontalDragUpdate: (d) => onUpdate(frac(d.localPosition)),
         onHorizontalDragEnd: (_) => onEnd(fraction),
         child: SizedBox(
-          height: 16,
+          height: wave == null ? 16 : 28,
           child: CustomPaint(
-            painter: _ScrubPainter(fraction: fraction, color: color),
+            painter: wave == null
+                ? _ScrubPainter(fraction: fraction, color: color)
+                : _WavePainter(wave: wave!, fraction: fraction, color: color),
           ),
         ),
       );
     });
   }
+}
+
+/// A bar per slice of the sound: what was played in full colour, the rest dim.
+class _WavePainter extends CustomPainter {
+  final M4a wave;
+  final double fraction;
+  final Color color;
+  const _WavePainter({required this.wave, required this.fraction, required this.color});
+
+  static const double _bar = 2.5, _step = 4.5;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final n = (size.width + _step - _bar) ~/ _step;
+    final bars = wave.bars(n);
+    if (bars.isEmpty) return;
+    final step = n == 1 ? 0.0 : (size.width - _bar) / (n - 1);
+    final all = Path();
+    for (final (i, v) in bars.indexed) {
+      final h = _bar + (size.height - _bar) * v;
+      all.addRRect(RRect.fromRectAndRadius(
+          Rect.fromLTWH(i * step, (size.height - h) / 2, _bar, h), const Radius.circular(_bar / 2)));
+    }
+    canvas.drawPath(all, Paint()..color = color.withValues(alpha: 0.35));
+    if (fraction <= 0) return;
+    canvas.clipRect(Rect.fromLTWH(0, 0, size.width * fraction, size.height));
+    canvas.drawPath(all, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter old) => old.fraction != fraction || old.color != color || !identical(old.wave, wave);
 }
 
 class _ScrubPainter extends CustomPainter {

@@ -207,21 +207,10 @@ class _InitGateState extends State<_InitGate> {
         final selected = await PublicOSAccounts.getSelectedAccountAddress();
         if (selected != null &&
             await PublicOSAccounts.restoreSession(selected)) {
-          await PublicOS.loadLastUsedXmtpKey();
           await PublicOSKeychain.loadWebSelectedKey(selected.eip55With0x);
-          if (PublicOS.clientXmtpInboxId != null) {
-            await PublicOSConversations.initializeMessages();
-          }
-          if (await PublicOSSettings.getBackgroundNotifications()) {
-            await PublicOS.registerBackgroundSync();
-          }
-          if (PublicOS.clientXmtpInboxId != null) {
-            PublicOSConversations.syncAll(consentStates: ['allowed', 'unknown'])
-                .catchError((e) {
-              debugPrint('[Main] background sync failed: $e');
-              return <String, int>{};
-            });
-          }
+          PublicOSConversations.initializeMessages().catchError((e) {
+            debugPrint('[Main] PublicOS messages did not start: $e');
+          });
           _go(_Phase.ready);
           return;
         }

@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:math' as math;
 import 'package:publicos_core/publicos_core.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
@@ -14,6 +16,8 @@ import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:wallet/wallet.dart';
 import 'package:publicos_desktop/router.dart';
 import 'package:publicos_desktop/widgets/transactions/wallet_sources.dart';
+import 'package:publicos_desktop/widgets/transactions/send_result.dart';
+import 'package:publicos_desktop/widgets/transactions/name_check.dart';
 import 'package:publicos_desktop/widgets/transactions/quick_tip.dart' show TipPrefs, TipSentCallback;
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/utils/glass_sheet_dialog.dart';
@@ -175,6 +179,17 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
   bool _isSearching = false;
   String _query = '';
   int _resolveGeneration = 0;
+
+  /// A saved name can belong to someone else by now: every row a search shows
+  /// is checked against the chain, and none is chosen before its answer.
+  late final ContactNameChecks _nameChecks = ContactNameChecks(() {
+    if (mounted) setState(() {});
+  });
+  Timer? _searchPause;
+  bool _searchSettled = false;
+
+  /// The row tapped while its name was still being checked.
+  Contact? _tappedContact;
   final TextEditingController _searchController = TextEditingController();
   final TextEditingController _amountController = TextEditingController();
   bool _isLoadingContacts = true;
@@ -532,6 +547,8 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _nameChecks.dispose();
+    _searchPause?.cancel();
     _animationController.dispose();
     _searchController.dispose();
     _amountController.dispose();
@@ -837,8 +854,27 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
     final next = _searchController.text;
     if (next == _query) return;
     _query = next;
+    _tappedContact = null;
     _filterLocal();
-    _resolveOnChain();
+    // The chain is asked once the typing pauses, not on every letter. The
+    // spinner shows from the first letter; an answer to older text is dropped.
+    _searchPause?.cancel();
+    _searchSettled = false;
+    if (next.trim().isEmpty) {
+      _resolveOnChain();
+      return;
+    }
+    _resolveGeneration++;
+    setState(() {
+      _searchResult = null;
+      _searchResultIsRawAddress = false;
+      _isSearching = true;
+    });
+    _searchPause = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      _searchSettled = true;
+      _resolveOnChain();
+    });
   }
 
   void _filterLocal() {
@@ -877,7 +913,30 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
 
     setState(() => _isSearching = true);
     try {
-      final resolved = await PublicOSContacts.resolveByIdentifier(trimmed);
+      // A typed name is the chain's to answer: who holds it now. The saved
+      // contacts only answer for addresses and inbox ids.
+      final isId = trimmed.startsWith('0x') ||
+          RegExp(r'^[0-9a-fA-F]{64}$').hasMatch(trimmed);
+      Contact? resolved;
+      if (isId) {
+        resolved = await PublicOSContacts.resolveByIdentifier(trimmed);
+      } else {
+        final holder = await PublicOSContacts
+            .getPublicosAddressByPublicosDisplayName(trimmed);
+        if (holder != null) {
+          // Shown at once: the saved contact, or the bare name and address.
+          // The full profile can take ten seconds (pictures), so it follows.
+          final saved =
+              _allContacts.where((c) => c.publicosAddress == holder).firstOrNull;
+          resolved = saved ??
+              Contact(
+                displayName: trimmed,
+                publicosDisplayName: trimmed,
+                publicosAddress: holder,
+              );
+          if (saved == null) unawaited(_fillInHolder(holder, gen));
+        }
+      }
       if (!mounted || gen != _resolveGeneration) return;
       if (resolved == null) {
         // No known contact. If the query is a well-formed address, surface a
@@ -906,11 +965,13 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
         return;
       }
 
+      // The holder of a typed name goes on top, also when they are saved
+      // (perhaps under an older name, which the local filter would not match).
       final alreadyLocal = _allContacts.any((c) =>
           c.publicosAddress?.eip55With0x.toLowerCase() == resolvedAddr);
 
       setState(() {
-        _searchResult = alreadyLocal ? null : resolved;
+        _searchResult = alreadyLocal && isId ? null : resolved;
         _searchResultIsRawAddress = false;
         _isSearching = false;
       });
@@ -922,6 +983,16 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
         _isSearching = false;
       });
     }
+  }
+
+  /// The found account's picture and exact name, once its profile is read.
+  Future<void> _fillInHolder(EthereumAddress holder, int gen) async {
+    try {
+      final full = await PublicOSContacts.fetchContact(holder);
+      if (!mounted || gen != _resolveGeneration) return;
+      if (_searchResult?.publicosAddress != holder) return;
+      setState(() => _searchResult = full);
+    } catch (_) {} // the bare row stays, and can be chosen
   }
 
   /// Build a NON-persisted stub [Contact] for a typed address that resolved to
@@ -958,8 +1029,11 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
 
   List<Contact> get _displayContacts {
     final list = List<Contact>.from(_filteredContacts);
-    if (_searchResult != null && _query.trim().isNotEmpty) {
-      list.insert(0, _searchResult!);
+    final hit = _searchResult;
+    if (hit != null && _query.trim().isNotEmpty) {
+      list.removeWhere((c) =>
+          c.publicosAddress != null && c.publicosAddress == hit.publicosAddress);
+      list.insert(0, hit);
     }
     return list;
   }
@@ -1169,6 +1243,41 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
     return BigInt.parse('$whole$frac');
   }
 
+  /// A tapped row: chosen only once the chain has confirmed whose name it is.
+  /// A row whose name changed is chosen under its name of today, on a tap made
+  /// after that name was on screen.
+  Future<void> _tapContact(Contact contact) async {
+    if (_searchResultIsRawAddress && identical(contact, _searchResult)) {
+      _selectContact(contact, rawAddress: true);
+      return;
+    }
+    if (contact.publicosAddress == null) return;
+    final before = _nameChecks.of(contact);
+    if (before?.state == NameCheckState.changed) {
+      _selectContact(_withNameNow(contact, before!));
+      return;
+    }
+    final waiting = _nameChecks.check(contact);
+    setState(() => _tappedContact = contact);
+    final answer = await waiting;
+    if (!mounted || _tappedContact?.publicosAddress != contact.publicosAddress) {
+      return;
+    }
+    if (_currentStep != SendStep.search) return;
+    if (answer.state == NameCheckState.confirmed) {
+      _tappedContact = null;
+      _selectContact(contact);
+    } else {
+      setState(() {}); // the row now says what is wrong
+    }
+  }
+
+  Contact _withNameNow(Contact contact, NameCheck check) {
+    final now =
+        check.nameNow ?? _formatAddress(contact.publicosAddress!.eip55With0x);
+    return contact.copyWith(displayName: now, publicosDisplayName: check.nameNow);
+  }
+
   void _selectContact(Contact contact, {bool rawAddress = false}) {
     setState(() {
       _selectedContact = contact;
@@ -1222,6 +1331,14 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
     final amount = (bal * ratio).toStringAsFixed(places);
     _amountController.text = amount;
     _validateAmount(amount);
+  }
+
+  /// Core does not throw when a send goes wrong: it returns no hash and keeps
+  /// the reason. Without a hash nothing may be shown as sent.
+  void _requireSent(String? txHash) {
+    if (txHash == null || txHash.isEmpty) {
+      throw SendNotAccepted(PublicOS.lastError);
+    }
   }
 
   Future<void> _sendTransaction() async {
@@ -1299,6 +1416,7 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
             client.dispose();
           }
         }
+        _requireSent(txHash);
 
         if (mounted) {
           navigator.pop();
@@ -1324,6 +1442,7 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
           to: recipientWalletAddress,
           amount: amountRaw,
         );
+        _requireSent(txHash);
 
         if (mounted) {
           navigator.pop();
@@ -1382,7 +1501,9 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _errorText = l10n.unifiedSendSheetTransactionFailed;
+          _errorText = e is SendNotAccepted && !e.refused
+              ? l10n.unifiedSendSheetNoAnswer
+              : l10n.unifiedSendSheetTransactionFailed;
           _isSending = false;
         });
       }
@@ -1721,7 +1842,8 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
       padding: EdgeInsets.zero,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: _gridSize,
-        childAspectRatio: 0.65,
+        // Taller while a search shows each row's address and its check.
+        childAspectRatio: _query.trim().isEmpty ? 0.65 : 0.55,
         mainAxisSpacing: 0,
         crossAxisSpacing: 8,
       ),
@@ -1732,17 +1854,44 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
   }
 
   Widget _buildContactGridTile(GlassTokens tokens, Contact contact) {
+    final isStub =
+        _searchResultIsRawAddress && identical(contact, _searchResult);
+    final searching = _query.trim().isNotEmpty && !isStub;
+    final tapped = contact.publicosAddress != null &&
+        contact.publicosAddress == _tappedContact?.publicosAddress;
+    var check = isStub ? null : _nameChecks.of(contact);
+    if (searching && _searchSettled && check == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _nameChecks.check(contact);
+      });
+    }
+    // Before the first answer a searched row reads "Verifying", never blank.
+    if (searching) check ??= const NameCheck(NameCheckState.checking);
+    final showCheck = check != null &&
+        (searching || tapped || check.state == NameCheckState.changed);
+    final shownName = check?.state == NameCheckState.changed
+        ? _withNameNow(contact, check!).displayName
+        : contact.displayName;
     return LayoutBuilder(
       builder: (context, constraints) {
         // Icon scales with tile width but capped, mirroring the contacts view.
         final iconSize = (constraints.maxWidth * 0.62).clamp(40.0, 88.0);
+        final nameText = Text(
+          shownName,
+          textAlign: TextAlign.center,
+          maxLines: showCheck ? 1 : 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: 'SpaceGrotesk',
+            color: tokens.starkWhite,
+            fontSize: _textSize.fontSize,
+            fontWeight: FontWeight.w600,
+            height: 1.25,
+          ),
+        );
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => _selectContact(
-            contact,
-            rawAddress:
-                _searchResultIsRawAddress && identical(contact, _searchResult),
-          ),
+          onTap: () => _tapContact(contact),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Column(
@@ -1754,21 +1903,10 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
                   size: iconSize,
                 ),
                 const SizedBox(height: 4),
-                Expanded(
-                  child: Text(
-                    contact.displayName,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'SpaceGrotesk',
-                      color: tokens.starkWhite,
-                      fontSize: _textSize.fontSize,
-                      fontWeight: FontWeight.w600,
-                      height: 1.25,
-                    ),
-                  ),
-                ),
+                // A searched row gives the room under the name to its check.
+                if (showCheck) nameText else Expanded(child: nameText),
+                if (showCheck)
+                  Expanded(child: _buildNameCheck(tokens, contact, check!)),
               ],
             ),
           ),
@@ -1777,12 +1915,58 @@ class _SendSheetState extends State<SendSheet> with TickerProviderStateMixin {
     );
   }
 
+  /// Under a searched name: its address, and what the chain says about the
+  /// name. It fills what is left of the tile, so every tile stays equal.
+  Widget _buildNameCheck(GlassTokens tokens, Contact contact, NameCheck check) {
+    final l10n = context.l10n;
+    final (String text, Color color) = switch (check.state) {
+      NameCheckState.checking => (l10n.unifiedSendSheetVerifying, tokens.textDim),
+      NameCheckState.confirmed => (l10n.unifiedSendSheetVerified, tokens.textDim),
+      NameCheckState.changed => (
+          l10n.unifiedSendSheetNameWas(contact.displayName),
+          tokens.fallbackAccent
+        ),
+      NameCheckState.unanswered => (
+          l10n.unifiedSendSheetNotVerified,
+          tokens.fallbackAccent
+        ),
+    };
+    TextStyle style(Color c) => TextStyle(
+        fontFamily: 'SpaceGrotesk', color: c, fontSize: 11, height: 1.2);
+    return Column(
+      children: [
+        // Never cut: both ends of the address are what a person compares.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            _formatAddress(contact.publicosAddress!.eip55With0x),
+            maxLines: 1,
+            style: style(tokens.textDim),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            text,
+            maxLines: 3,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+            style: style(color),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildWalletCard(
     GlassTokens tokens, {
     required bool isOriginatingCard,
     bool showBalanceInfo = false,
   }) {
-    const cardHeight = 104.0;
+    // 104 at the usual text size; taller when the phone's text is large, so the
+    // three lines (11, 15 and 12) stay inside the card.
+    final scaler = MediaQuery.textScalerOf(context);
+    final cardHeight = math.max(104.0,
+        34 + 1.32 * (scaler.scale(11) + scaler.scale(15) + scaler.scale(12)));
 
     final loaded = isOriginatingCard
         ? !(_isLoadingWallets || _selectedWalletData == null)

@@ -243,8 +243,8 @@ class _DomainStoreSheetState extends State<_DomainStoreSheet> {
 
   /// Resolve the typed name to its on-chain holder (if taken) for the preview.
   /// CHAIN-DIRECT: name → on-chain holder address → `fetchContact`. We do NOT use
-  /// `resolveByIdentifier`, which matches LOCAL contacts first — including XMTP
-  /// rows like a `*.farcaster.eth` that display as the name with an XMTP badge.
+  /// `resolveByIdentifier`, which matches LOCAL contacts first — including
+  /// rows with no account that display as the name.
   /// `fetchContact` may cache the holder's row; the upcoming `bookmarked` flag is
   /// what will later separate real (bookmarked) contacts from searched ones.
   Future<void> _resolveSearch(String q) async {
@@ -793,7 +793,7 @@ class _DomainStoreSheetState extends State<_DomainStoreSheet> {
   // (registry key PUBLICOS_ROOT_ORG) and jmsl; Zocalo is the org's tab
   // `rss.publicos`, jmsl's inbox label is `publicbox`.
   static const String _kZocaloLink =
-      'https://publicos.dev/publicosAddress/0x814f894Eb8F1B36b615baeCB7c4a35eBACa739bD/tab/rss.publicos';
+      'https://publicos.dev/publicosAddress/0xcdac50be80cab95ab6c989cf80f69d1c5f04d039/room/ab0b6bbb94455ef0bd2cc262bd5e9d42b06b7c8b1bd6634b80f80f59898eedf0';
   static const String _kJmslChatLink =
       'https://publicos.dev/publicosAddress/0xcdac50Be80cAB95Ab6C989CF80f69D1C5F04d039/chat/publicbox';
 

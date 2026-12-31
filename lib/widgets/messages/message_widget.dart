@@ -2,10 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:publicos_desktop/widgets/bounce_toggle_icon.dart';
 import 'package:publicos_desktop/widgets/hover_grow.dart';
 import 'package:publicos_core/publicos_core.dart';
+import 'package:publicos_desktop/utils/deep_links.dart';
 import 'package:publicos_desktop/widgets/messages/a2ui_chat_surfaces.dart';
 
+import 'package:publicos_desktop/widgets/messages/conversation_media.dart';
+import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 import 'package:publicos_desktop/widgets/post_audio_row.dart';
 import 'package:intl/intl.dart';
@@ -37,10 +41,12 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/widgets/chat_appearance.dart';
 import 'package:publicos_desktop/widgets/animated_emoji.dart';
 import 'package:publicos_desktop/widgets/pop_in.dart';
+import 'history_sync_card.dart';
 import 'money_cards.dart';
 import 'link_preview_widget.dart';
 import 'reaction_details_sheet.dart';
 import 'package:publicos_desktop/widgets/horizontal_wheel.dart';
+import 'package:publicos_desktop/widgets/messages/group_form.dart' show confirmGroupStep;
 import 'package:publicos_desktop/widgets/messages/reaction_bar_reveal.dart';
 
 /// Default char budget for the "trim long messages" reading setting. A bubble's
@@ -142,11 +148,13 @@ class MessageWidget extends StatefulWidget {
 class _MessageWidgetState extends State<MessageWidget>
     with AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
   // Cache commonly computed values
-  late final bool isMe;
-  late final EdgeInsets marginInsets;
-  late final BorderRadius bubbleBorderRadius;
-  late final bool _showAvatarAndName; // Cache for avatar/name visibility
-  late final bool _showTimestamp; // Cache for timestamp visibility
+  // What [_computeLayout] works out from the message and the ones beside it,
+  // again each time those change: a new message below takes the time off this one.
+  late bool isMe;
+  late EdgeInsets marginInsets;
+  late BorderRadius bubbleBorderRadius;
+  late bool _showAvatarAndName;
+  late bool _showTimestamp;
 
   // Cache futures to prevent rebuilds
   Future<Message?>? _referencedMessageFuture;
@@ -223,6 +231,8 @@ class _MessageWidgetState extends State<MessageWidget>
   @override
   void didUpdateWidget(covariant MessageWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.message != oldWidget.message) _deleted = PublicOSMessages.isDeleted(widget.message);
+    _computeLayout();
     if (widget.peerContact != null) _seenPeer = widget.peerContact;
     if (widget.showSeenIndicator == oldWidget.showSeenIndicator) return;
     _seenEntryTimer?.cancel();
@@ -293,7 +303,8 @@ class _MessageWidgetState extends State<MessageWidget>
   void _cacheFutures() {
     // Cache referenced message future if needed (local DB fetch — fast)
     if (widget.message.referenceMessageId != null) {
-      _referencedMessageFuture = PublicOSConversations.getMessageByXmtpId(widget.message.referenceMessageId);
+      _referencedMessageFuture =
+          PublicOSConversations.getMessageByXmtpId(widget.message.referenceMessageId);
     }
   }
 
@@ -359,7 +370,7 @@ class _MessageWidgetState extends State<MessageWidget>
   @override
   Widget build(BuildContext context) {
     super.build(context); // Required for AutomaticKeepAliveClientMixin
-    final hasReactions = widget.message.reactions != null && widget.message.reactions!.isNotEmpty;
+    final hasReactions = !_deleted && widget.message.reactions != null && widget.message.reactions!.isNotEmpty;
     // Still mounted while the marker animates out of this bubble.
     final seenVisible = widget.showSeenIndicator ||
         (_seenCtrl != null && !_seenCtrl!.isDismissed);
@@ -405,8 +416,8 @@ class _MessageWidgetState extends State<MessageWidget>
               ],
             ),
             if (hasBottomRow) ...[
-              _buildBottomSpacer(spacerBeforeBottom),
-              isMe
+              _growForMark(_buildBottomSpacer(spacerBeforeBottom)),
+              _growForMark(isMe
                   ? Row(
                       // In a stack the cell must shrink-wrap; a full-width
                       // timestamp row would force the cell wide and break the
@@ -421,6 +432,7 @@ class _MessageWidgetState extends State<MessageWidget>
                         ],
                         if (_showTimestamp) ...[
                           _buildStatus(),
+                          if (widget.message.isPending || widget.message.sendFailed) const SizedBox(width: 8),
                           _buildTimestamp(),
                         ],
                         if (seenVisible) _buildSeenIndicator(), // carries its own 8px gap
@@ -446,7 +458,7 @@ class _MessageWidgetState extends State<MessageWidget>
                             child: _buildBookmarkMark(),
                           ),
                       ],
-                    ),
+                    )),
             ] else ...[
               // If timestamp is hidden, we still want to show status if needed
               if (widget.message.isPending || widget.message.sendFailed) ...[
@@ -489,12 +501,16 @@ class _MessageWidgetState extends State<MessageWidget>
     // earlier `bottom: -20` + clipBehavior.none version, but without the
     // dead-zone on the chip's lower half (Stack hit-testing is gated by its
     // own bbox; out-of-bounds children paint but don't receive hits).
+    // The chip grows with the phone's text size. The room under the bubble
+    // grows with it, so the chip never climbs over the last line of text.
+    final emojiHeight = MediaQuery.textScalerOf(context).scale(16);
+    final chipGrowth = max(0.0, (emojiHeight - 18.4) * 1.2);
     return Stack(
       children: [
         // 24, not the phone's 20: the desktop chip is 4 px taller, and this
         // keeps it overlapping the bubble by the same amount.
         Padding(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: 24 + chipGrowth),
           child: bubble,
         ),
         Positioned(
@@ -562,7 +578,11 @@ class _MessageWidgetState extends State<MessageWidget>
     }
 
     // Extra left padding for message content in group chats (not for sender info)
-    final double groupChatContentPadding = (widget.isGroupChat && !isMe) ? (Random().nextDouble()*8) + 24.0 : 0.0;
+    // Each message its own, so the chat does not look like a grid; from its id,
+    // so it stays where it is when the bubble is built again.
+    final double groupChatContentPadding = (widget.isGroupChat && !isMe)
+        ? 24 + 8 * Random((widget.message.idXmtp ?? widget.message.id).hashCode).nextDouble()
+        : 0;
 
     // Inline media (image or video) WITHOUT description → no colored bubble,
     // just clip the content to the bubble corner radius. Description present →
@@ -646,7 +666,11 @@ class _MessageWidgetState extends State<MessageWidget>
                     // A one-link message paints its colour under the text
                     // part only (_buildTextWithLinkPreview): under a card
                     // it showed as a fringe at the card's edges.
-                    color: isLinkCard ? null : _bubbleFill,
+                    // A document chip paints its own two pieces (the dark
+                    // plate, then the text part in the bubble's colour): with
+                    // the colour under the plate it showed as a line at the
+                    // plate's round corners.
+                    color: (isLinkCard || _isDocChipMessage) ? null : _bubbleFill,
                     borderRadius: bubbleBorderRadius,
                   ),
                   child: _buildContent(context),
@@ -731,6 +755,34 @@ class _MessageWidgetState extends State<MessageWidget>
   bool _isStickerAttachment(dynamic content) {
     AttachmentContent? attachmentContent = _parseAttachmentContent(content);
     return attachmentContent != null && attachmentContent.isSticker;
+  }
+
+  /// True when this message is drawn as the document chip. It follows the
+  /// branches of [_buildAttachmentContent] and [_buildRemoteAttachmentContent]
+  /// that end in [_buildDocumentChip]: keep the three in step.
+  bool get _isDocChipMessage {
+    final v = widget.message.content.value;
+    final type = widget.message.content.type;
+    if (type == MessageType.remoteAttachment) {
+      RemoteAttachmentContent? r;
+      if (v is RemoteAttachmentContent) {
+        r = v;
+      } else if (v is Map<String, dynamic>) {
+        try {
+          r = RemoteAttachmentContent.fromJson(v);
+        } catch (_) {}
+      }
+      return r != null && !_mightBeImageAttachment(r) && !_mightBeVideoAttachment(r);
+    }
+    if (type == MessageType.attachment) {
+      final a = _parseAttachmentContent(v);
+      if (a == null) return false;
+      if (a.data.isEmpty) return true;
+      final image = isImageMime(a.mimeType) || isImageFilename(a.filename);
+      final video = isVideoMime(a.mimeType) || isVideoFilename(a.filename);
+      return !image && !video && !_isAudioAttachment(a);
+    }
+    return false;
   }
 
   // Helper to check if attachment has a description
@@ -837,12 +889,18 @@ class _MessageWidgetState extends State<MessageWidget>
         if (widget.message.content.value is IntentContent) {
           return _buildInteractiveActionResponse(widget.message.content.value as IntentContent, theme);
         }
+        // The account's own devices passing the chats to each other.
+        if (widget.message.content.value is HistorySync) {
+          return HistorySyncCard(
+              key: ValueKey(widget.message.idXmtp),
+              content: widget.message.content.value as HistorySync, messageId: widget.message.idXmtp, ink: _bubbleFg, paper: _bubbleFill);
+        }
         // An interface an agent sent (A2uiCodec), or the press sent back.
         if (widget.message.content.value is A2uiContent) {
           return _buildA2ui(widget.message.content.value as A2uiContent, theme);
         }
         // On-chain transaction content types (XIP-21 / XIP-59). Decoded by the
-        // xmtp_plugin codecs; mapped to text like ActionsContent/IntentContent.
+        // Core codecs; mapped to text like ActionsContent/IntentContent.
         if (widget.message.content.value is TransactionReference) {
           return _buildTransactionReceipt(
               widget.message.content.value as TransactionReference, theme);
@@ -850,6 +908,12 @@ class _MessageWidgetState extends State<MessageWidget>
         if (widget.message.content.value is WalletSendCalls) {
           return _buildTransactionRequest(
               widget.message.content.value as WalletSendCalls, theme);
+        }
+        if (_deleted) {
+          return Text(
+            context.l10n.messageDeleted,
+            style: TextStyle(color: _bubbleFgSub, fontSize: 16, fontStyle: FontStyle.italic),
+          );
         }
         final textContent = widget.message.content.value.toString();
         final lone = _loneEmoji();
@@ -1253,7 +1317,10 @@ class _MessageWidgetState extends State<MessageWidget>
   /// the payer.
   Widget _buildTransactionRequest(WalletSendCalls wsc, ThemeData theme) {
     final chainId = _parseChainId(wsc.chainId) ?? 0;
-    final firstCall = wsc.calls.isNotEmpty ? wsc.calls.first : null;
+    // One request, one transfer. One that carries several is not payable, and
+    // names no amount: the first alone would hide the rest.
+    final several = wsc.calls.length > 1;
+    final firstCall = wsc.calls.length == 1 ? wsc.calls.first : null;
     final firstTransfer = (firstCall?.to != null)
         ? PublicOSWallets.decodeErc20Transfer(firstCall!.to!, firstCall.data)
         : null;
@@ -1283,7 +1350,9 @@ class _MessageWidgetState extends State<MessageWidget>
               : '';
           // A request that is not one token transfer has no amount to show:
           // its own description, if any, takes the account line.
-          final accountLine = firstTransfer == null
+          final accountLine = several
+              ? context.l10n.messageWidgetRequestSeveral
+              : firstTransfer == null
               ? (firstCall?.metadata?.description ?? '')
               : ((walletName != null && walletName.isNotEmpty)
                   ? '$walletName · $short'
@@ -1300,44 +1369,39 @@ class _MessageWidgetState extends State<MessageWidget>
             accountLine: accountLine,
             payLabel: context.l10n.walletActionSend,
             // Only the recipient pays; an invoice you sent shows read-only.
-            onPay: isMe ? null : () => _payRequestViaSendSheet(wsc),
+            onPay: isMe || several ? null : () => _payRequestViaSendSheet(wsc),
           ));
         },
       ),
     );
   }
 
-  /// Hand the request to the existing multi-chain signature sheet, one call at a
-  /// time. NOTE: the sheet's actual signing/broadcast is being reworked
+  /// Hand the request to the existing multi-chain signature sheet.
+  /// NOTE: the sheet's actual signing/broadcast is being reworked
   /// separately — this is the review/approve connection point for now.
   Future<void> _handleWalletSendCalls(WalletSendCalls wsc) async {
     final l10n = context.l10n;
-    for (final call in wsc.calls) {
-      final approved = await SignatureRequestSheet.show(
-        context: context,
-        requestType: SignatureRequestType.sendTransaction,
-        transactionData: {
-          'from': wsc.from,
-          if (call.to != null) 'to': call.to,
-          if (call.data != null) 'data': call.data,
-          'value': call.value ?? '0x0',
-          if (call.gas != null) 'gas': call.gas,
-          'chainId': wsc.chainId,
-        },
-        requestingOrigin: l10n.messageWidgetXmtpTxRequestOrigin,
-      );
-      if (!mounted || !approved) break; // user rejected → stop the batch
-    }
+    if (wsc.calls.length != 1) return;
+    final call = wsc.calls.first;
+    await SignatureRequestSheet.show(
+      context: context,
+      requestType: SignatureRequestType.sendTransaction,
+      transactionData: {
+        'from': wsc.from,
+        if (call.to != null) 'to': call.to,
+        if (call.data != null) 'data': call.data,
+        'value': call.value ?? '0x0',
+        if (call.gas != null) 'gas': call.gas,
+        'chainId': wsc.chainId,
+      },
+      requestingOrigin: l10n.messageWidgetXmtpTxRequestOrigin,
+    );
   }
 
   /// Pay a chat payment-request through the prefilled Send sheet (multi-chain
   /// picker, decimals, the Safe-target guard all apply). Single-transfer
   /// requests on a known chain route here; everything else falls back to the
   /// raw signature sheet.
-  ///
-  /// TODO(multi-call): the Send sheet sends ONE transfer. A batched
-  /// WalletSendCalls (calls.length > 1) still uses [_handleWalletSendCalls];
-  /// revisit to support batches in the sheet.
   Future<void> _payRequestViaSendSheet(WalletSendCalls wsc) async {
     final chainId = _parseChainId(wsc.chainId) ?? 0;
     final chain = chainById(chainId);
@@ -1475,6 +1539,7 @@ class _MessageWidgetState extends State<MessageWidget>
               imageBytes: content.data,
               filename: content.filename,
               heroTag: 'attachment_hero_${widget.message.idXmtp ?? widget.message.id}_${content.filename}',
+              onOpen: () => _openInViewer(content.filename, bytes: content.data),
               width: isSticker ? null : (isGifAttachment ? gifWidth : 300),
               maxWidth: isSticker ? stickerWidth : null,
               maxHeight: isSticker ? stickerWidth : (isGifAttachment ? null : 300),
@@ -1499,6 +1564,7 @@ class _MessageWidgetState extends State<MessageWidget>
               imageBytes: attachmentContent.data,
               filename: attachmentContent.filename,
               heroTag: 'attachment_hero_${widget.message.idXmtp ?? widget.message.id}_${attachmentContent.filename}',
+              onOpen: () => _openInViewer(attachmentContent.filename, bytes: attachmentContent.data),
               width: isSticker ? stickerWidth : (isGifAttachment ? gifWidth : 300),
               maxWidth: isSticker ? stickerWidth : null,
               maxHeight: isSticker ? stickerWidth : (isGifAttachment ? null : 300),
@@ -1538,6 +1604,7 @@ class _MessageWidgetState extends State<MessageWidget>
                       : attachmentContent.filename,
                   color: _bubbleFg,
                   showLoopAndMute: false,
+                  wave: true,
                 ),
               ),
               if (caption.isNotEmpty)
@@ -1548,60 +1615,65 @@ class _MessageWidgetState extends State<MessageWidget>
       } else if ((isVideoMime(attachmentContent.mimeType) ||
               isVideoFilename(attachmentContent.filename)) &&
           attachmentContent.data.isNotEmpty) {
-        // Inline video attachment — bytes from XMTP (or decrypted from a
+        // Inline video attachment — bytes from the message (or decrypted from a
         // RemoteAttachment via _loadRemoteAttachment). ChatVideoBubble
         // renders a thumbnail-first poster + tap-to-load player so idle
         // bubbles don't pin a VideoPlayerController each (keepalive=true on
         // every MessageWidget would otherwise hold N controllers resident).
         final msgId = widget.message.idXmtp ?? widget.message.id.toString();
         final aspectCache = widget.videoAspectCache;
-        final videoChild = (aspectCache != null)
-            ? ChatVideoBubble(
-                videoBytes: attachmentContent.data,
-                messageId: msgId,
-                filename: attachmentContent.filename,
-                heroTag: 'attachment_hero_${msgId}_${attachmentContent.filename}',
-                width: 300,
-                maxHeight: 300,
-                borderRadius: BorderRadius.circular(8),
-                videoAspectCache: aspectCache,
-              )
-            : NaturalRatioMedia(
-                videoBytes: attachmentContent.data,
-                filename: attachmentContent.filename,
-                heroTag: 'attachment_hero_${msgId}_${attachmentContent.filename}',
-                width: 300,
-                maxHeight: 300,
-                borderRadius: BorderRadius.circular(8),
-              );
+        Widget video(double w, BorderRadius radius, {required bool fill}) =>
+            (aspectCache != null)
+                ? ChatVideoBubble(
+                    videoBytes: attachmentContent.data,
+                    messageId: msgId,
+                    filename: attachmentContent.filename,
+                    heroTag: 'attachment_hero_${msgId}_${attachmentContent.filename}',
+                    onOpen: () => _openInViewer(attachmentContent.filename, bytes: attachmentContent.data),
+                    width: w,
+                    maxHeight: 300,
+                    fillWidth: fill,
+                    borderRadius: radius,
+                    videoAspectCache: aspectCache,
+                  )
+                : NaturalRatioMedia(
+                    videoBytes: attachmentContent.data,
+                    filename: attachmentContent.filename,
+                    heroTag: 'attachment_hero_${msgId}_${attachmentContent.filename}',
+                    onOpen: () => _openInViewer(attachmentContent.filename, bytes: attachmentContent.data),
+                    width: w,
+                    maxHeight: 300,
+                    fillWidth: fill,
+                    borderRadius: radius,
+                  );
+        // With a caption the video fills its bubble, as an image does.
+        if (caption.isNotEmpty) {
+          return _buildCaptionedMedia(
+            description: caption,
+            theme: theme,
+            media: (w, radius) => video(w, radius, fill: true),
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            videoChild,
-            if (attachmentContent.description != null &&
-                attachmentContent.description!.isNotEmpty)
-              _buildAttachmentDescription(attachmentContent.description!, theme),
-          ],
+          children: [video(300, BorderRadius.circular(8), fill: false)],
         );
       } else {
         // Document / non-media attachment with bytes already in hand (inline,
         // or an already-decrypted remote). Tappable chip → OS "open with".
         final att = attachmentContent;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildDocumentChip(
-              theme: theme,
-              filename: att.filename,
-              sizeBytes: att.data.lengthInBytes,
-              loading: false,
-              onTap: () => _openLocalDocument(att),
-              onSave: () => _saveDocument(att),
-            ),
-            if (att.description != null && att.description!.isNotEmpty)
-              _buildAttachmentDescription(att.description!, theme),
-          ],
+        final bool captioned = att.description != null && att.description!.isNotEmpty;
+        final chip = _buildDocumentChip(
+          theme: theme,
+          filename: att.filename,
+          sizeBytes: att.data.lengthInBytes,
+          loading: false,
+          captioned: captioned,
+          onTap: () => _openLocalDocument(att),
+          onSave: () => _saveDocument(att),
         );
+        if (!captioned) return chip;
+        return _docChipWithCaption(chip, att.description!, theme);
       }
     }
 
@@ -1615,11 +1687,18 @@ class _MessageWidgetState extends State<MessageWidget>
     );
   }
 
-  /// Messaging-style document chip: a doc icon, the filename, and a
-  /// "SIZE · EXT" subtitle. Tap opens the file with the OS "open with"; for a
-  /// not-yet-downloaded remote doc, tap downloads+decrypts first ([loading]
-  /// shows the spinner during that fetch). The trailing button saves the file
-  /// through the OS save dialog ([onSave]), for when no app can open it.
+  /// The document chip, which is the whole bubble of a file message, in two
+  /// pieces side by side: a dark plate with the file's icon ([kDocPlate], the
+  /// bubble's left corners, a straight right side), then the name and a
+  /// "SIZE · EXT" line on the bubble's colour (a straight left side, the
+  /// bubble's right corners). The bubble's colour is never under the plate.
+  /// Tap opens the file with the OS "open with"; for a not-yet-downloaded
+  /// remote doc, tap downloads+decrypts first ([loading] shows a spinner on
+  /// the plate during that fetch). The trailing button saves the file through
+  /// the OS save dialog ([onSave]), for when no app can open it. [captioned]:
+  /// a caption follows under the chip ([_docChipWithCaption]), so the chip
+  /// takes the bubble's top corners only and its full width, and its
+  /// whole top is the dark plate's colour: only the caption has the sender's.
   Widget _buildDocumentChip({
     required ThemeData theme,
     required String filename,
@@ -1627,90 +1706,134 @@ class _MessageWidgetState extends State<MessageWidget>
     required bool loading,
     required VoidCallback onTap,
     required VoidCallback onSave,
+    bool captioned = false,
   }) {
     final ext =
         filename.contains('.') ? filename.split('.').last.toUpperCase() : '';
     final subtitle = <String>[
-      if (sizeBytes != null && sizeBytes > 0) _formatFileSize(sizeBytes),
+      if (sizeBytes != null && sizeBytes > 0) formatFileSize(sizeBytes),
       if (ext.isNotEmpty) ext,
     ].join(' · ');
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: loading ? null : onTap,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 260, minWidth: 180),
-        padding: const EdgeInsets.all(8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // The type tile from the ONE extension list (utils/doc_types.dart),
-            // shared with the settings sheet's Docs tab.
-            loading
-                ? Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: docTypeFor(filename).color.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(Icons.hourglass_empty_rounded,
-                        color: docTypeFor(filename).color, size: 20),
-                  )
-                : DocTypeTile(filename: filename),
-            const SizedBox(width: 10),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    filename,
-                    style: TextStyle(
-                      color: _bubbleFg,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (subtitle.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: _bubbleFg.withValues(alpha: 0.6),
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ],
+    final r = bubbleBorderRadius;
+    final Radius bottomLeft = captioned ? Radius.zero : r.bottomLeft;
+    final Radius bottomRight = captioned ? Radius.zero : r.bottomRight;
+    // With a caption the whole top is the dark plate (icon, name, size,
+    // button) and the caption alone carries the sender's colour, as a photo
+    // sits over its caption. Without one, the name is on the sender's colour.
+    final Color partFill = captioned ? kDocPlate : _bubbleFill;
+    final Color partFg = captioned ? Colors.white : _bubbleFg;
+    final nameAndSize = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            filename,
+            style: TextStyle(
+              color: partFg,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (subtitle.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: TextStyle(
+                color: partFg.withValues(alpha: 0.6),
+                fontSize: 12,
               ),
             ),
-            const SizedBox(width: 4),
-            if (loading)
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Icon(Icons.hourglass_empty_rounded,
-                    color: _bubbleFg.withValues(alpha: 0.5), size: 18),
-              )
-            else
-              IconButton(
-                tooltip: context.l10n.documentSave,
-                visualDensity: VisualDensity.compact,
-                icon: Icon(Icons.download_rounded,
-                    color: _bubbleFg.withValues(alpha: 0.7), size: 20),
-                onPressed: onSave,
-              ),
           ],
+        ],
+      ),
+    );
+    final textPart = Container(
+      decoration: BoxDecoration(
+        color: partFill,
+        borderRadius: BorderRadius.only(topRight: r.topRight, bottomRight: bottomRight),
+      ),
+      child: Row(
+        mainAxisSize: captioned ? MainAxisSize.max : MainAxisSize.min,
+        children: [
+          const SizedBox(width: 10),
+          captioned ? Expanded(child: nameAndSize) : Flexible(child: nameAndSize),
+          const SizedBox(width: 4),
+          IconButton(
+            tooltip: context.l10n.documentSave,
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.download_rounded,
+                color: partFg.withValues(alpha: loading ? 0.3 : 0.7), size: 20),
+            onPressed: loading ? null : onSave,
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+    );
+    return InkWell(
+      borderRadius: BorderRadius.only(
+          topLeft: r.topLeft, topRight: r.topRight, bottomLeft: bottomLeft, bottomRight: bottomRight),
+      onTap: loading ? null : onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 270, minWidth: 190, minHeight: 56),
+        child: IntrinsicHeight(
+          child: Row(
+            mainAxisSize: captioned ? MainAxisSize.max : MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 64,
+                decoration: BoxDecoration(
+                  color: kDocPlate,
+                  borderRadius: BorderRadius.only(topLeft: r.topLeft, bottomLeft: bottomLeft),
+                ),
+                alignment: Alignment.center,
+                child: loading
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white70),
+                      )
+                    : DocTypeIcon(filename: filename, size: 36),
+              ),
+              captioned ? Expanded(child: textPart) : Flexible(child: textPart),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  String _formatFileSize(int bytes) {
-    final kb = bytes / 1024;
-    if (kb >= 1024) return '${(kb / 1024).toStringAsFixed(1)} MB';
-    return '${kb.toStringAsFixed(0)} KB';
+  /// A document chip with its caption under it: the caption paints the
+  /// bubble's colour itself (the bubble paints none under a chip) and takes
+  /// the bubble's bottom corners. Both are as wide as the wider of the two.
+  Widget _docChipWithCaption(Widget chip, String description, ThemeData theme) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 270),
+      child: IntrinsicWidth(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            chip,
+            Container(
+              decoration: BoxDecoration(
+                color: _bubbleFill,
+                borderRadius: BorderRadius.only(
+                  bottomLeft: bubbleBorderRadius.bottomLeft,
+                  bottomRight: bubbleBorderRadius.bottomRight,
+                ),
+              ),
+              child: _buildAttachmentDescription(description, theme),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   /// Open an in-hand document (inline, or already-decrypted remote) with the OS.
@@ -1788,10 +1911,33 @@ class _MessageWidgetState extends State<MessageWidget>
     required String filename,
     required String description,
     required ThemeData theme,
+  }) =>
+      _buildCaptionedMedia(
+        description: description,
+        theme: theme,
+        media: (w, radius) => NaturalRatioMedia(
+          imageBytes: bytes,
+          filename: filename,
+          heroTag: 'attachment_hero_${widget.message.idXmtp ?? widget.message.id}_$filename',
+          onOpen: () => _openInViewer(filename, bytes: bytes),
+          width: w,
+          maxHeight: 300,
+          fillWidth: true,
+          borderRadius: radius,
+          errorBuilder: (context, error, stackTrace) => _buildErrorContainer(
+              theme, context.l10n.messageWidgetFailedToLoadImage, ''),
+        ),
+      );
+
+  /// The layout of [_buildCaptionedImage], for an image or a video.
+  Widget _buildCaptionedMedia({
+    required Widget Function(double width, BorderRadius radius) media,
+    required String description,
+    required ThemeData theme,
   }) {
     final double pad = _attachmentBubblePadding.top;
     Radius inner(Radius r) => Radius.circular(max(0, r.x - pad));
-    final BorderRadius imageRadius = BorderRadius.only(
+    final BorderRadius mediaRadius = BorderRadius.only(
       topLeft: inner(bubbleBorderRadius.topLeft),
       topRight: inner(bubbleBorderRadius.topRight),
     );
@@ -1804,17 +1950,7 @@ class _MessageWidgetState extends State<MessageWidget>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            NaturalRatioMedia(
-              imageBytes: bytes,
-              filename: filename,
-              heroTag: 'attachment_hero_${widget.message.idXmtp ?? widget.message.id}_$filename',
-              width: w,
-              maxHeight: 300,
-              fillWidth: true,
-              borderRadius: imageRadius,
-              errorBuilder: (context, error, stackTrace) => _buildErrorContainer(
-                  theme, context.l10n.messageWidgetFailedToLoadImage, ''),
-            ),
+            media(w, mediaRadius),
             _buildAttachmentDescription(description, theme),
           ],
         ),
@@ -1824,6 +1960,25 @@ class _MessageWidgetState extends State<MessageWidget>
 
   /// Build the description text widget for attachments
   /// When inside a colored bubble, we don't need extra container styling
+  /// A tap on a picture or clip of this message opens the conversation's
+  /// media viewer at that file ([heroKey]: its filename, or its digest when
+  /// it is one of a gallery). False = it is not in that list (a sticker, a
+  /// file not kept): the tile then opens it alone, as before.
+  Future<bool> _openInViewer(String heroKey, {Uint8List? bytes}) =>
+      openConversationMedia(
+        context,
+        topic: widget.message.xmtpConversationTopic,
+        messageId: (widget.message.idXmtp ?? widget.message.id).toString(),
+        heroKey: heroKey,
+        heroPrefix: 'attachment_hero_',
+        bytes: bytes,
+        bookmarkIds: widget.bookmarkIds,
+        onBookmarksChanged: () {
+          widget.onBookmarksChanged?.call();
+          if (mounted) setState(() {});
+        },
+      );
+
   Widget _buildAttachmentDescription(String description, ThemeData theme) {
     // The caption lives inside the tight attachment-padded bubble (media stays at
     // _attachmentBubblePadding). Add the delta back so the caption text lines up
@@ -1882,7 +2037,7 @@ class _MessageWidgetState extends State<MessageWidget>
     bool mightBeVideo = _mightBeVideoAttachment(modifiedRemoteContent);
 
     // Documents are NOT auto-downloaded (they can be large). Render a chip from
-    // the filename + contentLength (both ride in the XMTP params, no fetch
+    // the filename + contentLength (both ride in the message's params, no fetch
     // needed) and fetch+decrypt only when the user taps to open.
     if (!mightBeImage && !mightBeVideo) {
       final docChip = _buildDocumentChip(
@@ -1890,27 +2045,29 @@ class _MessageWidgetState extends State<MessageWidget>
         filename: modifiedRemoteContent.filename,
         sizeBytes: modifiedRemoteContent.contentLength,
         loading: _docDownloading,
+        captioned: modifiedRemoteContent.description != null &&
+            modifiedRemoteContent.description!.isNotEmpty,
         onTap: () => _downloadAndOpenRemoteDoc(modifiedRemoteContent),
         onSave: () => _downloadAndSaveRemoteDoc(modifiedRemoteContent),
       );
       if (modifiedRemoteContent.description != null &&
           modifiedRemoteContent.description!.isNotEmpty) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            docChip,
-            _buildAttachmentDescription(modifiedRemoteContent.description!, theme),
-          ],
-        );
+        return _docChipWithCaption(docChip, modifiedRemoteContent.description!, theme);
       }
       return docChip;
     }
 
     // Cache the future on first access
-    _remoteAttachmentFuture ??= _loadRemoteAttachment(modifiedRemoteContent);
+    _remoteAttachmentFuture ??=
+        _loadRemoteAttachment(modifiedRemoteContent, asked: false);
 
     // Try to get from cache first, then load from network if not cached
-    return FutureBuilder<AttachmentContent>(
+    // One that comes late grows into its place.
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
+      alignment: isMe ? Alignment.bottomRight : Alignment.bottomLeft,
+      child: FutureBuilder<AttachmentContent>(
       future: _remoteAttachmentFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -1934,12 +2091,35 @@ class _MessageWidgetState extends State<MessageWidget>
           );
         }
 
+        if (snapshot.error is _NeedsTap) {
+          final tile = ClipRRect(
+            borderRadius: bubbleBorderRadius,
+            child: SizedBox(
+              width: 200,
+              height: 200 * 9 / 16,
+              child: _buildTapToDownload(modifiedRemoteContent, () => setState(() {
+                    _remoteAttachmentFuture = _loadRemoteAttachment(modifiedRemoteContent);
+                  })),
+            ),
+          );
+          final caption = modifiedRemoteContent.description ?? '';
+          if (caption.isEmpty) return tile;
+          return SizedBox(
+            width: 200,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [tile, _buildAttachmentDescription(caption, theme)],
+            ),
+          );
+        }
+
         if (snapshot.hasError) {
           return _buildErrorContainer(theme, context.l10n.messageWidgetCouldntLoadAttachment, '');
         }
 
         if (snapshot.hasData) {
-          // The caption travels in the XMTP params, not inside the encrypted
+          // The caption travels in the message's params, not inside the encrypted
           // file. Hand it to the decrypted attachment (when that carries none)
           // so ONE builder lays out media + caption, which a captioned image
           // needs to share one width (_buildCaptionedImage).
@@ -1960,7 +2140,7 @@ class _MessageWidgetState extends State<MessageWidget>
 
         return _buildErrorContainer(theme, context.l10n.messageWidgetCouldntLoadAttachment, '');
       },
-    );
+    ));
   }
 
   /// Several files in one message (xmtp.org/multiRemoteStaticAttachment).
@@ -2040,16 +2220,24 @@ class _MessageWidgetState extends State<MessageWidget>
   Widget _buildGalleryTile(List<RemoteAttachmentContent> items, int index,
       double w, double h, ThemeData theme, {int more = 0}) {
     final item = items[index];
-    final future = _galleryFutures.putIfAbsent(
-        item.contentDigest, () => _loadRemoteAttachment(item));
     final msgId = widget.message.idXmtp ?? widget.message.id.toString();
     final tokens = GlassTokens.of(context);
-    final Widget body = FutureBuilder<AttachmentContent>(
-      future: future,
+    // Its own state: the "+N" page is another route, which the bubble's
+    // setState does not rebuild.
+    final Widget body = StatefulBuilder(builder: (context, setTile) => FutureBuilder<AttachmentContent>(
+      future: _galleryFutures.putIfAbsent(
+          item.contentDigest, () => _loadRemoteAttachment(item, asked: false)),
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
           return _GalleryShimmer(
               width: w, height: h, base: tokens.glassFill, highlight: tokens.borderMedium);
+        }
+        if (snap.error is _NeedsTap) {
+          return _buildTapToDownload(item, () {
+            _galleryFutures[item.contentDigest] = _loadRemoteAttachment(item);
+            setTile(() {});
+            if (mounted) setState(() {});
+          });
         }
         final att = snap.data;
         if (att == null) {
@@ -2066,6 +2254,7 @@ class _MessageWidgetState extends State<MessageWidget>
           return TappableImage(
             imageData: att.data,
             heroTag: heroTag,
+            onOpen: () => _openInViewer(item.contentDigest, bytes: att.data),
             width: w,
             height: h,
             fit: BoxFit.cover,
@@ -2076,6 +2265,7 @@ class _MessageWidgetState extends State<MessageWidget>
             videoBytes: att.data,
             filename: att.filename,
             heroTag: heroTag,
+            onOpen: () => _openInViewer(item.contentDigest, bytes: att.data),
             width: w,
             height: h,
             fit: BoxFit.cover,
@@ -2085,21 +2275,20 @@ class _MessageWidgetState extends State<MessageWidget>
         return InkWell(
           onTap: () => _openLocalDocument(att),
           child: ColoredBox(
-            color: docTypeFor(att.filename).color.withValues(alpha: 0.15),
+            color: kDocPlate,
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(docTypeFor(att.filename).icon,
-                      color: docTypeFor(att.filename).color, size: 28),
+                  DocTypeIcon(filename: att.filename, size: 28),
                   const SizedBox(height: 6),
                   Text(
                     att.filename,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: _bubbleFg, fontSize: 12),
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                 ],
               ),
@@ -2107,7 +2296,7 @@ class _MessageWidgetState extends State<MessageWidget>
           ),
         );
       },
-    );
+    ));
     if (more <= 0) return SizedBox(width: w, height: h, child: body);
     return SizedBox(
       width: w,
@@ -2159,23 +2348,83 @@ class _MessageWidgetState extends State<MessageWidget>
     }));
   }
 
-  /// Load remote attachment: check cache first, then fetch from network
-  Future<AttachmentContent> _loadRemoteAttachment(RemoteAttachmentContent remoteContent) async {
-    // 1. Check cache first
-    final cached = await PublicOSAttachmentCache.getCachedAttachment(remoteContent.contentDigest);
-    if (cached != null) {
-      return cached;
-    }
-
-    // 2. Cache miss - fetch from network
-    final attachment = await RemoteAttachmentCodec.load(remoteContent);
-
-    // 3. Store in cache for next time
-    await PublicOSAttachmentCache.putCachedAttachment(
-      contentDigest: remoteContent.contentDigest,
-      attachment: attachment,
+  /// Stands where a file would be when it is not on its sender's own server.
+  Widget _buildTapToDownload(RemoteAttachmentContent file, VoidCallback onTap) {
+    final fg = _bubbleFg.withValues(alpha: 0.8);
+    return Material(
+      color: Colors.grey.withValues(alpha: 0.12),
+      child: InkWell(
+        onTap: onTap,
+        // shrinks as one when large letters do not fit the tile
+        child: Center(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 184),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.download_rounded, size: 24, color: fg),
+                    const SizedBox(height: 4),
+                    Text(
+                      context.l10n.messageWidgetTapToDownload,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: fg, fontSize: 13),
+                    ),
+                    Text(
+                      Uri.tryParse(file.url)?.host ?? '',
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: fg.withValues(alpha: 0.6), fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
+  }
 
+  /// Load remote attachment: check cache first, then fetch from network.
+  /// [asked]: the person tapped. If not, a file that is neither on this device
+  /// nor on its sender's own server ends in [_NeedsTap].
+  Future<AttachmentContent> _loadRemoteAttachment(RemoteAttachmentContent remoteContent,
+      {bool asked = true}) {
+    // read or shown a moment ago: there in the first frame
+    final recent = PublicOSAttachmentCache.recent(remoteContent.contentDigest);
+    if (recent != null && (!_isPicture(recent) || TilePicture.shapeOf(recent.data) != null)) {
+      return SynchronousFuture(recent);
+    }
+    // whoever shows it reads the error; it may come before they listen
+    return _fetchRemoteAttachment(remoteContent, asked)..ignore();
+  }
+
+  Future<AttachmentContent> _fetchRemoteAttachment(
+      RemoteAttachmentContent remoteContent, bool asked) async {
+    // 1. Check cache first
+    var attachment = await PublicOSAttachmentCache.getCachedAttachment(remoteContent.contentDigest);
+    if (attachment == null) {
+      if (!asked &&
+          !isMe &&
+          !await PublicOSMessages.isOnHomeOf(widget.message.senderInboxId, remoteContent.url)) {
+        throw const _NeedsTap();
+      }
+      // 2. Cache miss - fetch from network
+      attachment = await RemoteAttachmentCodec.load(remoteContent);
+
+      // 3. Store in cache for next time
+      await PublicOSAttachmentCache.putCachedAttachment(
+        contentDigest: remoteContent.contentDigest,
+        attachment: attachment,
+      );
+    }
+    // The bubble goes from its waiting box to the picture in one step.
+    if (_isPicture(attachment)) (await TilePicture.decode(attachment.data))?.dispose();
     return attachment;
   }
 
@@ -2293,7 +2542,9 @@ class _MessageWidgetState extends State<MessageWidget>
 
     switch (refMsg.content.type) {
       case MessageType.text:
-        contentPreview = _truncateText(refMsg.content.value.toString(), 150);
+        contentPreview = PublicOSMessages.isDeleted(refMsg)
+            ? context.l10n.messageDeleted
+            : _truncateText(refMsg.content.value.toString(), 150);
         break;
       case MessageType.attachment:
         contentPreview = context.l10n.messageWidgetQuotedAttachment;
@@ -2308,7 +2559,8 @@ class _MessageWidgetState extends State<MessageWidget>
         contentPreview = context.l10n.messageWidgetQuotedReaction;
         break;
       case MessageType.reply:
-        contentPreview = context.l10n.messageWidgetQuotedReply;
+        final words = Reply.wordsOf(refMsg.content.value);
+        contentPreview = words == null ? context.l10n.messageWidgetQuotedReply : _truncateText(words, 150);
         break;
       default:
         contentPreview = context.l10n.messageWidgetMessage;
@@ -2724,6 +2976,7 @@ class _MessageWidgetState extends State<MessageWidget>
         ),
         recognizer: TapGestureRecognizer()
           ..onTap = () async {
+            if (DeepLinks.opensChat(url)) return;
             final uri = Uri.parse(url);
             if (await canLaunchUrl(uri)) {
               await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -2742,25 +2995,58 @@ class _MessageWidgetState extends State<MessageWidget>
     return spans;
   }
 
+  /// Sends a message that ended as "not sent" again, with the same id: one
+  /// that did arrive the first time is not there twice.
+  Future<void> _sendAgain() async {
+    final id = widget.message.idXmtp;
+    if (id == null) return;
+    try {
+      final row = await PublicOSMessages.resend(id);
+      // still refused for the subscription: where it is renewed
+      if (row != null && mounted && PublicOSMessages.isUnpaid(row)) {
+        AppNav.toTreasury(context);
+      }
+    } catch (e) {
+      debugPrint('message $id not sent again: $e'); // it still says "not sent"
+    }
+  }
+
   Widget _buildStatus() {
     if (widget.message.sendFailed) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(
-            Icons.error_outline,
-            color: Colors.red,
-            size: 16,
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _sendAgain,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6), // room for a finger
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline,
+                color: Colors.red,
+                size: 16,
+              ),
+              const SizedBox(width: 4),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 220),
+                child: Text(
+                  switch (widget.message.failure) {
+                    SendFailure.notDelivered => context.l10n.ownMessagesNotDelivered,
+                    SendFailure.notAccepted => context.l10n.ownMessagesNotAccepted,
+                    SendFailure.unpaid => context.l10n.ownMessagesUnpaid,
+                    SendFailure.groupDown => context.l10n.ownMessagesGroupDown,
+                    SendFailure.groupMoving => context.l10n.ownMessagesGroupMoving,
+                    _ => context.l10n.ownMessagesSendFailed,
+                  },
+                  style: TextStyle(
+                    color: Colors.red.shade300,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 4),
-          Text(
-            context.l10n.messageWidgetFailedToSend,
-            style: TextStyle(
-              color: Colors.red.shade300,
-              fontSize: 12,
-            ),
-          ),
-        ],
+        ),
       );
     }
 
@@ -2798,6 +3084,31 @@ class _MessageWidgetState extends State<MessageWidget>
   // caches MessageWidget instances (gotcha "chat_screen.dart caches
   // MessageWidgets").
 
+  /// Taken out of its chat room: `[deleted]` stands in its place.
+  late bool _deleted = PublicOSMessages.isDeleted(widget.message);
+
+  /// The room this message was said in, when this account may take it out: its
+  /// author, the owner, an admin. Null in any other chat.
+  String? get _deletableIn {
+    final m = widget.message, topic = m.xmtpConversationTopic;
+    if (_deleted || m.isPending || m.sendFailed || m.idXmtp == null || !PublicOSMessages.isOwnTopic(topic)) return null;
+    final room = PublicOSMessages.peerOf(topic!);
+    if (PublicOSRooms.get(room) == null) return null;
+    final author = m.senderInboxId ?? '', mine = PublicOSMessages.me ?? '';
+    return PublicOSRooms.mayDelete(room, mine, author) ? room : null;
+  }
+
+  Future<void> _deleteFrom(BuildContext context, String room) async {
+    final l10n = context.l10n, messenger = ScaffoldMessenger.of(context);
+    if (!await confirmGroupStep(context, l10n.messageDeleteTitle, l10n.messageDeleteBody, l10n.messageDelete)) return;
+    try {
+      await PublicOSMessages.deleteRoomMessage(room, widget.message.idXmtp!);
+    } catch (e) {
+      debugPrint('[rooms] delete FAILED: $e');
+      messenger.showSnackBar(SnackBar(content: Text(l10n.messageDeleteFailed)));
+    }
+  }
+
   bool get _canBookmark =>
       widget.bookmarkIds != null &&
       widget.onBookmarksChanged != null &&
@@ -2808,22 +3119,42 @@ class _MessageWidgetState extends State<MessageWidget>
       widget.message.idXmtp != null &&
       (widget.bookmarkIds?.contains(widget.message.idXmtp) ?? false);
 
+  // Marked by a press on this bubble, not as it was loaded: the mark plays, and
+  // the row that is only there for it grows in.
+  bool _justMarked = false, _rowForMark = false;
+
+  Widget _growForMark(Widget child) => !_rowForMark
+      ? child
+      : TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          // not clipped: the mark's sparkles leave the row
+          builder: (_, v, child) => Align(alignment: Alignment.topCenter, heightFactor: v, child: child),
+          child: child,
+        );
+
   void _toggleBookmark() {
     final id = widget.message.idXmtp;
     final ids = widget.bookmarkIds;
     if (id == null || ids == null) return;
     setState(() {
-      if (!ids.remove(id)) ids.add(id);
+      _justMarked = !ids.remove(id);
+      _rowForMark = _justMarked && !_showTimestamp && !widget.showSeenIndicator;
+      if (_justMarked) ids.add(id);
     });
     widget.onBookmarksChanged?.call();
   }
 
   /// The small bookmark mark beside the time: LEFT of it on my messages,
   /// RIGHT of it on incoming ones (the outer side, away from the time).
-  Widget _buildBookmarkMark() => Icon(
-        Icons.bookmark_rounded,
+  Widget _buildBookmarkMark() => BounceToggleIcon(
+        on: true,
+        onIcon: Icons.bookmark_rounded,
+        offIcon: Icons.bookmark_border_rounded,
         size: 13,
         color: GlassTokens.dark.connectedAccent,
+        playAtStart: _justMarked,
       );
 
   Widget _buildTimestamp() {
@@ -3048,29 +3379,18 @@ class _MessageWidgetState extends State<MessageWidget>
         action: ReactionAction.added,
       );
 
-      // Find the target to send the reaction to
-      if (widget.isGroupChat) {
-        // For group chats, send to the group topic
-        await PublicOSConversations.sendGroupMessage(
-          widget.message.xmtpConversationTopic,
-          reaction,
-          'xmtp.org',
-          'reaction',
-        );
-      } else {
-        // For direct chats, send to the peer (not the message sender)
-        final targetInboxId = widget.peerInboxId;
-        if (targetInboxId == null || targetInboxId.isEmpty) {
-          return;
-        }
-        await PublicOSConversations.sendMessageByInboxId(
-          targetInboxId,
-          widget.message.xmtpConversationTopic,
-          reaction,
-          'xmtp.org',
-          'reaction',
-        );
+      // Send to the peer (not the message sender)
+      final targetInboxId = widget.peerInboxId;
+      if (targetInboxId == null || targetInboxId.isEmpty) {
+        return;
       }
+      await PublicOSConversations.sendMessageByInboxId(
+        targetInboxId,
+        widget.message.xmtpConversationTopic,
+        reaction,
+        'xmtp.org',
+        'reaction',
+      );
     } catch (e) {
       // Silently handle error
     }
@@ -3187,6 +3507,7 @@ class _MessageWidgetState extends State<MessageWidget>
 
   Future<void> _showReactionPicker(
       BuildContext context, double tapGlobalY) async {
+    if (_deleted) return;
     // History first, then the defaults not already in it: the same
     // `emoji_picker_history` the feed pickers read, so one habit list drives
     // every quick row. Same 12 slots, so the bar's width math is unchanged.
@@ -3227,6 +3548,7 @@ class _MessageWidgetState extends State<MessageWidget>
         widget.onReplySelected != null;
     // Bookmark needs a stable id (the network one) and the chat's store.
     final hasBookmark = _canBookmark;
+    final deletableIn = _deletableIn;
     // Save-sticker shows for any sticker, sent or received, captioned or not
     // (isSticker and description are independent — a caption never clears the
     // flag). Unlike reply it needs no idXmtp: the bytes are already local, so a
@@ -3239,6 +3561,7 @@ class _MessageWidgetState extends State<MessageWidget>
         + (hasReply ? actionButtonWidth : 0) // reply
         + (hasBookmark ? actionButtonWidth : 0) // bookmark
         + (isSticker ? actionButtonWidth : 0) // save sticker
+        + (deletableIn != null ? actionButtonWidth : 0) // delete, in a chat room
         + dividerGap * 2; // divider padding
     // commonEmojis + the trailing "+" (full picker) all scroll together, so the
     // "+" counts as one more item that can scroll into view at the end.
@@ -3519,6 +3842,27 @@ class _MessageWidgetState extends State<MessageWidget>
                               ),
                             ),
                           ),
+                        // Delete, in a chat room only
+                        if (deletableIn != null)
+                          GestureDetector(
+                            onTap: () {
+                              Navigator.pop(context);
+                              FocusManager.instance.primaryFocus?.unfocus();
+                              _deleteFrom(outerContext, deletableIn);
+                            },
+                            child: SizedBox(
+                              width: actionButtonWidth,
+                              height: barHeight,
+                              child: HoverGrow(
+                                size: actionIconSize - 1,
+                                child: Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: Colors.white70,
+                                  size: actionIconSize - 1,
+                                ),
+                              ),
+                            ),
+                          ),
                         // Copy button
                         GestureDetector(
                           onTap: () {
@@ -3577,6 +3921,38 @@ void _replaySecondaryClick(Offset position) {
       position: position,
     ));
   });
+}
+
+/// A file that waits for a tap before it is downloaded.
+class _NeedsTap implements Exception {
+  const _NeedsTap();
+}
+
+bool _isPicture(AttachmentContent a) =>
+    a.data.isNotEmpty && (isImageMime(a.mimeType) || isImageFilename(a.filename));
+
+/// Reads and decodes the pictures a chat opens on, so that they are in its
+/// first frame at their own size. [newestFirst]: about a screen of messages.
+/// Only what this device has; what is not ready in time shows when it is.
+Future<void> preparePictures(Iterable<Message> newestFirst) async {
+  Future<void> remote(RemoteAttachmentContent r) async {
+    final a = await PublicOSAttachmentCache.getCachedAttachment(r.contentDigest);
+    if (a != null && _isPicture(a)) (await TilePicture.decode(a.data))?.dispose();
+  }
+
+  final work = <Future<void>>[];
+  for (final m in newestFirst) {
+    final v = m.content.value;
+    if (v is AttachmentContent && _isPicture(v)) {
+      work.add(TilePicture.decode(v.data).then((kept) => kept?.dispose()));
+    } else if (v is RemoteAttachmentContent && isImageFilename(v.filename)) {
+      work.add(remote(v));
+    } else if (v is MultiRemoteAttachmentContent) {
+      work.addAll(v.attachments.take(4).where((r) => isImageFilename(r.filename)).map(remote));
+    }
+    if (work.length >= 8) break;
+  }
+  await Future.wait(work).timeout(const Duration(milliseconds: 400), onTimeout: () => const []);
 }
 
 /// Hold-to-confirm button for interactive bot menu actions. A plain tap is

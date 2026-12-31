@@ -675,240 +675,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbPublicosTitle => 'PublicOS';
 
   @override
-  String get onbPublicosSubtitle => 'Own your self';
-
-  @override
-  String get onbPublicosBody =>
-      'PublicOS is a social platform with its own infrastructure, governance, and economy: a public institution on the internet, owned by the people who use it.\n\nYou get a full domain of your own, a place to post, organize, and monetize any way you want.\n\nEverything runs in the open and is decided by liquid democracy: every rule, every vote, every token, verifiable by anyone.\n\n';
-
-  @override
-  String get onbInfraTitle => 'How does it work?';
-
-  @override
-  String get onbInfraSubtitle => 'Two networks, one place';
-
-  @override
-  String get onbInfraBody =>
-      'PublicOS economy takes common internet mechanics and runs them as public services democratically managed on a blockchain, no enterprise owns your stuff:\n\n- Account data and business logic are run and stored transparently on a blockchain\n\n- Your posts, photos and files live on an email like network, where independent providers all connect to each other\n';
-
-  @override
-  String get onbAccountsTitle => 'Accounts';
-
-  @override
-  String get onbAccountsSubtitle =>
-      'The four account types you\'ll interact with in PublicOS';
-
-  @override
-  String get onbAccountsSelfPrefix => 'You\'re currently a ';
-
-  @override
-  String get onbCitizenWord => 'citizen';
-
-  @override
-  String get onbPrivateWord => 'private';
-
-  @override
   String get onbCitizenLabel => 'CITIZEN';
-
-  @override
-  String get onbCitizenDesc =>
-      'Humans vouched on a social graph, free public services, one vote.';
-
-  @override
-  String get onbPublicOrgLabel => 'PUBLIC ORG';
-
-  @override
-  String get onbPublicOrgDesc => 'Citizen collectives of any type and size.';
 
   @override
   String get onbPrivateLabel => 'PRIVATE';
 
   @override
-  String get onbPrivateDesc => 'Anonymous accounts, no vouching needed.';
+  String get whatsNewTitle => 'What\'s new on PublicOS';
 
   @override
-  String get onbPrivateOrgLabel => 'PRIVATE ORG';
+  String get whatsNewButton => 'WHAT\'S NEW';
 
   @override
-  String get onbPrivateOrgDesc =>
-      'Citizen and private mixed collectives for groups and businesses.';
+  String get whatsNewMoved =>
+      'Messages moved from an outside network that is winding down to **our own design**. Older chats aren\'t shown, and both people need this version to write.';
 
   @override
-  String get onbMorphAccountTitle => 'Your Account';
+  String get whatsNewRequests =>
+      '**You choose** who can write to you. Someone new sends a request first, and nothing else until you accept it.\n\nYou can change it in Messages, under Settings.';
 
   @override
-  String get onbMorphAccountSubtitle => 'Smart';
+  String get whatsNewRooms =>
+      'Open your own **chat room**. You choose who can come in and who can write.\n\nShare its link, or put it on your profile as a tab.';
 
   @override
-  String get onbMorphAccountBody =>
-      'Everything you do on PublicOS runs through one smart account. \n\nIt\'s your name and address, it keeps your records, assets and a public record of keys you authorize to sign with.\n\nLet\'s see how it comes together.';
+  String get whatsNewStickers =>
+      '**Stickers** can come in packs: open a pack\'s link to add it.\n\n**Voice notes** are drawn as they sound, and show how long they are before you play them.';
 
   @override
-  String get onbMorphDomainTitle => 'Your Domain';
-
-  @override
-  String get onbMorphDomainSubtitle => 'The name people use to find you';
-
-  @override
-  String get onbMorphDomainBody =>
-      'Your **domain** is your readable name, the handle others type to reach you.';
-
-  @override
-  String get onbDomainBodyCitizen =>
-      'Your **domain** is your readable name, the handle others type to reach you.\n\nYou hold **citizenship**, so yours is free for life.';
-
-  @override
-  String get onbDomainBodyPaid =>
-      'Your **domain** is your readable name, the handle others type to reach you.\n\nYour account is **private**, and your domain is **already paid for**.';
-
-  @override
-  String get onbDomainBodyRent =>
-      'Your **domain** is your readable name, the handle others type to reach you.\n\nPrivate accounts pay a **domain fee** to keep theirs. Set yours up below and you\'re ready.';
-
-  @override
-  String get onbMorphAddressTitle => 'Your Account Address';
-
-  @override
-  String get onbMorphAddressSubtitle => 'What the domain points at';
-
-  @override
-  String get onbMorphAddressBody =>
-      'Your domain may change, but it always resolves to the same address on the chain.\n\nIt\'s your account\'s smart contract address, it runs by PublicOS rules, and holds your account\'s data.';
-
-  @override
-  String get onbMorphRecordsTitle => 'Your Records';
-
-  @override
-  String get onbMorphRecordsSubtitle => 'What your account holds';
-
-  @override
-  String get onbMorphRecordsBody =>
-      'Records are pieces of information you choose to make public like your avatar and banner, the tabs that point out to your chats, your websites, your feeds.\n\n Take a look, open the tabs sheet.';
-
-  @override
-  String get onbMorphSafeTitle => 'Your Safe';
-
-  @override
-  String get onbMorphSafeSubtitle => 'Where your assets are kept';
-
-  @override
-  String get onbMorphSafeBody =>
-      'Linked to your account sits a federated safe: a smart vault that holds your tokens and assets.\n\nIt\'s programmable, you can set rules and modules to manage as you like.';
-
-  @override
-  String get onbBspTitle => 'Blockchain Provider';
-
-  @override
-  String get onbBspSubtitle => 'Your gateway to the chain';
-
-  @override
-  String get onbBspBody =>
-      'BSPs are public notaries. They verify every transaction is valid and signed by you, record it and share with other BSPs threading a ledger anyone can audit.\n\nIt is one transparent spreadsheet of balances and smart contracts. BSPs keep it running and connect you to it.';
-
-  @override
-  String get onbBspPrivateNote =>
-      'As a private, you can connect via the Public RPC or subscribe to a BSP (each sets its own fair-use policy).';
-
-  @override
-  String get onbSspTitle => 'Social Provider';
-
-  @override
-  String get onbSspSubtitle => 'Where your feeds live';
-
-  @override
-  String get onbSspBody =>
-      'An SSP hosts what any social media app would: your feeds, media, and social content.\n\nPick one to get started, or bring your own. You can always explore PublicOS first and add one later.';
-
-  @override
-  String get onbSspPrivateNote =>
-      'As a private account this is an optional subscription, paid directly to your provider.';
-
-  @override
-  String get onbProviderCitizenNote =>
-      'Free for you, the network covers provider fees for citizens.';
-
-  @override
-  String get onbEconomyTitle => 'Economy';
-
-  @override
-  String get onbEconomySubtitle => 'Sovereign';
-
-  @override
-  String get onbEconomyBody =>
-      'PublicOS runs its own currency, **ox ¤**, managed like a national economy.\n\n**Contractors** (BSPs and SSPs) run the services. PublicOS mints ox to cover citizens\' use of them.\n\n**Domains** are a second market: citizens get one as a public right, while the rest trade on the open market.\n\nThe idea: **you are the platform\'s value**, so you earn a little ox whenever services are paid. Check the Treasury often.';
-
-  @override
-  String get onbContractTitle => 'The social contract';
-
-  @override
-  String get onbContractSubtitle => 'Our constitution';
-
-  @override
-  String get onbContractBody =>
-      'Citizenship is a public right. In return, you make one promise each time you vouch:\n\n**You know this person.** In person. They are real, living and of legal age, you can say who they are, and as far as you know they hold no other citizen account.\n\n**A vouch stays with you.** If a lawful order ever asks, you say what you know about who is behind an account you vouched for, even after you leave.\n\nYou vouch for **who someone is, not how they behave**. You are never responsible for what they do, only for the truth of your vouch. A false vouch costs you your citizenship.';
-
-  @override
-  String get onbKeysTitle => 'Keys';
-
-  @override
-  String get onbKeysSubtitle => 'The ink behind your signature';
-
-  @override
-  String get onbKeysBody =>
-      'Everything you do on chain is \"signed\" with your keys, the way a pen signs in ink.\n\n**Private key**: your secret. A signature made with it proves it\'s you, and only you can make one. Never share it.\n\n**Public address**: your shareable identifier. It lets anyone confirm a signature is really yours.\n\nCreate your first key, and keep its recovery phrase somewhere safe.';
-
-  @override
-  String get onbXmtpTitle => 'XMTP';
-
-  @override
-  String get onbXmtpSubtitle => 'Private messaging, no middleman';
-
-  @override
-  String get onbXmtpBody =>
-      'PublicOS messages run on XMTP\'s decentralized network.\n\n**Many inboxes.** Make as many separate ones as you want.\n\n**No middleman.** End to end encrypted.\n\nAny key can create or join an Inbox ID.';
-
-  @override
-  String get onbInboxTitle => 'Inbox IDs';
-
-  @override
-  String get onbInboxSubtitle => 'Your messaging address';
-
-  @override
-  String get onbInboxBody =>
-      'Treat inbox IDs as emails, some are to be kept off chain and private, some are public and shareable.\n\nPublish it to your profile with the \"tab\" button so people can reach you, it links your account to your messaging inbox on-chain.';
-
-  @override
-  String get onbGetAroundTitle => 'Get around PublicOS';
-
-  @override
-  String get onbGetAroundSubtitle => 'Three things worth knowing';
-
-  @override
-  String get onbManualTitle => 'Manual';
-
-  @override
-  String get onbManualBody =>
-      'Everything about PublicOS, at your own pace, what the words mean, how the money works, what you can do. In your **Apps**.';
-
-  @override
-  String get onbLibraryTitle => 'Library';
-
-  @override
-  String get onbLibraryBody =>
-      'How PublicOS works, in depth: what things cost, the rules, every contract. In your **Apps**.';
-
-  @override
-  String get onbSupportTitle => 'Support';
-
-  @override
-  String get onbSupportBody =>
-      'An assistant lives on the **publicos** profile, under **support**. Ask it anything, in **any language**.';
+  String get whatsNewPictures =>
+      'Tap a **picture** before you send it to crop, rotate, draw or write on it.';
 
   @override
   String get onbDone => 'DONE';
-
-  @override
-  String get onbEnter => 'ENTER PUBLICOS';
 
   @override
   String get onbContinue => 'CONTINUE';
@@ -917,236 +716,75 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbClaimCitizenship => 'CLAIM CITIZENSHIP';
 
   @override
-  String get onbChooseBsp => 'CHOOSE A BSP';
+  String get onbMsgBody =>
+      'Your **messages** travel between the social servers people choose. You write, your server passes it on, and theirs holds it until their phone picks it up.';
 
   @override
-  String get onbChooseSsp => 'CHOOSE AN SSP';
+  String get onbMsgYou => 'You';
 
   @override
-  String get onbOpenTabsFirst => 'OPEN MY TABS FIRST';
+  String get onbMsgYourServer => 'Your server';
 
   @override
-  String get onbSkipForNow => 'SKIP FOR NOW';
+  String get onbMsgTheirServer => 'Their server';
 
   @override
-  String get onbSkip => 'SKIP';
+  String get onbMsgFriend => 'Your friend';
 
   @override
-  String get onbRedoHintTitle => 'You\'re all set';
+  String get onbMsgServerTitle => 'Your social server';
 
   @override
-  String get onbRedoHintBody =>
-      'Want to keep learning? Open the Users Manual app, it\'s already in your Apps. You can pick or change your providers any time from the Settings app, and redo this whole intro from there too.';
+  String get onbMsgServerSub =>
+      'The SSP you subscribe to sends and receives your messages.';
 
   @override
-  String get onbYoursCreateInboxFirst => 'CREATE YOUR INBOX FIRST';
+  String get onbMsgHostTitle => 'Groups and chat rooms';
 
   @override
-  String get onbYoursTitle => 'A WAY IN';
+  String get onbMsgHostSub =>
+      'They live on the social server of whoever creates them.';
 
   @override
-  String get onbYoursSubtitle => 'A profile, but no door.';
+  String get onbMsgDevicesTitle => 'Your devices';
 
   @override
-  String get onbYoursBody =>
-      'You have an account, but there\'s still no way to reach you.\n\nPublish an **inbox** as a tab and people can find you under your name.';
+  String get onbMsgDevicesSub =>
+      'Your conversations are kept here. The servers hold a message only for a while.';
 
   @override
-  String get onbYoursAddInbox => 'ADD MY FIRST INBOX';
+  String get onbChatsBody =>
+      'There are three kinds of **chat**. What changes is who can read them.\n\nEncrypted means that the servers carry the message but can\'t read it.';
 
   @override
-  String get onbYoursHaveBody =>
-      'You already have an **inbox**, people can reach you under your name.\n\nWant to see how another one gets published?';
+  String get onbChatsOneTitle => 'One to one';
 
   @override
-  String get onbYoursUnknownBody =>
-      'Your **inbox** may already be published, we couldn\'t check just now.\n\nCarry on, or walk through publishing one.';
+  String get onbChatsOneSub =>
+      'You and one other person, once they accept your request.';
 
   @override
-  String get onbYoursShowMeHow => 'SHOW ME HOW';
+  String get onbChatsGroupTitle => 'Group chat';
 
   @override
-  String get onbTabsBody =>
-      'Your name can hold more than one **tab**. You published an inbox, that is one.\n\nEverything below is added later from your account page. Nothing else is needed today.';
+  String get onbChatsGroupSub =>
+      'Up to 500 people who accepted to be in it. Only they can read it.';
 
   @override
-  String get onbTabsAdded => 'ADDED';
+  String get onbChatsRoomTitle => 'Chat room';
 
   @override
-  String get onbTabsInboxTitle => 'Inbox';
+  String get onbChatsRoomSub =>
+      'Whoever finds it can join and read it. Write as you would in public.';
 
   @override
-  String get onbTabsInboxSub => 'the one you just published';
+  String get onbChatsEncrypted => 'Encrypted';
 
   @override
-  String get onbTabsWebSub => 'your site, under your name';
-
-  @override
-  String get onbTabsChannelSub => 'a feed people can follow';
-
-  @override
-  String get onbTabsAnotherTitle => 'Another inbox';
-
-  @override
-  String get onbTabsAnotherSub => 'work, public, as many as you like';
-
-  @override
-  String get onbCoachKeychain => 'Your keys live in the **keychain**. Open it.';
-
-  @override
-  String get onbCoachGenerate =>
-      'Your messages arrive in an **inbox** outside, and an inbox has its own lock. You can put up as many inboxes as you like. Let\'s cut the key for your first one.';
-
-  @override
-  String get onbCoachHouse =>
-      'This is your **keychain**. Think of your account as your house. You already have the key to the front door: it\'s the one marked **SESSION**.';
-
-  @override
-  String get onbCoachContinue => 'Tap anywhere to continue';
-
-  @override
-  String get onbCoachSim =>
-      'Now switch it on for messaging, tap the **SIM**. That is what gives the key an inbox, and how you swap keys later.';
-
-  @override
-  String get onbProfileTitle => 'YOUR ACCOUNT';
-
-  @override
-  String get onbProfileSubtitle => 'Same parts. Already yours.';
-
-  @override
-  String get onbProfileBody => 'Let\'s fill in your **bio**.';
-
-  @override
-  String get onbProfileChooseBioFirst => 'CHOOSE A BIO FIRST';
-
-  @override
-  String get onbBioSaveChanges => 'SAVE CHANGES';
-
-  @override
-  String get onbBioSaving => 'SAVING';
-
-  @override
-  String get onbBioUndo => 'UNDO CHANGES';
-
-  @override
-  String get onbProfileBioEmpty => 'Your bio is still empty.';
-
-  @override
-  String get onbProfileNextCards => 'CONTINUE WITH MY CARDS';
-
-  @override
-  String get onbCardsTitle => 'YOUR CARDS';
-
-  @override
-  String get onbCardsSubtitle => 'Already on your profile.';
-
-  @override
-  String get onbCardsBody =>
-      'Select a **theme** and some **cards** for your profile.';
-
-  @override
-  String get onbCardsRandomize => 'RANDOMIZE';
-
-  @override
-  String get onbCardsUndo => 'UNDO CHANGES';
-
-  @override
-  String get onbCardsSaving => 'SAVING';
-
-  @override
-  String get onbGiftBody =>
-      '🎁 A **gift for citizens**, a collectible theme kit for your profile.';
-
-  @override
-  String get onbGiftOpen => 'OPEN GIFT';
-
-  @override
-  String get onbGiftMinting => 'OPENING';
-
-  @override
-  String get onbThemeSoulbound => 'STARTER';
-
-  @override
-  String get onbThemeCitizen => 'CITIZEN';
-
-  @override
-  String get onbProfileBioPrompt => 'Say something about yourself.';
-
-  @override
-  String get onbProfileBioWriteOwn => 'Write your own…';
-
-  @override
-  String get onbProfileBioPreset1 => 'PublicOS, building in the open';
-
-  @override
-  String get onbProfileBioPreset2 =>
-      'Here for the feeds, the forums, and the friends.';
-
-  @override
-  String get onbProfileBioPreset3 =>
-      'Ask me anything, my inbox is on my profile.';
-
-  @override
-  String get onbAccountTitle => 'AN ACCOUNT';
-
-  @override
-  String get onbAccountSubtitle => 'This one belongs to PublicOS.';
-
-  @override
-  String get onbAccountBody =>
-      'Every **account** is built the same way: a readable name, its address, and whatever it chooses to publish.\n\nPublished **tabs** are the account\'s menu. Open PublicOS\'s tabs and take a look.';
-
-  @override
-  String get onbAccountOpenTabsFirst => 'OPEN THE TABS FIRST';
-
-  @override
-  String get onbDomainManageFirst => 'MANAGE YOUR DOMAIN FIRST';
-
-  @override
-  String onbTabsSheetTitle(String account) {
-    return '$account · tabs';
-  }
-
-  @override
-  String get onbTabApp => 'App';
-
-  @override
-  String get onbTabManagement => 'Management';
-
-  @override
-  String get onbTabOrg => 'Org';
-
-  @override
-  String get onbTabProfile => 'Profile';
-
-  @override
-  String get onbTabChat => 'Chat';
-
-  @override
-  String get onbTabFeed => 'Feed';
+  String get onbChatsNotEncrypted => 'Not encrypted';
 
   @override
   String get onbTabWebsite => 'Website';
-
-  @override
-  String get onbTabFallback => 'Tab';
-
-  @override
-  String get onbTabAdd => 'Add tab';
-
-  @override
-  String get onbTabExampleTitle => 'Example tabs';
-
-  @override
-  String get onbInboxRegisterTitle => 'REGISTER INBOX ID';
-
-  @override
-  String get onbInboxRegisterSubtitle =>
-      'Register this inbox to your on-chain profile.';
-
-  @override
-  String get onbInboxHint => 'main, work, …';
 
   @override
   String get onbInboxRegister => 'REGISTER';
@@ -2370,6 +2008,234 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get recoveryMinTitle => 'How many must agree';
+
+  @override
+  String recoveryMinOf(int minimum, int total) {
+    return '$minimum of $total';
+  }
+
+  @override
+  String get recoveryMinLess => 'Fewer';
+
+  @override
+  String get recoveryMinMore => 'More';
+
+  @override
+  String get recoveryMinOnlyOne =>
+      'Your only recovery contact can recover your account alone. Add more people and you can ask for several to agree.';
+
+  @override
+  String get recoveryMinAloneTwo =>
+      'Either of them can take over your account alone. Add a third contact and ask for 2.';
+
+  @override
+  String recoveryMinAlone(int suggested) {
+    return 'Any one of them can take over your account alone. We suggest $suggested.';
+  }
+
+  @override
+  String recoveryMinAll(int total) {
+    return 'All $total must agree. If one of them can\'t be reached, the others can\'t recover your account.';
+  }
+
+  @override
+  String recoveryMinSome(int minimum, int total) {
+    return 'Any $minimum of your $total contacts can recover your account together. Fewer than $minimum can do nothing.';
+  }
+
+  @override
+  String get recoveryMinSave => 'SAVE';
+
+  @override
+  String get recoveryMinSaving => 'SAVING AND CONFIRMING…';
+
+  @override
+  String recoveryMinSaved(int minimum, int total) {
+    return 'Saved: $minimum of your $total contacts must agree';
+  }
+
+  @override
+  String get recoveryMinHow => 'HOW DOES THIS WORK?';
+
+  @override
+  String get recoveryMinRemoveLast =>
+      'You need at least one recovery contact. Add another one first.';
+
+  @override
+  String get recoveryMinRemoveLower =>
+      'Right now all your contacts must agree. Lower that number first, then remove one.';
+
+  @override
+  String get errRecoveryMinimumFailed =>
+      'Couldn\'t change how many must agree.';
+
+  @override
+  String get recoveryHowTitle => 'If you lose your phone';
+
+  @override
+  String recoveryHowYouChose(int total, int minimum) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total recovery contacts',
+      one: '1 recovery contact',
+    );
+    return 'You have $_temp0 and at least $minimum must agree.';
+  }
+
+  @override
+  String recoveryHowCount(int agreed, int minimum) {
+    return '$agreed of $minimum agreed';
+  }
+
+  @override
+  String get recoveryHowNewPhone => 'Your new phone';
+
+  @override
+  String get recoveryHowOpen => 'You\'re back in';
+
+  @override
+  String get recoveryHowStep1 =>
+      'On your new phone you make a new key and show its code to one of your contacts.';
+
+  @override
+  String get recoveryHowStep2 =>
+      'That contact starts the vote. The others agree from their own app, within 10 hours.';
+
+  @override
+  String get recoveryHowStep2Alone =>
+      'That contact approves it, and that\'s enough.';
+
+  @override
+  String recoveryHowStep3(int minimum) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minimum,
+      locale: localeName,
+      other:
+          'When $minimum have agreed, your new phone gets into your account and every old one is removed.',
+      one:
+          'Your new phone gets into your account, and every old one is removed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recoveryHowCare =>
+      'Whoever gets in this way controls everything in the account, your OX included. Choose people you would trust with your keys.';
+
+  @override
+  String get recoveryHowClose => 'GOT IT';
+
+  @override
+  String recoveryVoteTitle(String name) {
+    return 'Recovering $name';
+  }
+
+  @override
+  String get recoveryHowOpenTitle => 'The account is recovered';
+
+  @override
+  String recoveryVoteAsk(String name) {
+    return 'Approve only if you talked to $name and the new phone is theirs.';
+  }
+
+  @override
+  String recoveryVoteAgreedBy(String names) {
+    return 'Agreed: $names';
+  }
+
+  @override
+  String recoveryVoteRejectedBy(String names) {
+    return 'Said no: $names';
+  }
+
+  @override
+  String recoveryVoteRejectedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count said no',
+      one: '1 said no',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recoveryVoteYou => 'you';
+
+  @override
+  String recoveryVoteNewKey(String key) {
+    return 'Key of the new phone: $key';
+  }
+
+  @override
+  String recoveryVoteYouAgreed(int missing) {
+    String _temp0 = intl.Intl.pluralLogic(
+      missing,
+      locale: localeName,
+      other: '$missing more are needed.',
+      one: 'One more is needed.',
+    );
+    return 'You agreed. $_temp0';
+  }
+
+  @override
+  String recoveryVoteYouRejected(int needed) {
+    return 'You said no. The vote stops when $needed say no.';
+  }
+
+  @override
+  String recoveryVoteTellOthers(String name) {
+    return 'The others can scan the same code, or look for $name in the Account app, under “Help a Friend Recover”.';
+  }
+
+  @override
+  String get recoveryVoteOtherPhone =>
+      'This vote is for another phone, not the one you scanned. If nobody you trust started it, say no. Once it stops you can start the right one.';
+
+  @override
+  String get recoveryVoteSending => 'WAITING FOR THE CHAIN…';
+
+  @override
+  String recoveryVoteDone(String name) {
+    return '$name\'s account is recovered. The new phone is in and every old one is out.';
+  }
+
+  @override
+  String get recoveryVoteStopped =>
+      'The vote was stopped. Nothing changed in the account.';
+
+  @override
+  String recoveryVotePassedFailed(String name) {
+    return 'Enough people agreed, but the new phone could not get in, and the vote is over. Ask $name for a new code and start again.';
+  }
+
+  @override
+  String get recoveryVoteUnconfirmed =>
+      'The chain hasn\'t answered yet, so we don\'t know if your vote went in. Check again in a minute.';
+
+  @override
+  String get recoveryVoteWaiting => 'Waiting for your vote';
+
+  @override
+  String get recoveryVoteYouVoted => 'You already voted';
+
+  @override
+  String get recoveryVoteOpenOnes => 'People who need your vote';
+
+  @override
+  String get revertRecoveryVoteOpen =>
+      'There is already an open vote for this account.';
+
+  @override
+  String get revertRecoveryVoteOver => 'This vote is already over.';
+
+  @override
+  String get revertRecoveryNeedsPermanentKey =>
+      'This device\'s key has an end date, and only a permanent one can vote in a recovery. Use another of your devices.';
+
+  @override
   String get acctSettingsNoSessionsFound => 'No sessions found';
 
   @override
@@ -2466,7 +2332,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get acctSettingsRecoveryPermissionsBody =>
-      'This contact will be able to:\nVote to add new session addresses to your account\nHelp you recover access if you lose your device\nCannot access your funds or messages directly';
+      'They can help put a new device on your account if you lose yours.\nThat device becomes the only one, and it controls everything in the account, your OX included.\nChoose someone you would trust with your keys.';
 
   @override
   String get acctSettingsSelectRecoveryContact => 'Select Recovery Contact';
@@ -3066,6 +2932,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get postCardReadMore => 'Tap to read more';
+
+  @override
   String get postCardOpenLink => 'Open link';
 
   @override
@@ -3281,24 +3150,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountCenterScanRecoveryQrBody =>
-      'Ask the person to open PublicOS on their new phone or computer and show the QR of a new key (the same code used to add a session). Scan it with your camera. If you are one of their recovery contacts, you can start the vote that gives their account that new session.';
-
-  @override
-  String get accountCenterRecoveryVoteStarted => 'Recovery vote started';
-
-  @override
-  String get accountCenterVotedApprove => 'Voted to approve recovery';
-
-  @override
-  String get accountCenterVotedReject => 'Voted to reject recovery';
+      'Ask the person to open PublicOS on their new phone or computer and show the QR of a new key (the same code used to add a session). Scan it with your camera. If you are one of their recovery contacts, you can start the vote that gives their account that new session, or add your vote if somebody already started it.';
 
   @override
   String get accountCenterExpired => 'Expired';
-
-  @override
-  String accountCenterRemainingDays(int days, int hours) {
-    return '${days}d ${hours}h remaining';
-  }
 
   @override
   String accountCenterRemainingHours(int hours, int minutes) {
@@ -3737,26 +3592,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountCenterActiveVote => 'ACTIVE VOTE';
 
   @override
-  String get accountCenterProposed => 'Proposed';
-
-  @override
-  String get accountCenterVotes => 'Votes';
-
-  @override
-  String accountCenterVotesValue(int add, int cancel, int threshold) {
-    return '$add approve / $cancel reject (need $threshold)';
-  }
-
-  @override
-  String get accountCenterExpires => 'Expires';
-
-  @override
-  String get accountCenterSessionExpired => 'This session has expired';
-
-  @override
-  String get accountCenterVoting => 'VOTING...';
-
-  @override
   String get accountCenterApprove => 'APPROVE';
 
   @override
@@ -3781,9 +3616,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountCenterNoActiveSession => 'No active recovery session';
-
-  @override
-  String get accountCenterStarting => 'STARTING...';
 
   @override
   String get accountCenterStartRecoveryAction => 'START RECOVERY';
@@ -3849,15 +3681,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not check recovery status.';
 
   @override
-  String get addSessionDialogRecoveryVoteStartedTitle =>
-      'Recovery vote started';
-
-  @override
   String get addSessionDialogDeviceAuthorizedTitle => 'Session added';
-
-  @override
-  String get addSessionDialogRecoverySuccessBody =>
-      'The other recovery contacts can now add their votes. Once enough approve, the new session becomes the account\'s only one.';
 
   @override
   String get addSessionDialogAuthorizedSuccessBody =>
@@ -4348,6 +4172,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signatureRequestSheetInfoGotIt => 'Got it';
+
+  @override
+  String get signatureRequestSheetReview =>
+      'Check what it asks before you sign.';
+
+  @override
+  String get signatureRequestSheetReviewSite =>
+      'Check what it asks. Sign only on websites you trust.';
 
   @override
   String get signatureRequestSheetCopiedToClipboard => 'Copied to clipboard';
@@ -6405,7 +6237,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messageInputSubscribeForHd =>
-      'Subscribe to an SSP or add a custom feed server to send HD images';
+      'Subscribe to an SSP to send HD images';
 
   @override
   String get messageInputFeedServer => 'Feed Server';
@@ -6438,7 +6270,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageInputAttachImage => 'Image';
 
   @override
-  String get messageInputAttachDocument => 'Document';
+  String get messageInputAttachDocument => 'Docs';
 
   @override
   String get messageInputAttachSend => 'Send';
@@ -6579,6 +6411,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'No documents shared in this conversation yet.';
 
   @override
+  String get conversationSettingsSheetBookmarksTab => 'Bookmarks';
+
+  @override
+  String get conversationSettingsSheetNoBookmarks =>
+      'Nothing bookmarked in this conversation yet. Hold a message and tap the bookmark.';
+
+  @override
   String get debugChatViewTopicCopied => 'Topic copied';
 
   @override
@@ -6642,6 +6481,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageWidgetTransactionRequest => 'Transaction request';
 
   @override
+  String get messageWidgetRequestSeveral =>
+      'This request asks for several payments. Ask for one request per payment.';
+
+  @override
   String messageWidgetChainCalls(Object name, int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6670,7 +6513,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messageWidgetPayRequestConfirm => 'Pay';
 
   @override
-  String get messageWidgetXmtpTxRequestOrigin => 'XMTP transaction request';
+  String get messageWidgetXmtpTxRequestOrigin => 'Payment request in a chat';
 
   @override
   String get messageWidgetFailedToLoadImage => 'Failed to load image';
@@ -6686,6 +6529,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get messageWidgetCouldntLoadAttachment =>
       'Couldn\'t load attachment.\nAsk the sender to share it again.';
+
+  @override
+  String get messageWidgetTapToDownload => 'Tap to download';
 
   @override
   String get messageWidgetInvalidReplyFormat => 'Invalid reply format';
@@ -6775,7 +6621,589 @@ class AppLocalizationsEn extends AppLocalizations {
   String get messagesChipBarGroups => 'Groups';
 
   @override
-  String get messagesChipBarNewGroup => 'New Group';
+  String get messagesChipBarNewGroup => 'New group';
+
+  @override
+  String get messagesChipBarNewRoom => 'New chat room';
+
+  @override
+  String get groupsNotYet => 'Not ready yet';
+
+  @override
+  String get groupUnnamed => 'Group';
+
+  @override
+  String get roomUnnamed => 'Chat room';
+
+  @override
+  String get roomNameHint => 'Chat room name';
+
+  @override
+  String get roomCreated => 'Chat room created';
+
+  @override
+  String get roomFailed => 'The chat room could not be created';
+
+  @override
+  String roomOpenNote(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours hours',
+      one: '1 hour',
+    );
+    return 'Not encrypted: anyone can read this chat room. Its server keeps messages for $_temp0, and people who were here keep them on their devices.';
+  }
+
+  @override
+  String get roomReportNote =>
+      'To report someone, open their profile and choose Flag. To have a message removed, write to the owner or an admin.';
+
+  @override
+  String get messageDeleted => '[deleted]';
+
+  @override
+  String get messageDelete => 'Delete';
+
+  @override
+  String get messageDeleteTitle => 'Delete this message?';
+
+  @override
+  String get messageDeleteBody =>
+      'It is taken out of the chat room for everyone.';
+
+  @override
+  String get messageDeleteFailed => 'The message was not deleted. Try again.';
+
+  @override
+  String get roomOpenNoteNew =>
+      'Not encrypted: anyone can read this chat room. People who were here keep its messages on their devices.';
+
+  @override
+  String get roomIsOn => 'The chat room is on';
+
+  @override
+  String get roomOff => 'The chat room is off';
+
+  @override
+  String get roomNoteHint => 'Status, like: back in 5';
+
+  @override
+  String get roomNoteSave => 'Save status';
+
+  @override
+  String get roomWhoSwitch => 'Turn on and off';
+
+  @override
+  String get roomDeleteOwnBody =>
+      'It closes for everyone, for good: its server deletes it and its link stops working. The messages on this device are deleted too. This can\'t be undone.';
+
+  @override
+  String get roomDeleteGoneBody =>
+      'The chat room is already closed. This deletes its messages from this device.';
+
+  @override
+  String get roomTooMany =>
+      'You have as many chat rooms as your server allows. Delete one to make another.';
+
+  @override
+  String get roomNotEncrypted => 'Not encrypted';
+
+  @override
+  String get roomConnecting => 'Connecting…';
+
+  @override
+  String get roomWhoJoin => 'Come in';
+
+  @override
+  String get roomWhoCitizens => 'Citizens';
+
+  @override
+  String get roomMax => 'People at once';
+
+  @override
+  String get roomPutOut => 'Remove';
+
+  @override
+  String get roomPutOutBody =>
+      'They can\'t come back until they are let in again.';
+
+  @override
+  String get roomLetBack => 'Let back in';
+
+  @override
+  String get roomOut => 'Removed';
+
+  @override
+  String get roomAway => 'Owner and admins not here now';
+
+  @override
+  String get roomShare => 'Share link';
+
+  @override
+  String get roomLinkCopied => 'Link copied';
+
+  @override
+  String get roomClose => 'Close';
+
+  @override
+  String get roomCloseTitle => 'Close chat room?';
+
+  @override
+  String get roomCloseBody =>
+      'It closes for everyone, for good: its server deletes it and its link stops working. The messages on this device stay, so you can still read them. To close it for a while, turn it off instead.';
+
+  @override
+  String get roomDelete => 'Delete';
+
+  @override
+  String get roomDeleteTitle => 'Delete chat room?';
+
+  @override
+  String get roomDeleteBody =>
+      'It goes off your list, and its messages are deleted from your devices. The chat room itself goes on, and its link brings you back.';
+
+  @override
+  String get roomClosed => 'This chat room is closed';
+
+  @override
+  String get roomFull =>
+      'The chat room is full. You get in when somebody leaves';
+
+  @override
+  String get roomOnlyCitizensJoin => 'Only citizens can come in';
+
+  @override
+  String get roomOnlyCitizensWrite => 'Only citizens can write here';
+
+  @override
+  String get roomYouAreOut => 'You were removed from this chat room';
+
+  @override
+  String get roomNotReached => 'This chat room can\'t be opened now';
+
+  @override
+  String get roomOnlyStickers =>
+      'Only text, stickers and GIFs can be sent here';
+
+  @override
+  String roomHere(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people here now',
+      one: '1 person here now',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String roomNoticeOpened(String who, Object name) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'you': 'You opened the chat room',
+        'other': '$name opened the chat room',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groupInviteFrom(String name) {
+    return '$name invites you';
+  }
+
+  @override
+  String get messagesRequestLine => 'Wants to write to you';
+
+  @override
+  String messagesRequestAccepted(String name) {
+    return '$name can write to you now';
+  }
+
+  @override
+  String get messagesIgnore => 'Ignore';
+
+  @override
+  String messagesMustAsk(String name) {
+    return '$name only takes messages from people they accept';
+  }
+
+  @override
+  String get messagesAskToWrite => 'Ask to write';
+
+  @override
+  String get messagesRequestSent => 'Request sent';
+
+  @override
+  String get dateToday => 'Today';
+
+  @override
+  String get dateYesterday => 'Yesterday';
+
+  @override
+  String get messagesWhoMayWrite => 'Who may write to you';
+
+  @override
+  String get messagesReachAccepted => 'Only people I accept';
+
+  @override
+  String get messagesReachAcceptedSubtitle =>
+      'The others can send you a request.';
+
+  @override
+  String get messagesReachEveryone => 'Everyone';
+
+  @override
+  String get messagesReachEveryoneSubtitle =>
+      'Anyone can write to you without asking.';
+
+  @override
+  String get messagesReachNoOne => 'No one new';
+
+  @override
+  String get messagesReachNoOneSubtitle =>
+      'Requests and group invitations go straight to Ignored. The people you accepted can still write.';
+
+  @override
+  String get messagesReachNote =>
+      'This is only about messages. Your account and its active keys can still be seen on the blockchain.';
+
+  @override
+  String get messagesInviters => 'Who may invite you to groups';
+
+  @override
+  String get messagesInvitersSubtitle =>
+      'Choose among the people you accepted.';
+
+  @override
+  String get messagesInvitersOff => 'Their invitations go to Ignored';
+
+  @override
+  String get messagesInvitersEmpty => 'You have not accepted anyone yet.';
+
+  @override
+  String get messagesIgnored => 'Ignored';
+
+  @override
+  String get messagesIgnoredSubtitle =>
+      'Requests and invitations, kept for a year. Nobody is told.';
+
+  @override
+  String get messagesIgnoredLine => 'Wanted to write to you';
+
+  @override
+  String get messagesIgnoredEmpty =>
+      'Nothing here. What you ignore comes here, and you can still accept it.';
+
+  @override
+  String get groupInviteLapsed => 'Invite has lapsed, send a request to join?';
+
+  @override
+  String get groupInviteLapsedAsk => 'Send request';
+
+  @override
+  String get messagesBlockedHint => 'Open a conversation to restore it.';
+
+  @override
+  String get messagesBlockedEmpty => 'Nothing is blocked';
+
+  @override
+  String get messagesBlockedEmptyHint =>
+      'Conversations you block show up here so you can restore them later.';
+
+  @override
+  String get groupNotIn => 'You are not in this group';
+
+  @override
+  String get groupWaiting => 'Waiting for someone in the group';
+
+  @override
+  String get groupAnswerFailed => 'That did not go through. Try again';
+
+  @override
+  String groupPeople(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people',
+      one: '1 person',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groupOnlyAdminsWrite => 'Only the admins can write here';
+
+  @override
+  String get groupOnlyOwnerWrites => 'Only the owner can write here';
+
+  @override
+  String get groupOverLeft => 'You left this group';
+
+  @override
+  String get groupOverRemoved => 'You were taken out of this group';
+
+  @override
+  String get groupOverClosed => 'This group is closed';
+
+  @override
+  String get groupNeedsRestart =>
+      'Nobody can write until the owner restarts the group';
+
+  @override
+  String groupLineYou(String text) {
+    return 'You: $text';
+  }
+
+  @override
+  String groupNoticeCreated(String who, String name) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'you': 'You created the group',
+        'other': '$name created the group',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groupNoticeJoined(String who, String name) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'you': 'You joined',
+        'other': '$name joined',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groupNoticeLeft(String who, String name) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'you': 'You left',
+        'other': '$name left',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groupNoticeRemoved(String who, String name, String person) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'you': 'You removed $person',
+        'me': '$name removed you',
+        'other': '$name removed $person',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groupNoticeAdmins(String who, String name) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'you': 'You changed the admins',
+        'other': '$name changed the admins',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groupNoticeSettings(String who, String name) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'you': 'You changed the settings',
+        'other': '$name changed the settings',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groupNoticeLook(String who, String name) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'you': 'You changed the name or picture',
+        'other': '$name changed the name or picture',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groupNoticeClosed(String who, String name) {
+    String _temp0 = intl.Intl.selectLogic(
+      who,
+      {
+        'you': 'You closed the group',
+        'other': '$name closed the group',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String groupNoticeAsks(String name) {
+    return '$name asks to join';
+  }
+
+  @override
+  String get groupRoleOwner => 'OWNER';
+
+  @override
+  String get groupInvite => 'INVITE';
+
+  @override
+  String get groupOpenInvitations => 'Open invitations';
+
+  @override
+  String get groupKick => 'Remove from the group';
+
+  @override
+  String get groupKickBody =>
+      'They get no new messages. What they already have stays with them.';
+
+  @override
+  String get groupLeave => 'Leave group';
+
+  @override
+  String get groupLeaveBody =>
+      'You get no new messages. The ones you have stay on your devices.';
+
+  @override
+  String get groupEdit => 'Edit';
+
+  @override
+  String get groupWho => 'Who can do what';
+
+  @override
+  String get groupMedia => 'Media, docs, bookmarks and trim';
+
+  @override
+  String get groupWhoOnlyOwner => 'Only the owner changes these.';
+
+  @override
+  String get groupHost => 'Host:';
+
+  @override
+  String get groupClose => 'Close group';
+
+  @override
+  String get groupCloseBody =>
+      'Nobody can write in it any more. This can\'t be undone.';
+
+  @override
+  String get groupRestart => 'Restart group';
+
+  @override
+  String get groupRestartBody =>
+      'The group starts over with a new key. Its people, admins and settings stay as they are.';
+
+  @override
+  String get groupRestarted => 'The group was restarted';
+
+  @override
+  String get groupRestartNeedsName =>
+      'This device doesn\'t have the group\'s name. Write it above and restart again';
+
+  @override
+  String get groupNotDone => 'It could not be done. Try again in a moment';
+
+  @override
+  String groupKickTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String groupInviteMissed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count people could not be invited',
+      one: '1 person could not be invited',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get groupAboutHint => 'Description';
+
+  @override
+  String get groupAboutNote =>
+      'Public text: unlike the messages, it is not encrypted.';
+
+  @override
+  String get newGroupCreated => 'Group created';
+
+  @override
+  String get newGroupFailed => 'The group could not be created';
+
+  @override
+  String get newGroupNameHint => 'Group name';
+
+  @override
+  String get newGroupSectionLook => 'NAME AND PICTURE';
+
+  @override
+  String get newGroupSectionWho => 'WHO CAN';
+
+  @override
+  String get newGroupWhoWrite => 'Write';
+
+  @override
+  String get newGroupWhoInvite => 'Invite people';
+
+  @override
+  String get newGroupWhoKick => 'Remove people';
+
+  @override
+  String get newGroupWhoLook => 'Change name and picture';
+
+  @override
+  String get newGroupWhoMoney => 'Send or request money';
+
+  @override
+  String get newGroupWhoEveryone => 'Everyone';
+
+  @override
+  String get newGroupWhoAdmins => 'Admins';
+
+  @override
+  String get newGroupWhoOwner => 'Only the owner';
+
+  @override
+  String newGroupCreatedMissed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Group created. $count people could not be invited',
+      one: 'Group created. 1 person could not be invited',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String newGroupInvitedNote(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invitations sent',
+      one: 'Invitation sent',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get messagesChipBarInboxIds => 'Inbox IDs';
@@ -6928,7 +7356,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messagesSettingsSheetSspBackupSubtitle =>
-      'A copy on your server for 24 hours, to move your chats to another device';
+      'A copy on your server for 24 hours, to move your chats to another device.';
 
   @override
   String get messagesSettingsSheetSspBackupWarning =>
@@ -6936,7 +7364,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get messagesSettingsSheetSspBackupWorking =>
-      'Backing up to your SSP…\n\nThis might take 1 to 2 minutes. Do not leave this screen.';
+      'Preparing your backup…\n\nDo not leave this screen.';
+
+  @override
+  String get messagesSettingsSheetSspBackupChecking => 'Checking your server…';
+
+  @override
+  String get messagesSettingsSheetSspBackupNone =>
+      'No backup of this inbox on your server.';
+
+  @override
+  String messagesSettingsSheetSspBackupOtherKey(String made, String key) {
+    return 'No backup for this device. The one on your server ($made) was made with another key ($key) and cannot be restored here.';
+  }
+
+  @override
+  String get messagesSettingsSheetSspBackupCheckFailed =>
+      'Could not check your server for a backup.';
+
+  @override
+  String messagesSettingsSheetSspBackupLive(
+      String made, String deleted, String size) {
+    return 'On your server: $size MB, uploaded $made. Deleted $deleted.';
+  }
+
+  @override
+  String get manageServerPageChatBackups => 'Chat backups';
+
+  @override
+  String get manageServerPageChatBackupsDesc =>
+      'One backup per inbox. Each is deleted 24 hours after it was uploaded.';
+
+  @override
+  String get manageServerPageChatBackupsNone =>
+      'No chat backups on this server.';
+
+  @override
+  String get manageServerPageChatBackupsFailed =>
+      'Could not read the chat backups.';
+
+  @override
+  String manageServerPageChatBackupThisInbox(String key) {
+    return 'This inbox · $key';
+  }
+
+  @override
+  String manageServerPageChatBackupInbox(String inbox) {
+    return 'Inbox $inbox';
+  }
+
+  @override
+  String get manageServerPageChatBackupUploaded => 'Uploaded';
+
+  @override
+  String get manageServerPageChatBackupDeleted => 'Deleted on';
+
+  @override
+  String messagesSettingsSheetSspBackupProgress(
+      int percent, String sent, String total) {
+    return 'Uploading to your SSP: $percent%\n\n$sent of $total MB. Do not leave this screen.';
+  }
+
+  @override
+  String get messagesSettingsSheetSspBackupFinishing =>
+      'Sent. Waiting for your server to confirm…\n\nDo not leave this screen.';
+
+  @override
+  String get messagesSettingsSheetSspBackupCancel => 'Cancel backup';
+
+  @override
+  String get messagesSettingsSheetSspBackupCancelling => 'Cancelling…';
+
+  @override
+  String get messagesSettingsSheetSspBackupCancelled => 'Backup cancelled.';
 
   @override
   String get messagesSettingsSheetSspBackupDoneTitle => 'Backup done';
@@ -6956,6 +7456,211 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get messagesSettingsSheetSspBackupDone =>
       'Backup made. Your server deletes it in 24 hours.';
+
+  @override
+  String get chatsBackupMake => 'Back up chats';
+
+  @override
+  String get chatsBackupMakeBody =>
+      'Your server keeps a locked copy of all your chats, groups and chat rooms for 24 hours, then deletes it. A new backup replaces the last one.\n\nIt opens only with the key this device uses. On the other device, sign in with the same recovery phrase or private key.';
+
+  @override
+  String get chatsBackupMakeButton => 'Back up';
+
+  @override
+  String get chatsBackupMadeBody =>
+      'On your other device, sign in with the same key and choose Get backup.';
+
+  @override
+  String get chatsBackupNotMade => 'The backup was not made';
+
+  @override
+  String get chatsBackupGet => 'Get backup';
+
+  @override
+  String get chatsBackupGetSubtitle =>
+      'Adds the chats of your last backup to the ones on this device.';
+
+  @override
+  String get chatsBackupNone => 'No backup found';
+
+  @override
+  String get chatsBackupNoneBody =>
+      'Your server has no backup made with this device\'s key. Backups are deleted after 24 hours.';
+
+  @override
+  String get chatsBackupFound => 'Get your chats back?';
+
+  @override
+  String chatsBackupFoundBody(String made, String size) {
+    return 'Your server has a backup of your chats from $made ($size MB). Its messages are added to the ones on this device.';
+  }
+
+  @override
+  String get chatsBackupLater =>
+      'You can also do it later, in the Messages settings.';
+
+  @override
+  String get chatsBackupNotNow => 'Not now';
+
+  @override
+  String get chatsBackupGetting =>
+      'Getting your chats back…\n\nDo not leave this screen.';
+
+  @override
+  String get chatsBackupGot => 'Your chats are back';
+
+  @override
+  String chatsBackupGotBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count messages were added.',
+      one: '1 message was added.',
+      zero: 'This device already had every message in the backup.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chatsBackupNotGot => 'The backup could not be added';
+
+  @override
+  String get chatsBackupWrongKey =>
+      'It was made with another key, or the file is damaged.';
+
+  @override
+  String get chatsBackupTooLarge =>
+      'Your chats take more than 100 MB, too large for a backup.';
+
+  @override
+  String get messageSound => 'Message sound';
+
+  @override
+  String get messageSoundDevice => 'Device sound';
+
+  @override
+  String get messageSoundSilence => 'Silence';
+
+  @override
+  String get desktopMessageSoundBell => 'Bell';
+
+  @override
+  String get messageSoundHint =>
+      'Press one to hear it and use it on this device.';
+
+  @override
+  String get messageSoundNotKept => 'The sound was not saved. Try again.';
+
+  @override
+  String get messageSoundBirds => 'Birds';
+
+  @override
+  String get messageSoundChip => 'Chip';
+
+  @override
+  String get messageSoundSciFi => 'Sci-fi';
+
+  @override
+  String get messageSoundWarm => 'Warm';
+
+  @override
+  String get messageSoundSmall => 'Small';
+
+  @override
+  String get historySyncAsk => 'Get chats from another device';
+
+  @override
+  String get historySyncAskSubtitle =>
+      'Adds the chats of your other device to the ones here.';
+
+  @override
+  String get historySyncAskBody =>
+      'This sends a request to your own chat. Open it on your other device and press Sync from here.\n\nA locked copy of its chats goes through your server, and only this device can open it.';
+
+  @override
+  String get historySyncAskButton => 'Ask';
+
+  @override
+  String get historySyncAsking => 'Asking your other devices…';
+
+  @override
+  String get historySyncNotAsked => 'The request was not sent';
+
+  @override
+  String get historySyncMine => 'You asked for your chats';
+
+  @override
+  String historySyncTheirs(String device) {
+    return '$device asks for your chats';
+  }
+
+  @override
+  String historySyncCheck(String key) {
+    return 'Key $key. Sync only if this device is yours.';
+  }
+
+  @override
+  String get historySyncButton => 'Sync from here';
+
+  @override
+  String get historySyncWaiting =>
+      'On your other device, open this chat and press Sync from here. The request lasts 24 hours.';
+
+  @override
+  String get historySyncPreparing => 'Preparing your chats…';
+
+  @override
+  String historySyncUploading(int percent) {
+    return 'Sending: $percent%. You can leave this chat, but keep the app open.';
+  }
+
+  @override
+  String historySyncBringing(String device) {
+    return 'Adding the chats from $device. You can leave this chat, but keep the app open.';
+  }
+
+  @override
+  String historySyncFrom(String device) {
+    return 'Synced from $device';
+  }
+
+  @override
+  String historySyncAnswered(String device) {
+    return '$device sent the chats';
+  }
+
+  @override
+  String get historySyncLate => 'This request is over. It lasted 24 hours.';
+
+  @override
+  String get historySyncOtherDevice => 'Another device';
+
+  @override
+  String get historySyncNoOther =>
+      'No other device of yours has opened its messages in the last 30 days.';
+
+  @override
+  String get historySyncNotYours =>
+      'That device is not on your account any more. Nothing was sent.';
+
+  @override
+  String get historySyncAlready => 'Another device already answered.';
+
+  @override
+  String get historySyncNoFile =>
+      'The chats are not on your server any more. Ask again.';
+
+  @override
+  String get historySyncTryAgain => 'Try again';
+
+  @override
+  String get historySyncReady => 'Backup ready';
+
+  @override
+  String historySyncReadyBody(String device, String key) {
+    return 'From $device, key $key. Its messages are added to the ones on this device.';
+  }
 
   @override
   String get messagesSettingsSheetSspBackupTooLarge =>
@@ -7487,6 +8192,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupVotingViewDelegateNone => 'You vote your own weight';
 
   @override
+  String get groupVotingViewDelegateLeft =>
+      'Left the org. Your vote isn\'t counted.';
+
+  @override
   String groupVotingViewDelegateTo(Object name) {
     return 'Delegated to $name';
   }
@@ -7799,7 +8508,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Rename the organization. When the vote passes, the new name\'s domain is paid from the org\'s wallet for the months you choose.';
 
   @override
-  String get startNewVoteSheetNameCurrentPrefix => 'Current name';
+  String get startNewVoteSheetNameCurrentPrefix => 'Current name: ';
 
   @override
   String get startNewVoteSheetNewNameLabel => 'New name';
@@ -9218,8 +9927,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'All feeds, bookmarks & settings';
 
   @override
-  String get selectAccountScreenResetItemDatabases =>
-      'Local XMTP message databases';
+  String get selectAccountScreenResetItemDatabases => 'Local message databases';
 
   @override
   String get selectAccountScreenCannotBeUndone => 'This cannot be undone.';
@@ -9365,6 +10073,73 @@ class AppLocalizationsEn extends AppLocalizations {
   String get stickerPanelDismissMenu => 'Dismiss sticker menu';
 
   @override
+  String get stickerPackTitle => 'Sticker pack';
+
+  @override
+  String stickerPackFromLine(String host, int count) {
+    return 'from $host · $count stickers';
+  }
+
+  @override
+  String stickerPackSignedBy(String name) {
+    return 'Signed by $name';
+  }
+
+  @override
+  String stickerPackSignedFor(String name, String org) {
+    return 'Signed by $name for $org';
+  }
+
+  @override
+  String get stickerPackOldKey => 'with a key they no longer use';
+
+  @override
+  String get stickerPackUnsigned =>
+      'This pack is not signed. It could be from anyone: add it only if you trust where the link came from.';
+
+  @override
+  String get stickerPackBadSignature =>
+      'The signature on this pack does not check out. Someone may have changed it.';
+
+  @override
+  String get stickerPackUnchecked =>
+      'The signature could not be checked right now. Try again when you are online.';
+
+  @override
+  String get stickerPanelRecent => 'Recent';
+
+  @override
+  String get stickerPackRemoveButton => 'REMOVE PACK';
+
+  @override
+  String get stickerPackAdd => 'ADD TO MY STICKERS';
+
+  @override
+  String get stickerPackUpdate => 'UPDATE PACK';
+
+  @override
+  String get stickerPackAdded => 'ADDED';
+
+  @override
+  String get stickerPackCantOpen =>
+      'This sticker pack could not be opened. The link may be wrong, or the pack was taken down.';
+
+  @override
+  String get stickerPackSavedTab => 'Saved stickers';
+
+  @override
+  String stickerPackRemoveTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get stickerPackRemoveBody =>
+      'The pack leaves your stickers. Messages you already sent are not affected.';
+
+  @override
+  String get stickerPackRemoveConfirm => 'Remove';
+
+  @override
   String get syncIndicatorSyncFailedRetry => 'Sync failed. Tap to retry.';
 
   @override
@@ -9406,11 +10181,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unifiedSendSheetTransactionFailed => 'Transaction failed';
 
   @override
+  String get unifiedSendSheetNoAnswer =>
+      'No answer from the network. It may still go through: check your balance before you send again.';
+
+  @override
   String get unifiedSendSheetSearchHint =>
       'Search by name, username or address…';
 
   @override
   String get unifiedSendSheetSearchingOnChain => 'Searching on chain…';
+
+  @override
+  String get unifiedSendSheetVerifying => 'Verifying on chain…';
+
+  @override
+  String get unifiedSendSheetVerified => 'Verified on chain';
+
+  @override
+  String get unifiedSendSheetNotVerified => 'Not verified, tap to retry';
+
+  @override
+  String unifiedSendSheetNameWas(String name) {
+    return 'Was $name';
+  }
 
   @override
   String get unifiedSendSheetSelectContact => 'Select a contact to send OX';
@@ -9569,6 +10362,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appSettingsPageReconnectedRpc => 'Reconnected to RPC';
 
   @override
+  String get appSettingsPageReconnectedOwn => 'Connected to your server';
+
+  @override
+  String get appSettingsPageReconnectedPublic =>
+      'Connected to the PublicOS server';
+
+  @override
+  String get appSettingsPageReconnectedInstead =>
+      'Your server does not answer. Using the PublicOS server for now.';
+
+  @override
+  String get appSettingsPageReconnectedNone =>
+      'No server answered. Check your connection.';
+
+  @override
   String get appSettingsPageVideoTitle => 'Video';
 
   @override
@@ -9623,7 +10431,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appSettingsPageHelpOnboardingDesc =>
-      'Replay the welcome tour — what PublicOS is, how the network is built, and the kinds of accounts you will meet.';
+      'Replay the welcome tour. It only shows you the pages: nothing is sent and nothing changes.';
 
   @override
   String get appSettingsPageWatchOnboardingButton => 'WATCH ONBOARDING';
@@ -9817,7 +10625,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appSettingsPageDeleteMessagesBody =>
-      'This will delete all locally stored messages and conversations.\n\nXMTP network state is untouched — conversations will reappear on the next sync, but historical messages will not.\n\nThis action cannot be undone.';
+      'This deletes every message and conversation on this device. They can\'t be brought back.';
 
   @override
   String get appSettingsPageDeletedMessages =>
@@ -10470,6 +11278,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatScreenStartConversation => 'Start your conversation below!';
 
   @override
+  String get chatScreenToMyself => 'This goes only to your own devices.';
+
+  @override
   String get composePostPageSave => 'Save';
 
   @override
@@ -10832,8 +11643,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createGroupPageDetailsTitle => 'Group details';
 
   @override
-  String get createGroupPageSearchHint =>
-      'Search by name, address, or inbox ID';
+  String get createGroupPageSearchHint => 'Search by name or address';
 
   @override
   String get createGroupPageSortRecent => 'Recent';
@@ -10878,7 +11688,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get createGroupPageNoContactsHint =>
-      'Try a display name, an 0x-prefixed address, or a 64-char inbox ID.';
+      'Try a name or an address that starts with 0x.';
 
   @override
   String get createGroupPageFieldNameLabel => 'GROUP NAME';
@@ -10900,7 +11710,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createGroupPageDescriptionHint => 'What is this group for?';
 
   @override
-  String get createGroupPageNextButton => 'NEXT';
+  String get createGroupPageNextButton => 'Next';
 
   @override
   String get createGroupPageAddButton => 'ADD MEMBERS';
@@ -11202,14 +12012,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Create or follow a channel to start';
 
   @override
-  String get messagesViewSearchHint => 'Search name, address, or inbox';
+  String get messagesViewSearchHint => 'Search name or address';
 
   @override
   String get messagesViewEmptyNoMatchesTitle => 'No matches';
 
   @override
   String get messagesViewEmptyNoMatchesSubtitle =>
-      'Try a different name, address, or inbox ID.';
+      'Try a different name or address.';
 
   @override
   String get messagesViewEmptyNoRequestsTitle => 'No new requests';
@@ -11575,7 +12385,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get manageServerPageIdentity => 'Identity';
 
   @override
-  String get manageServerPageCustomPill => 'CUSTOM';
+  String get manageServerPageCustomPill => 'PUBLIC';
 
   @override
   String get manageServerPageIdentityDescSsp =>
@@ -11583,7 +12393,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get manageServerPageIdentityDescCustom =>
-      'A custom feed server you added directly. Not registered on-chain — only visible to clients you tell about it.';
+      'You aren\'t subscribed to this server. Subscribe to an SSP to have your own channels and media.';
 
   @override
   String get manageServerPageLabel => 'Label';
@@ -12382,10 +13192,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Contact color updated successfully';
 
   @override
-  String get xmtpContactSettingsDetailsUpdated =>
-      'Contact details updated successfully';
-
-  @override
   String get xmtpContactSettingsUnsupportedContact =>
       'This contact type is not supported by this settings screen';
 
@@ -12396,7 +13202,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xmtpContactSettingsPrimaryInboxId => 'Primary Inbox ID';
 
   @override
-  String get xmtpContactSettingsClientsSection => 'XMTP Clients';
+  String get xmtpContactSettingsClientsSection => 'Clients';
 
   @override
   String get xmtpContactSettingsAddressLabel => 'Address';
@@ -12412,13 +13218,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get xmtpContactSettingsSaveChanges => 'SAVE CHANGES';
-
-  @override
-  String get xmtpContactSettingsUpdating => 'UPDATING…';
-
-  @override
-  String get xmtpContactSettingsUpdateContactDetails =>
-      'UPDATE CONTACT DETAILS';
 
   @override
   String get sspScreenNoActiveAccount => 'No active account';
@@ -12440,16 +13239,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String sspScreenRemoved(Object label) {
-    return 'Removed $label';
-  }
-
-  @override
-  String sspScreenCouldNotRemove(Object label) {
-    return 'Could not remove $label';
-  }
-
-  @override
   String get sspScreenConnection => 'Connection';
 
   @override
@@ -12465,9 +13254,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sspScreenRegisterSsp => 'REGISTER SSP';
 
   @override
-  String get sspScreenAddCustom => 'ADD CUSTOM';
-
-  @override
   String get sspScreenBadgeMine => 'MINE';
 
   @override
@@ -12475,11 +13261,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sspScreenEmptyCitizen =>
-      'No server connected yet. Pick an SSP from Services, register your own, or add a custom server below.';
+      'No server connected yet. Pick an SSP from Services, or register your own.';
 
   @override
   String get sspScreenEmptyPrivate =>
-      'No server connected yet. Subscribe to an SSP from Services, register your own, or add a custom server below.';
+      'No server connected yet. Subscribe to an SSP from Services.';
 
   @override
   String get sspScreenStatusUnreachableLabel => 'UNREACHABLE';
@@ -12496,13 +13282,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Connected through your subscribed Social Service Provider.';
 
   @override
-  String get sspScreenStatusCustomLabel => 'CUSTOM SERVER';
-
-  @override
-  String get sspScreenStatusCustomDesc =>
-      'Connected through a custom feed server you configured.';
-
-  @override
   String get sspScreenStatusOverrideLabel => 'APP OVERRIDE';
 
   @override
@@ -12514,7 +13293,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sspScreenStatusPublicDesc =>
-      'Connected to the default public feed server. Subscribe to an SSP or add a custom server for better reliability.';
+      'Connected to the default public server, for reading. Subscribe to an SSP to post and have your own channels.';
 
   @override
   String get sspScreenLegendNoServer => 'No feed server available';
@@ -12523,7 +13302,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sspScreenLegendPublicFallback => 'Public fallback server';
 
   @override
-  String get sspScreenLegendSspOrCustom => 'SSP or custom server';
+  String get sspScreenLegendSsp => 'SSP';
 
   @override
   String get sspScreenLabelUrl => 'URL';
@@ -12550,12 +13329,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sspScreenConnected => 'CONNECTED';
-
-  @override
-  String get sspScreenDelete => 'DELETE';
-
-  @override
-  String get sspScreenCustomServerSubtitle => 'custom server';
 
   @override
   String get sspScreenRegisterTitle => 'New SSP on-chain';
@@ -12610,31 +13383,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sspScreenRegister => 'REGISTER';
-
-  @override
-  String get sspScreenAddCustomTitle => 'Point at your own server';
-
-  @override
-  String get sspScreenAddCustomSubtitle =>
-      'Reachability is verified after connecting.';
-
-  @override
-  String get sspScreenFieldName => 'Name';
-
-  @override
-  String get sspScreenNameHint => 'e.g. My Feed Server';
-
-  @override
-  String get sspScreenFieldServerUrl => 'Server URL';
-
-  @override
-  String get sspScreenUrlRequired => 'URL is required';
-
-  @override
-  String get sspScreenTesting => 'TESTING…';
-
-  @override
-  String get sspScreenAdd => 'ADD';
 
   @override
   String get treasuryPageTitle => 'Services';
@@ -13658,6 +14406,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chsTalkCustomSub => 'Your commenters list.';
 
   @override
+  String get chsTalkNone => 'No one';
+
+  @override
+  String get chsTalkNoneSub =>
+      'No comments, reactions or votes, except from you and a post\'s own author. What is already there stays.';
+
+  @override
+  String get chsTalkNoneTitle => 'Empty your commenters list?';
+
+  @override
+  String chsTalkNoneBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'The $count people on your commenters list come off it.',
+      one: 'The person on your commenters list comes off it.',
+    );
+    return '$_temp0 You can add them again later.';
+  }
+
+  @override
+  String get chsTalkNoneConfirm => 'Empty it';
+
+  @override
   String get chsTalkFilterGrp =>
       'This filter binds accounts. A wallet on one of your lists skips it — your hand is what vouches for a nameless key.';
 
@@ -13879,101 +14651,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chsReqUnknown => 'unknown';
 
   @override
-  String get onbProvBodyCitizen =>
-      'A **BSP** connects you to the network. An **SSP** holds your posts and the feeds you read. As a citizen the network covers both for you.';
-
-  @override
-  String get onbProvBodyPrivate =>
-      'A **BSP** connects you to the network. An **SSP** holds your posts and the feeds you read. You pay for these as you use them, from a service balance you top up.';
-
-  @override
-  String get onbProvBodyUnknown =>
-      'A **BSP** connects you to the network. An **SSP** holds your posts and the feeds you read.';
-
-  @override
   String get onbProvBspTitle => 'BSP · network access';
 
   @override
   String get onbProvSspTitle => 'SSP · your feeds';
-
-  @override
-  String get onbProvAuto => 'SET THIS UP FOR ME';
-
-  @override
-  String get onbProvAutoBsp => 'SET UP MY BSP';
-
-  @override
-  String get onbProvAutoSsp => 'SET UP MY SSP';
-
-  @override
-  String get onbProvChooseBsp => 'CHOOSE BSP';
-
-  @override
-  String get onbProvChooseSsp => 'CHOOSE SSP';
-
-  @override
-  String get onbProvWorking => 'SETTING THIS UP…';
-
-  @override
-  String get onbProvSetUpFirst => 'SET THESE UP FIRST';
-
-  @override
-  String get onbProvNone => 'not connected';
-
-  @override
-  String get onbProvUnknownRow => 'could not check right now';
-
-  @override
-  String get onbProvRenewsItself => 'covered while you use it';
-
-  @override
-  String get onbProvStateNone => 'NONE';
-
-  @override
-  String get onbProvStatePaired => 'PAIRED';
-
-  @override
-  String get onbProvStateFailed => 'FAILED';
-
-  @override
-  String get onbProvStateWorking => '…';
-
-  @override
-  String get onbProvCostLabel => 'What this cost you';
-
-  @override
-  String onbProvCostLine(String service, String amount) {
-    return '$service: $amount deposited';
-  }
-
-  @override
-  String get onbProvFreeWhy =>
-      'The network pays your providers for you. **Nothing left your wallet**, and both stay covered while you use the app.';
-
-  @override
-  String get onbProvPaidWhy =>
-      'Both draw on one **service balance**, by the second, only while a provider has enough subscribers to be paid. Top it up in **Services** before it runs out, and take back what is left whenever you like. **Nothing refills it on its own.**';
-
-  @override
-  String get onbProvAlreadyLabel => 'Nothing to do here';
-
-  @override
-  String get onbProvAlreadyWhy =>
-      'You already have both. Changing provider lives in **Services**, switch any time; the old one is paid to the second.';
-
-  @override
-  String get onbProvUnknownLabel => 'Why the one-tap option is hidden';
-
-  @override
-  String get onbProvUnknownWhy =>
-      'Setting this up for you needs to know whether you are a citizen, the two paths are different, so **it does not guess**. Choosing yourself still works.';
-
-  @override
-  String get onbProvFailLabel => 'Why it stopped';
-
-  @override
-  String get onbProvTreasuryHint =>
-      'You can set these up any time in **Services**';
 
   @override
   String get onbProvDepositLabel => 'About to deposit';
@@ -13988,38 +14669,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onbProvSkipTitle => 'Skip for now?';
 
   @override
-  String onbProvPaidTo(String date) {
-    return 'covered to $date';
-  }
-
-  @override
-  String onbProvLapsed(String provider) {
-    return '$provider · ran out';
-  }
-
-  @override
-  String onbProvFailGeneric(String service) {
-    return 'We could not set up your $service. It may have been the connection, nothing was charged.';
-  }
-
-  @override
-  String onbProvFailNoProvider(String service) {
-    return 'We could not find a provider for your $service right now.';
-  }
-
-  @override
   String onbProvSkipBody(String missing) {
     return 'You are missing **$missing**. Without them you will not get the full experience, you can set both up later in Services.';
   }
 
   @override
   String onbProvDepositWhy(String balance) {
-    return 'Moved from your **MainSafe** into your service balance now, one month at today\'s fee, yours to withdraw while unspent. Your balance is $balance.';
-  }
-
-  @override
-  String onbProvFailFunds(String service, String cost) {
-    return 'We could not set up your $service. It costs $cost a month and your MainSafe does not have it.';
+    return 'Moved from your **MainSafe** into your service balance. Your servers are paid from it, and it is yours to withdraw while unspent. Your MainSafe has $balance.';
   }
 
   @override
@@ -14117,7 +14773,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get desktopNavBlurbMessages =>
-      'Encrypted XMTP conversations, groups, and message tools.';
+      'Encrypted conversations, groups, and message tools.';
 
   @override
   String get desktopNavBlurbFeeds =>
@@ -14255,7 +14911,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopMessageChimeTitle => 'Message chime';
 
   @override
-  String get desktopMessageChimeSubtitle => 'Bell on every incoming message';
+  String get desktopMessageChimeSubtitle =>
+      'A sound for every incoming message';
 
   @override
   String get desktopChipMyMessages => 'My messages';
@@ -15118,7 +15775,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get groupVotingViewNativeUnit => 'native coin';
 
   @override
-  String groupVotingViewNeedsMore(Object count, Object floor) {
+  String groupVotingViewNeedsMore(int count, Object floor) {
     return 'Needs $count more For or Abstain to reach the quorum of $floor';
   }
 
@@ -15465,6 +16122,62 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearRecordsFailed => 'Couldn\'t delete the records';
+
+  @override
+  String get accountCenterDeleteDataSection => 'Delete all my data';
+
+  @override
+  String get accountCenterDeleteDataBody =>
+      'Erase everything your social provider keeps of you: posts, files, messages, groups and lists. Your account, your profile and your subscription stay.';
+
+  @override
+  String get accountCenterDeleteDataButton => 'DELETE ALL MY DATA';
+
+  @override
+  String get deleteDataTitle => 'Delete all your data?';
+
+  @override
+  String get deleteDataLead => 'Your social provider erases, in one go:';
+
+  @override
+  String get deleteDataCostPosts =>
+      'Your channels and posts, and what you wrote, voted or reacted to on that server';
+
+  @override
+  String get deleteDataCostFiles =>
+      'Your photos, videos and files. A picture on your profile that is kept there stops showing';
+
+  @override
+  String get deleteDataCostMessages =>
+      'The messages that wait for you, and your lists of accepted and blocked people';
+
+  @override
+  String get deleteDataCostGroups =>
+      'Your place in every group. The groups and chat rooms you made end for everyone';
+
+  @override
+  String get deleteDataCostSettings =>
+      'Your synced settings and your notifications';
+
+  @override
+  String get deleteDataCostForever => 'It can\'t be undone';
+
+  @override
+  String get deleteDataStays =>
+      'You are still subscribed and can keep using the service, but you will have to set everything up again. Your profile is on the ledger and stays: clearing your tabs is up to you. The chats on this device stay, and so does what other people already received.';
+
+  @override
+  String get deleteDataKeep => 'KEEP MY DATA';
+
+  @override
+  String get deleteDataWorking => 'Deleting your data…';
+
+  @override
+  String get deleteDataDone => 'Your data is deleted';
+
+  @override
+  String get deleteDataFailed =>
+      'Not everything was deleted. Press the button again.';
 
   @override
   String get startNewVoteSheetWalletTypeLabel => 'WALLET TYPE';
@@ -16665,5 +17378,1334 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String registerAppSheetDeleteFailed(Object error) {
     return 'Could not delete the app: $error';
+  }
+
+  @override
+  String get revertAlreadyVoted => 'You\'ve already voted on this.';
+
+  @override
+  String get revertVoteNotOpen => 'This vote is no longer open.';
+
+  @override
+  String get revertVoteNotClosable => 'This vote can\'t be closed yet.';
+
+  @override
+  String get revertVoteUnknown => 'That vote doesn\'t exist.';
+
+  @override
+  String get revertProposerHasOpenVote =>
+      'You already have an open vote in this org. Wait for it to finish.';
+
+  @override
+  String get revertProposerCooldown =>
+      'You started a vote here recently. Wait a little before starting another.';
+
+  @override
+  String get revertTooManyOpenVotes =>
+      'This org has too many open votes right now. Wait for one to finish.';
+
+  @override
+  String get revertZeroWeight => 'You have no voting weight in this org.';
+
+  @override
+  String get revertDelegateeNotMember =>
+      'You can only delegate to a member of this org.';
+
+  @override
+  String get revertTooManyDelegations =>
+      'You\'ve reached the limit of delegations.';
+
+  @override
+  String get revertVotingStillOpen => 'Voting is still open.';
+
+  @override
+  String get revertAlreadyResolved => 'This vote has already been resolved.';
+
+  @override
+  String get revertNotCitizen => 'Only citizens can do this.';
+
+  @override
+  String get revertTooManyProposals =>
+      'There are too many open proposals right now. Try again later.';
+
+  @override
+  String get revertElectorateTooSmall =>
+      'There aren\'t enough voters for this vote yet.';
+
+  @override
+  String get revertNoSuchPlan => 'That subscription plan doesn\'t exist.';
+
+  @override
+  String get revertPlanClosed => 'That subscription plan is closed.';
+
+  @override
+  String get revertTokenNotAccepted => 'This plan doesn\'t accept that token.';
+
+  @override
+  String get revertPayoutUnreachable =>
+      'The creator can\'t receive payments right now.';
+
+  @override
+  String revertContractError(String name) {
+    return 'The chain refused: $name.';
+  }
+
+  @override
+  String get revertNotProposer =>
+      'Only the person who started this vote can withdraw it.';
+
+  @override
+  String get revertNotVetoer => 'Only the org\'s vetoer can veto a vote.';
+
+  @override
+  String get revertVetoerChangeNoVeto =>
+      'A vote that changes the vetoer can\'t be vetoed.';
+
+  @override
+  String get revertVetoerMustBeMember =>
+      'The vetoer must be a member of the org.';
+
+  @override
+  String get revertCancelDescendantVote =>
+      'To stop a vote in a sub-org, start a cancel vote.';
+
+  @override
+  String get revertCooldownTooLong =>
+      'The wait between votes can be 30 days at most.';
+
+  @override
+  String get messagesChipBarOwn => 'PublicOS';
+
+  @override
+  String get ownMessagesTitle => 'PublicOS messages';
+
+  @override
+  String get ownMessagesConnected => 'Connected';
+
+  @override
+  String get ownMessagesConnecting => 'Connecting…';
+
+  @override
+  String get ownMessagesEmpty => 'No conversations yet';
+
+  @override
+  String get ownMessagesEmptyHint =>
+      'Write a name or an address above to start one.';
+
+  @override
+  String get ownMessagesNewHint => 'Name or address';
+
+  @override
+  String get ownMessagesNotFound => 'No account with that name or address';
+
+  @override
+  String get ownMessagesUnreachable => 'This account can\'t be reached yet';
+
+  @override
+  String get ownMessagesSendFailed => 'Not sent. Tap to try again';
+
+  @override
+  String get ownMessagesNotDelivered =>
+      'Could not be delivered. Tap to try again';
+
+  @override
+  String get ownMessagesNotAccepted =>
+      'Not sent: they only take messages from people they accept';
+
+  @override
+  String get ownMessagesUnpaid =>
+      'Not sent: your subscription ran out. Tap to renew it';
+
+  @override
+  String get ownMessagesGroupDown =>
+      'Not sent: the group\'s server is not answering. Tap to try again';
+
+  @override
+  String get ownMessagesGroupMoving =>
+      'Not sent: the group can\'t be reached. Tap to try again';
+
+  @override
+  String get ownMessagesBlocked =>
+      'You blocked this account. Its messages do not reach you.';
+
+  @override
+  String get ownMessagesUnblock => 'Unblock';
+
+  @override
+  String get publicContactsSectionTitle => 'Contacts';
+
+  @override
+  String get publicContactsManage => 'Manage';
+
+  @override
+  String get publicContactsSheetTitle => 'Public contacts';
+
+  @override
+  String publicContactsSheetIntro(int max) {
+    return 'People you list here appear on the profile once they accept. Up to $max.';
+  }
+
+  @override
+  String get publicContactsEmpty => 'No contacts listed yet.';
+
+  @override
+  String get publicContactsAccepted => 'Accepted';
+
+  @override
+  String get publicContactsWaiting => 'Waiting';
+
+  @override
+  String get publicContactsDeclined => 'Declined';
+
+  @override
+  String get publicContactsSendRequest => 'Send request';
+
+  @override
+  String get publicContactsRequestSoon =>
+      'Requests are coming soon. Ask them to open your profile and accept there.';
+
+  @override
+  String get publicContactsAdd => 'Add contact';
+
+  @override
+  String get publicContactsAccountHint => 'Name or address';
+
+  @override
+  String get publicContactsLabelHint => 'Label, like Support or Sales';
+
+  @override
+  String get publicContactsLabelRequired => 'Write a label for this contact.';
+
+  @override
+  String get publicContactsAccountNotFound =>
+      'No account with that name or address.';
+
+  @override
+  String get publicContactsProblemOrg =>
+      'Only a person\'s account can be a contact.';
+
+  @override
+  String publicContactsProblemFull(int max) {
+    return 'You can list up to $max contacts.';
+  }
+
+  @override
+  String get publicContactsProblemListed =>
+      'That account is already on the list.';
+
+  @override
+  String get publicContactsProblemSelf =>
+      'An account can\'t be its own contact.';
+
+  @override
+  String get publicContactsProblemUnknown =>
+      'Couldn\'t check that account. Try again.';
+
+  @override
+  String publicContactsAddConfirmTitle(String name) {
+    return 'Add $name?';
+  }
+
+  @override
+  String get publicContactsAddConfirmBody =>
+      'They will not appear as a contact until they accept.';
+
+  @override
+  String get publicContactsAddAction => 'Add';
+
+  @override
+  String get publicContactsEditLabel => 'Edit label';
+
+  @override
+  String get publicContactsSave => 'Save';
+
+  @override
+  String get publicContactsRemoveTitle => 'Remove contact?';
+
+  @override
+  String publicContactsRemoveBody(String name) {
+    return '$name will no longer appear as a contact on the profile.';
+  }
+
+  @override
+  String get publicContactsRemoveAction => 'Remove';
+
+  @override
+  String get publicContactsAdded =>
+      'Contact added. They appear once they accept.';
+
+  @override
+  String get publicContactsRemoved => 'Contact removed.';
+
+  @override
+  String get publicContactsLabelSaved => 'Label saved.';
+
+  @override
+  String get publicContactsWriteFailed => 'That didn\'t go through. Try again.';
+
+  @override
+  String get publicContactsLoading => 'Loading contacts';
+
+  @override
+  String get publicContactsUpdating => 'Updating contacts';
+
+  @override
+  String publicContactsInvite(String name, String label) {
+    return '$name lists you as a contact ($label). Accept to appear on their profile.';
+  }
+
+  @override
+  String publicContactsInviteNoLabel(String name) {
+    return '$name lists you as a contact. Accept to appear on their profile.';
+  }
+
+  @override
+  String get publicContactsAccept => 'Accept';
+
+  @override
+  String get publicContactsDecline => 'Decline';
+
+  @override
+  String get publicContactsAccepting => 'Accepting';
+
+  @override
+  String get publicContactsMineRow => 'Contacts on my profile';
+
+  @override
+  String get publicContactsOfRow => 'Accounts I\'m a contact of';
+
+  @override
+  String get publicContactsOfEmptyAccepted =>
+      'You are not a contact of any account yet.';
+
+  @override
+  String get publicContactsOfEmptyDeclined =>
+      'You have not declined any request on this device.';
+
+  @override
+  String get publicContactsWithdraw => 'Withdraw';
+
+  @override
+  String get publicContactsWithdrawTitle => 'Stop being a contact?';
+
+  @override
+  String publicContactsWithdrawBody(String name) {
+    return 'You will no longer appear as a contact on the profile of $name.';
+  }
+
+  @override
+  String publicContactsWithdrawn(String name) {
+    return 'You are no longer a contact of $name.';
+  }
+
+  @override
+  String publicContactsNowAccepted(String name) {
+    return 'You are now a contact of $name.';
+  }
+
+  @override
+  String get chatLinkOpen => 'Tap to open';
+
+  @override
+  String get chatTabFor => 'Tab for';
+
+  @override
+  String get chatTabAddAs => 'Add as tab';
+
+  @override
+  String get chatTabAdd => 'Add';
+
+  @override
+  String get chatTabChange => 'Change';
+
+  @override
+  String get chatTabNameHint => 'Tab name';
+
+  @override
+  String chatTabAddTitle(String name) {
+    return 'Tab on $name';
+  }
+
+  @override
+  String get chatTabAddBody =>
+      'This chat shows as a tab on your profile. Anyone can see your tabs.';
+
+  @override
+  String chatTabAddOrgBody(String name) {
+    return 'This starts a vote in $name. When it passes, the chat shows as a tab on its profile, where anyone can see it.';
+  }
+
+  @override
+  String chatTabOtherBody(String name) {
+    return 'The chat will say that it wants to be a tab on this profile. It shows there once $name says yes.';
+  }
+
+  @override
+  String get chatTabStartVote => 'Start vote';
+
+  @override
+  String get chatTabNotNow => 'Not now';
+
+  @override
+  String get chatTabDeny => 'Deny';
+
+  @override
+  String get chatTabYou => 'You';
+
+  @override
+  String get chatTabSearchHint => 'Search a person or an org';
+
+  @override
+  String get chatTabNobody => 'Nobody found with that name';
+
+  @override
+  String get chatTabChecking => 'Checking…';
+
+  @override
+  String get chatTabShown => 'On the profile';
+
+  @override
+  String get chatTabLeaving => 'On the profile. A vote to remove it is open';
+
+  @override
+  String get chatTabComing => 'A vote to add it is open';
+
+  @override
+  String get chatTabOldRemoval => 'An older vote to remove it is still open';
+
+  @override
+  String chatTabWaiting(String name) {
+    return 'Waiting for $name';
+  }
+
+  @override
+  String get chatTabUnknown => 'It could not be checked now';
+
+  @override
+  String chatTabRemoveTitle(String name) {
+    return 'Remove the tab from $name?';
+  }
+
+  @override
+  String get chatTabRemoveBody =>
+      'The chat stops showing on the profile. Nothing else changes in the chat.';
+
+  @override
+  String get chatTabRemoveVoteTitle =>
+      'Start the vote to remove the record from this org?';
+
+  @override
+  String chatTabRecordStays(String name) {
+    return 'The tab no longer shows. Only $name can remove the record on their side';
+  }
+
+  @override
+  String get chatTabAskMine => 'This chat wants to be a tab on your profile';
+
+  @override
+  String chatTabAskOrg(String name) {
+    return 'This chat wants to be a tab on $name';
+  }
+
+  @override
+  String get chatTabByLink => 'Add chat by link';
+
+  @override
+  String get chatTabLinkHint => 'Link of the group or chat room';
+
+  @override
+  String get chatTabLinkBad => 'That is not the link of a group or a chat room';
+
+  @override
+  String chatTabLinkNotNamed(String name) {
+    return 'This chat does not name $name. Its host has to pick it first, in the chat\'s settings, under \"Tab for\"';
+  }
+
+  @override
+  String get chatTabNotShown =>
+      'Not shown: the chat does not name this profile';
+
+  @override
+  String get groupWhoJoin => 'Join';
+
+  @override
+  String get groupJoinInvited => 'Only invited';
+
+  @override
+  String get groupJoinAsking => 'Anyone can ask';
+
+  @override
+  String get groupLinkOnTitle => 'Let people ask to join?';
+
+  @override
+  String get groupLinkOnBody =>
+      'Whoever has the link can ask to join. Someone in the group who can invite lets them in. People outside can also read the description and who may do what.';
+
+  @override
+  String get groupLinkOn => 'Allow';
+
+  @override
+  String get groupAsking => 'Asking to join';
+
+  @override
+  String get groupLetIn => 'Let in';
+
+  @override
+  String get groupDoorRequest => 'Request access';
+
+  @override
+  String get groupDoorAsked => 'Request sent';
+
+  @override
+  String get groupDoorPrivate => 'Private group. People come in by invitation';
+
+  @override
+  String get groupDoorGone => 'This group is closed';
+
+  @override
+  String get groupDoorNotReached => 'The group could not be reached now';
+
+  @override
+  String get imageEditorCrop => 'Crop';
+
+  @override
+  String get imageEditorRotate => 'Rotate';
+
+  @override
+  String get imageEditorDraw => 'Draw';
+
+  @override
+  String get imageEditorText => 'Text';
+
+  @override
+  String get imageEditorUndo => 'Undo';
+
+  @override
+  String get imageEditorReset => 'Reset';
+
+  @override
+  String get imageEditorDone => 'Done';
+
+  @override
+  String get imageEditorTextHint => 'Write here';
+
+  @override
+  String get imageEditorPenSize => 'Pen size';
+
+  @override
+  String get imageEditorTextPlate => 'Background';
+
+  @override
+  String get imageEditorCantEdit => 'This image can\'t be edited';
+
+  @override
+  String get imageEditorFailed => 'The changes could not be saved. Try again';
+
+  @override
+  String get tourGo => 'CONTINUE';
+
+  @override
+  String get tourWhat =>
+      '**A good part of our lives happens online, on borrowed ground. A free society needs ground of its own.**\n\n**PublicOS is public infrastructure**: the streets, the transport and the street lights of the internet, managed and cared for by its citizens, not by a company. On it you have the right to your own address, for your posts, your chats, your people and your business.';
+
+  @override
+  String get tourRegistry =>
+      '**BSPs keep the public record.** They are servers run by citizens. The rules, the votes, the names and the payments are written there, and anyone can check them.\n\nYour posts and your chats are not. Those live on your SSP. We\'ll explain that one later, first let\'s get you a BSP.';
+
+  @override
+  String get tourYouJoined => 'You connected';
+
+  @override
+  String get tourLives =>
+      '**This BSP is ready to connect you.** They all do the same job, and you can change it later.';
+
+  @override
+  String get tourLivesMine => '**You\'re already subscribed to this BSP.**';
+
+  @override
+  String get tourConnect => 'CONNECT ME';
+
+  @override
+  String get tourConnecting => 'CONNECTING…';
+
+  @override
+  String get tourRunBy => 'Run by';
+
+  @override
+  String get tourYou => 'You';
+
+  @override
+  String get tourConnected =>
+      '**You are connected to the public record.**\n\nNow, your SSP.';
+
+  @override
+  String get tourPlace =>
+      '**Your social life needs a home**: your posts, photos, videos and chats.';
+
+  @override
+  String get tourPlaceSsp =>
+      'It is a server called an **SSP**. You pick it, and you decide who sees what.';
+
+  @override
+  String get tourPlaceTalk =>
+      'SSPs **talk to each other**, so you reach everyone, wherever they live.';
+
+  @override
+  String get tourPlaceCitizen =>
+      'As a citizen, you have the right to **a space on one**, and to **run your own**.';
+
+  @override
+  String get tourPlacePrivate =>
+      'Your account is private, so you rent yours from someone. Only citizens can run one.';
+
+  @override
+  String get tourRoad =>
+      'Your messages go **from your SSP to your friend\'s SSP**. No company in the middle.';
+
+  @override
+  String get tourYourServer => 'Your SSP';
+
+  @override
+  String get tourTheirServer => 'Their SSP';
+
+  @override
+  String get tourFriend => 'Your friend';
+
+  @override
+  String get tourHey => 'Hey, are you coming?';
+
+  @override
+  String get tourReply => 'On my way!';
+
+  @override
+  String get tourLockTitle => 'Chats and groups are encrypted';
+
+  @override
+  String get tourLockSub => 'The servers carry them and can\'t read them.';
+
+  @override
+  String get tourDeviceTitle => 'Kept on your devices';
+
+  @override
+  String get tourDeviceSub => 'The servers hold a message only for a while.';
+
+  @override
+  String get tourControl =>
+      'You don\'t have to, but you can **run your own SSP**. Your server, your rules: **full control** over your content and your data.';
+
+  @override
+  String get tourControlPrivate =>
+      'Citizens can also **run their own SSP**. Their server, their rules: **full control** over their content and their data.';
+
+  @override
+  String get tourYourPrice => 'Your content, your price';
+
+  @override
+  String get tourJoinOne => 'For now, let\'s join one that is already running.';
+
+  @override
+  String get tourPaid => 'You get paid for the service';
+
+  @override
+  String get tourSubTo => 'You\'re joining:';
+
+  @override
+  String get tourFriendHint => 'Your friend\'s name';
+
+  @override
+  String get tourLooking => 'Looking…';
+
+  @override
+  String get tourNobody => 'No one with that name. Write it exactly as it is.';
+
+  @override
+  String get tourFullButton => 'FULL';
+
+  @override
+  String get tourCitizenCost => 'Your right as a citizen. You pay nothing.';
+
+  @override
+  String tourPrivateCost(String amount) {
+    return '$amount every 30 days';
+  }
+
+  @override
+  String get tourSubscribe => 'JOIN';
+
+  @override
+  String get tourSubscribing => 'JOINING…';
+
+  @override
+  String get tourRulesTitle => 'This server\'s rules';
+
+  @override
+  String get tourRulesAccept =>
+      'Joining means you read and accept the protocol agreement and this server\'s rules.';
+
+  @override
+  String get tourRulesMissing =>
+      'This server has not published its rules. You can still join.';
+
+  @override
+  String get tourRulesUnreachable =>
+      'This server\'s rules could not be loaded right now. You can still join.';
+
+  @override
+  String get tourRulesLoading => 'LOADING…';
+
+  @override
+  String get tourRulesRead => 'READ TO THE END';
+
+  @override
+  String get tourRulesJoin => 'ACCEPT AND JOIN';
+
+  @override
+  String get tourRulesAnyway => 'JOIN ANYWAY';
+
+  @override
+  String get tourSettled => 'Everything you make from now on goes here.';
+
+  @override
+  String get tourSettledMine => 'Everything you make goes here.';
+
+  @override
+  String get tourSubscribed => 'You have your own place.';
+
+  @override
+  String get tourProfile =>
+      'Your **profile** is ready. We filled it with your starter kit: art made for your account and nobody else.\n\nChange any of it whenever you want.';
+
+  @override
+  String get tourAround =>
+      '**We have an economy, politics and infrastructure.**\n\nWant to know more or get involved? Start with these three:';
+
+  @override
+  String get tourManual => 'Manual';
+
+  @override
+  String get tourManualSub => 'A quick guide to PublicOS.';
+
+  @override
+  String get tourLibrary => 'Library';
+
+  @override
+  String get tourLibrarySub => 'Every detail, from design to code.';
+
+  @override
+  String get tourSupport => 'Support';
+
+  @override
+  String get tourSupportSub => 'Ask anything, in any language.';
+
+  @override
+  String get tourHonest =>
+      '**This network is brand new.** Some of it is still empty, and some of it will break.\n\nIt is meant to be an **anti-platform**: common ground, built by people for people. That takes work and organization, and there is room for you:';
+
+  @override
+  String get tourPolitics => 'Its politics';
+
+  @override
+  String get tourPoliticsSub => 'Discuss how it should be run, and vote on it.';
+
+  @override
+  String get tourPoliticsPrivate =>
+      'Discuss how it should be run. Citizens vote on it.';
+
+  @override
+  String get tourTech => 'Its tech';
+
+  @override
+  String get tourTechSub => 'Read the code, tell us what breaks, build on it.';
+
+  @override
+  String get tourMake => 'Ask for features';
+
+  @override
+  String get tourMakeSub =>
+      'Want something done, or a new type of channel? Ask on the Zócalo forum.';
+
+  @override
+  String get tourEnter => 'ENTER PUBLICOS';
+
+  @override
+  String get tourGiftTitle => 'A gift for you';
+
+  @override
+  String get tourGiftClosed =>
+      'You are a citizen, and there is a **collectible kit** waiting for you.';
+
+  @override
+  String get tourGiftOpen =>
+      'It is yours: **13 pieces** to dress your profile, keep or trade.';
+
+  @override
+  String get tourOpen => 'OPEN GIFT';
+
+  @override
+  String get tourOpening => 'OPENING…';
+
+  @override
+  String get tourDone => 'DONE';
+
+  @override
+  String get tourEntry1 => 'New citizen';
+
+  @override
+  String get tourEntry2 => 'Vote';
+
+  @override
+  String get tourEntry3 => 'Payment';
+
+  @override
+  String get tourEntry4 => 'Name registered';
+
+  @override
+  String get tourEntry5 => 'New rule';
+
+  @override
+  String get tourEntry6 => 'Profile updated';
+
+  @override
+  String get tourEntry7 => 'Token created';
+
+  @override
+  String get tourThing1 => 'Channels';
+
+  @override
+  String get tourThing2 => 'Forums';
+
+  @override
+  String get tourThing3 => 'Messages';
+
+  @override
+  String get tourThing4 => 'Photos';
+
+  @override
+  String get tourThing5 => 'Videos';
+
+  @override
+  String get tourThing6 => 'Files';
+
+  @override
+  String get tourWay1 => 'Creators';
+
+  @override
+  String get tourWay2 => 'For rent';
+
+  @override
+  String get tourWay3 => 'Your people';
+
+  @override
+  String get tourWayText1 =>
+      '**For your work.** Your channels, your paid content and your collaborators, all on a server you run.';
+
+  @override
+  String get tourWayText2 =>
+      '**For you and to rent.** Open it to everyone and rent places to private accounts.';
+
+  @override
+  String get tourWayText3 =>
+      '**For your friends and family.** You decide who gets in. With 5 subscribers or more, you get paid for the service.';
+
+  @override
+  String tourSubs(int n) {
+    return '$n of 5 subscribers';
+  }
+
+  @override
+  String get tourOrFriendBsp =>
+      'Or, if you have a friend who runs a BSP, look for them:';
+
+  @override
+  String get tourOrFriendSsp =>
+      'Or, if you have a friend who runs an SSP, look for them:';
+
+  @override
+  String tourRunsNoBsp(String who) {
+    return '$who doesn\'t run a BSP yet.';
+  }
+
+  @override
+  String tourRunsNoSsp(String who) {
+    return '$who doesn\'t run an SSP yet.';
+  }
+
+  @override
+  String get tourDoorOpen => 'Available';
+
+  @override
+  String get tourDoorFull => 'Full';
+
+  @override
+  String get tourDoorInvite => 'Invite only';
+
+  @override
+  String get tourSubToYours => 'You are subscribed to:';
+
+  @override
+  String get tourOwnProfile =>
+      'Your **profile** is as you left it. Change any of it whenever you want.';
+
+  @override
+  String get tourGiftFailed =>
+      'It didn\'t open this time. Try again, or come back later: it is not going anywhere.';
+
+  @override
+  String get tourFailed => 'That didn\'t work. Try again, or skip it for now.';
+
+  @override
+  String get tourDepositGo => 'DEPOSIT OX';
+
+  @override
+  String tourDeposit(String amount) {
+    return '**Deposit OX to start using your SSP.** A month of your servers is **$amount**.';
+  }
+
+  @override
+  String tourNeedsOx(String amount) {
+    return 'You are subscribed. It starts working when you deposit OX in **Services**. A month of your servers is **$amount**.';
+  }
+
+  @override
+  String get tourDomain =>
+      'Your **name** is how others find you, and yours has run out.\n\nPrivate accounts pay a **domain fee** to keep theirs. Pay it and we carry on.';
+
+  @override
+  String tourDomainUntil(String date) {
+    return 'Kept for you until $date';
+  }
+
+  @override
+  String get tourDomainGo => 'MANAGE MY DOMAIN';
+
+  @override
+  String get tourRegionUs => 'United States';
+
+  @override
+  String get tourRegionDe => 'Germany';
+
+  @override
+  String get tourRegionMx => 'Mexico';
+
+  @override
+  String get createOrgFixName => 'Fix the organization name first';
+
+  @override
+  String get createOrgSelectMember => 'Select at least one member';
+
+  @override
+  String get createOrgNoAddress =>
+      'Your account address is unavailable. Try again';
+
+  @override
+  String get createOrgFriendsNotApplied =>
+      'Organization created. The Friends setting did not apply: start a quorum vote from the org.';
+
+  @override
+  String get createOrgFriendsVote =>
+      'Organization created. The Friends setting is a vote: it applies once the members pass it.';
+
+  @override
+  String createOrgError(String error) {
+    return 'Error creating organization: $error';
+  }
+
+  @override
+  String get createOrgTitleMembers => 'Add members';
+
+  @override
+  String get createOrgTitleDetails => 'Organization details';
+
+  @override
+  String get createOrgCreating => 'Creating your organization';
+
+  @override
+  String get createOrgCreatingBody =>
+      'Writing to the chain and waiting for confirmation. This can take up to a minute. Keep the app open.';
+
+  @override
+  String get createOrgSearchHint => 'Search contacts by name or address';
+
+  @override
+  String get createOrgCooldownTitle => 'You have to wait to create another';
+
+  @override
+  String createOrgCooldownBody(String remaining, String when) {
+    return 'You created an organization recently. You can create another in $remaining, on $when.';
+  }
+
+  @override
+  String createOrgCooldownCitizen(String every) {
+    return 'Citizens can create one organization every $every.';
+  }
+
+  @override
+  String createOrgCooldownPrivate(String every) {
+    return 'Private accounts can create one organization every $every.';
+  }
+
+  @override
+  String createOrgDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String createOrgHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get createOrgPublicTitle => 'Public organization';
+
+  @override
+  String get createOrgPublicOn =>
+      'Citizens only. Can register providers, nodes, and receive grants';
+
+  @override
+  String get createOrgPublicOff => 'Any individual account can be a member';
+
+  @override
+  String get createOrgNoMatch => 'No contacts match';
+
+  @override
+  String get createOrgNoContacts => 'No PublicOS contacts available';
+
+  @override
+  String get createOrgNoContactsBody =>
+      'Add PublicOS contacts first, then create an org.';
+
+  @override
+  String createOrgNameShortPublic(int min, int deficit) {
+    return 'Public org needs $min+ characters (need $deficit more)';
+  }
+
+  @override
+  String createOrgNameShortPrivate(int min, int deficit) {
+    return 'Private org needs $min+ characters (need $deficit more)';
+  }
+
+  @override
+  String createOrgNameMax(int max) {
+    return 'Max $max characters';
+  }
+
+  @override
+  String get createOrgNameLetter => 'Must start with a letter';
+
+  @override
+  String get createOrgNameEnd => 'Cannot end with - or _';
+
+  @override
+  String get createOrgNameAllowed => 'Allowed: a-z  A-Z  0-9  -  _';
+
+  @override
+  String createOrgNameNoDouble(String chars) {
+    return 'No consecutive $chars';
+  }
+
+  @override
+  String get createOrgNameLabel => 'ORGANIZATION NAME';
+
+  @override
+  String get createOrgKindLabel => 'KIND';
+
+  @override
+  String get createOrgKindFriends => 'Friends';
+
+  @override
+  String get createOrgKindFriendsBody =>
+      'No quorum: a member’s proposal runs as soon as they start it. For a small group that trusts each other.';
+
+  @override
+  String get createOrgKindOrg => 'Organization';
+
+  @override
+  String get createOrgKindOrgBody =>
+      'Half the members must take part in a vote. A vote stays open up to 3 days.';
+
+  @override
+  String createOrgFriendsFirstVote(int count) {
+    return 'With $count members, Friends is set by a first vote the others must pass.';
+  }
+
+  @override
+  String get createOrgThresholdLabel => 'VOTING THRESHOLD';
+
+  @override
+  String createOrgThresholdBody(int threshold, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$threshold of $total members must approve actions',
+      one: '$threshold of $total member must approve actions',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String createOrgMembersLabel(int count) {
+    return 'MEMBERS ($count)';
+  }
+
+  @override
+  String get createOrgPublicNote =>
+      'Public org: citizens only, can register providers and receive grants.';
+
+  @override
+  String get createOrgNamePublicHead => 'PUBLIC ORG NAME';
+
+  @override
+  String get createOrgNamePrivateHead => 'PRIVATE ORG NAME';
+
+  @override
+  String createOrgRuleLength(int min, int max) {
+    return '$min–$max characters';
+  }
+
+  @override
+  String get createOrgRuleChars => 'Letters, digits, \"-\" and \"_\" only';
+
+  @override
+  String get createOrgRuleRuns => 'No spaces, no \"--\" or \"__\" runs';
+
+  @override
+  String createOrgNameNotePublic(int min) {
+    return 'Public org names can be shorter ($min+). The members can change it later with a vote.';
+  }
+
+  @override
+  String createOrgNameNotePrivate(int min) {
+    return 'Private orgs need $min+ characters; make it public for a shorter name. The members can change it later with a vote.';
+  }
+
+  @override
+  String get createOrgYou => 'You';
+
+  @override
+  String get createOrgCantMake => 'Private: can’t make a public org';
+
+  @override
+  String get createOrgCantJoin => 'Private: can’t join public org';
+
+  @override
+  String get createOrgNext => 'NEXT';
+
+  @override
+  String get createOrgCreate => 'CREATE ORGANIZATION';
+
+  @override
+  String get voteNameSetRecord => 'Update Profile';
+
+  @override
+  String get voteNameDeleteRecord => 'Delete Profile Record';
+
+  @override
+  String get voteNameAddMember => 'Add Member';
+
+  @override
+  String get voteNameRemoveMember => 'Remove Member';
+
+  @override
+  String get voteNameSetThreshold => 'Change Voting Threshold';
+
+  @override
+  String get voteNameExecuteSafeTx => 'Execute Safe Transaction';
+
+  @override
+  String get voteNameRegisterInboxId => 'Add Chat Inbox';
+
+  @override
+  String get voteNameRemoveInboxId => 'Remove Chat Inbox';
+
+  @override
+  String get voteNameUpdateInboxIdLabel => 'Update Inbox Label';
+
+  @override
+  String get voteNameRegisterAdditionalWallet => 'Register Wallet';
+
+  @override
+  String get voteNameRemoveWallet => 'Remove Wallet';
+
+  @override
+  String get voteNameAddSafeModule => 'Add Safe Module';
+
+  @override
+  String get voteNameRemoveSafeModule => 'Remove Safe Module';
+
+  @override
+  String get voteNameAddSafeOwner => 'Add Safe Owner';
+
+  @override
+  String get voteNameRemoveSafeOwner => 'Remove Safe Owner';
+
+  @override
+  String get voteNameChangeSafeThreshold => 'Change Safe Threshold';
+
+  @override
+  String get voteNameRegisterApp => 'Register App';
+
+  @override
+  String get voteNameRemoveApp => 'Remove App';
+
+  @override
+  String get voteNameUpdateAppDisplayName => 'Update App Name';
+
+  @override
+  String get voteNameSetAppPointer => 'Set App Pointer';
+
+  @override
+  String get voteNameRemoveAppPointer => 'Remove App Pointer';
+
+  @override
+  String get voteNameRegisterBSP => 'Register BSP';
+
+  @override
+  String get voteNameRemoveBSP => 'Remove BSP';
+
+  @override
+  String get voteNameUpdateBSPTitle => 'Update BSP Title';
+
+  @override
+  String get voteNameSetBSPPointer => 'Set BSP Pointer';
+
+  @override
+  String get voteNameRemoveBSPPointer => 'Remove BSP Pointer';
+
+  @override
+  String get voteNameRegisterSocialServer => 'Register Social Server';
+
+  @override
+  String get voteNameRemoveSocialServer => 'Remove Social Server';
+
+  @override
+  String get voteNameUpdateSocialServerTitle => 'Update Social Server Title';
+
+  @override
+  String get voteNameSetSocialServerPointer => 'Set Social Server Pointer';
+
+  @override
+  String get voteNameRemoveSocialServerPointer =>
+      'Remove Social Server Pointer';
+
+  @override
+  String get voteNameRequestParent => 'Request Parent Org';
+
+  @override
+  String get voteNameCancelParentRequest => 'Cancel Parent Request';
+
+  @override
+  String get voteNameAcceptChild => 'Accept Child Org';
+
+  @override
+  String get voteNameReleaseChild => 'Release Child Org';
+
+  @override
+  String get voteNameExecuteOnDescendantSafe => 'Execute on Descendant Safe';
+
+  @override
+  String get voteNameExecuteOnDescendant => 'Execute on Descendant';
+
+  @override
+  String get voteNameRemoveAllVouches => 'Remove All Vouches';
+
+  @override
+  String get voteNameSuspendAccount => 'Suspend Account';
+
+  @override
+  String get voteNameUnsuspendAccount => 'Unsuspend Account';
+
+  @override
+  String get voteNameDaoRecoveryFullReset => 'DAO Recovery Override';
+
+  @override
+  String get voteNameGrantingPaused => 'Pause Citizenship Granting';
+
+  @override
+  String get voteNameAccountCreationPaused => 'Pause Account Creation';
+
+  @override
+  String get voteNameCreateOrgSubdomain => 'Create Org Subdomain';
+
+  @override
+  String get voteNameRenameOrgSubdomain => 'Rename Org Subdomain';
+
+  @override
+  String get voteNameDeleteOrgSubdomain => 'Delete Org Subdomain';
+
+  @override
+  String get voteNameExecuteOnOwnSubSafe => 'Execute on Sub-Account Safe';
+
+  @override
+  String get voteNameSetMultipleRecords => 'Update Profile Records';
+
+  @override
+  String get voteNamePayDomain => 'Pay Domain';
+
+  @override
+  String get voteNameChangeName => 'Change Name';
+
+  @override
+  String get voteNameSetQuorumBps => 'Set Voting Quorum';
+
+  @override
+  String get voteNameSetVoteDuration => 'Set Vote Duration';
+
+  @override
+  String get voteNameSetMaxOpenVotes => 'Set Max Open Votes';
+
+  @override
+  String get voteNameSetWaitFullPeriod => 'Set Wait Full Period';
+
+  @override
+  String get voteNamePayPenalties => 'Pay Penalties';
+
+  @override
+  String get voteNameSetChildLock => 'Set Child Lock';
+
+  @override
+  String get voteNameSetProposerCap => 'Set Proposer Cap';
+
+  @override
+  String get voteNameSetVetoer => 'Set Vetoer';
+
+  @override
+  String get voteNameCancelVote => 'Cancel a Vote';
+
+  @override
+  String get voteNameSetCancelCooldown => 'Set Withdraw Cooldown';
+
+  @override
+  String get voteNameDeleteMultipleRecords => 'Delete Profile Records';
+
+  @override
+  String voteNameSetNamed(String name) {
+    return 'Set $name';
+  }
+
+  @override
+  String voteNameDeleteNamed(String name) {
+    return 'Delete $name';
+  }
+
+  @override
+  String historySheetMonthsAgo(int n) {
+    return '${n}mo';
+  }
+
+  @override
+  String historySheetYearsAgo(int n) {
+    return '${n}y';
   }
 }

@@ -241,6 +241,9 @@ class _NewKeyFlowDialogState extends State<_NewKeyFlowDialog> {
         await PublicOSAccounts.signTemporaryLinkClaim(
           kind: ConsentKind.addSession,
           account: EthereumAddress.fromHex(_resolvedAccount!),
+          // The same code recovers an account, and there it must outlive the
+          // contacts' vote: 3 hours to be scanned, plus the 10 a vote is open.
+          validFor: const Duration(hours: 13),
           ttlSeconds: _ttlSeconds,
         );
       } else {

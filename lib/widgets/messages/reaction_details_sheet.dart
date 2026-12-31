@@ -34,7 +34,7 @@ class ReactionDetailsSheet extends StatefulWidget {
   /// Optional removal callback. When provided, rows belonging to the current
   /// user render a trash button that invokes this. Should return true when
   /// the server removed the reaction, false on failure (sheet rolls back).
-  /// Pass null to hide the trash button entirely (e.g., XMTP message
+  /// Pass null to hide the trash button entirely (e.g., chat message
   /// reactions where removal flow lives elsewhere).
   final Future<bool> Function(String emoji)? onRemoveMyReaction;
 
@@ -51,7 +51,7 @@ class ReactionDetailsSheet extends StatefulWidget {
   /// already knows (counts, no senders) and the sheet opens on it at once,
   /// shows a skeleton in the list, then swaps in what [load] returns — the
   /// per-reactor lists and their contacts. Null means the caller had it all
-  /// up front (XMTP message reactions are local).
+  /// up front (chat message reactions are local).
   final ReactionDetailsLoad? load;
 
   /// Optional: a reactor that neither [load] nor [contactLookup]
@@ -69,7 +69,7 @@ class ReactionDetailsSheet extends StatefulWidget {
   /// picker. The sheet adds the reader to the list at once and calls this;
   /// false rolls it back. Add-only: an emoji the reader already has is
   /// shown selected and does nothing (removal is the trash on their row).
-  /// Posts and comments pass it; XMTP message reactions do not.
+  /// Posts and comments pass it; chat message reactions do not.
   final Future<bool> Function(String emoji)? onAddReaction;
 
   const ReactionDetailsSheet({
@@ -304,7 +304,7 @@ class _ReactionDetailsSheetState extends State<ReactionDetailsSheet>
   }
 
   String? get _currentUser =>
-      widget.currentUserId ?? PublicOS.clientXmtpInboxId;
+      widget.currentUserId ?? PublicOSMessages.me;
 
   int get _totalCount =>
       _localReactions.fold<int>(0, (sum, r) => sum + r.count);
@@ -806,7 +806,7 @@ class _ReactorRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = GlassTokens.of(context);
     final isMe =
-        inboxId == (currentUserId ?? PublicOS.clientXmtpInboxId);
+        inboxId == (currentUserId ?? PublicOSMessages.me);
     final displayName = contact?.displayName ?? _formatId(inboxId);
     final showSubtitle =
         contact?.displayName != null && contact!.displayName.isNotEmpty;

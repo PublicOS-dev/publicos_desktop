@@ -36,7 +36,7 @@ bool isImageUrl(String url) => _imageExtensions.contains(_extOf(url));
 bool isVideoUrl(String url) => _videoExtensions.contains(_extOf(url));
 
 /// True if the filename ends with a known video extension (used by remote
-/// XMTP attachments that may lack a MIME type).
+/// attachments that may lack a MIME type).
 bool isVideoFilename(String filename) {
   final lower = filename.toLowerCase();
   for (final ext in _videoExtensions) {

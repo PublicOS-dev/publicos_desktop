@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:publicos_core/publicos_core.dart';
 import 'package:zero_cached_image/zero_cached_image.dart';
+import 'package:publicos_desktop/utils/video_poster.dart';
 import 'package:zero_cached_thumbnail/zero_cached_thumbnail.dart';
 import 'package:zero_cached_video/zero_cached_video.dart';
 
@@ -90,6 +91,8 @@ class _VideoUrlThumbnailState extends State<VideoUrlThumbnail> {
           await ZeroVideoCacheManager.instance.getFilePath(widget.videoUrl);
       final bytes = await ZeroCachedThumbnail.bytes(
         ThumbnailSource.path(path, cacheKey: widget.videoUrl),
+        maxWidth: kVideoPreviewWidth,
+        maxHeight: kVideoPreviewHeight,
       );
       if (!mounted) return;
       setState(() => _jpeg = bytes);

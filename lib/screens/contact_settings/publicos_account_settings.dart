@@ -12,7 +12,6 @@ import 'package:wallet/wallet.dart';
 ///
 /// Displays informative, read-only data about the contact's on-chain identity:
 /// - Account address and username
-/// - Registered XMTP Inbox IDs
 /// - Session wallet addresses
 /// - Current conversation details
 /// - Block/unblock action
@@ -32,7 +31,6 @@ class _PublicOSAccountSettingsState extends State<PublicOSAccountSettings> {
   bool _isLoading = true;
   bool _isRefreshing = false;
   late Contact _contact;
-  List<Map<String, String>> _registeredInboxIds = [];
   List<EthereumAddress> _sessionAddresses = [];
 
   @override
@@ -47,7 +45,6 @@ class _PublicOSAccountSettingsState extends State<PublicOSAccountSettings> {
 
     try {
       if (_contact.publicosAddress != null) {
-        await _loadRegisteredInboxIds();
         await _loadSessionAddresses();
       }
 
@@ -65,30 +62,6 @@ class _PublicOSAccountSettingsState extends State<PublicOSAccountSettings> {
       if (mounted) {
         setState(() => _isLoading = false);
       }
-    }
-  }
-
-  Future<void> _loadRegisteredInboxIds() async {
-    if (_contact.publicosAddress == null) return;
-
-    try {
-      final result = await PublicOSXmtp.getAllAccountInboxIds(_contact.publicosAddress!);
-      if (result == null || result.inboxIds.isEmpty) {
-        _registeredInboxIds = [];
-        return;
-      }
-
-      final List<Map<String, String>> inboxData = [];
-      for (int i = 0; i < result.inboxIds.length; i++) {
-        inboxData.add({
-          'id': bytes32ToString(result.inboxIds[i]),
-          'label': i < result.labels.length ? result.labels[i] : '',
-        });
-      }
-      _registeredInboxIds = inboxData;
-    } catch (e) {
-      print('Error loading registered inbox IDs: $e');
-      _registeredInboxIds = [];
     }
   }
 
@@ -112,7 +85,6 @@ class _PublicOSAccountSettingsState extends State<PublicOSAccountSettings> {
 
     try {
       final resolvedContact = await PublicOSContacts.resolveContact(_contact, forceResolve: true);
-      await _loadRegisteredInboxIds();
       await _loadSessionAddresses();
 
       if (mounted) {
@@ -177,8 +149,6 @@ class _PublicOSAccountSettingsState extends State<PublicOSAccountSettings> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _buildAccountIdentitySection(tokens),
-              const SizedBox(height: 24),
-              _buildRegisteredInboxIdsSection(tokens),
               const SizedBox(height: 24),
               _buildSessionWalletsSection(tokens),
               const SizedBox(height: 24),
@@ -361,116 +331,6 @@ class _PublicOSAccountSettingsState extends State<PublicOSAccountSettings> {
               ),
         ),
       ],
-    );
-  }
-
-  Widget _buildRegisteredInboxIdsSection(GlassTokens tokens) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionHeader(
-          tokens,
-          Icons.inbox_rounded,
-          context.l10n.publicosAccountSettingsRegisteredInboxIds,
-          trailing: _countPill(tokens, _registeredInboxIds.length),
-        ),
-        const SizedBox(height: 8),
-        _sectionHint(tokens, context.l10n.publicosAccountSettingsRegisteredInboxIdsHint),
-        const SizedBox(height: 12),
-        if (_registeredInboxIds.isEmpty)
-          _emptyCard(tokens, Icons.inbox_outlined, context.l10n.publicosAccountSettingsNoInboxIds)
-        else
-          _glassCard(
-            tokens,
-            Column(
-              children: _registeredInboxIds.asMap().entries.map((entry) {
-                final index = entry.key;
-                final inboxData = entry.value;
-                final isLast = index == _registeredInboxIds.length - 1;
-
-                return Column(
-                  children: [
-                    _buildInboxIdTile(tokens, inboxData),
-                    if (!isLast)
-                      Divider(
-                        height: 1,
-                        indent: 8,
-                        endIndent: 8,
-                        color: tokens.borderSubtle,
-                      ),
-                  ],
-                );
-              }).toList(),
-            ),
-            padding: EdgeInsets.zero,
-          ),
-      ],
-    );
-  }
-
-  Widget _buildInboxIdTile(GlassTokens tokens, Map<String, String> inboxData) {
-    final inboxId = inboxData['id'] ?? '';
-    final rawLabel = inboxData['label'] ?? '';
-    final label = rawLabel.isEmpty ? context.l10n.publicosAccountSettingsUnlabeled : rawLabel;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: tokens.glassFill,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: tokens.borderSubtle),
-            ),
-            child: Icon(
-              Icons.mail_outline_rounded,
-              color: tokens.starkWhite,
-              size: 18,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontFamily: 'SpaceGrotesk',
-                    color: tokens.starkWhite,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _formatAddress(inboxId),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontFamily: 'monospace',
-                    color: tokens.textDim,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          InkResponse(
-            onTap: () => _copyToClipboard(inboxId, context.l10n.publicosAccountSettingsInboxIdLabel),
-            radius: 20,
-            child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Icon(
-                Icons.copy_rounded,
-                size: 16,
-                color: tokens.textDim,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

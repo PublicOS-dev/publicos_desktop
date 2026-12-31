@@ -1,4 +1,5 @@
 import 'package:publicos_desktop/l10n/app_localizations.dart';
+import 'package:publicos_core/publicos_core.dart' show TxUtils;
 import 'package:publicos_desktop/widgets/error/revert_reason_l10n.dart';
 
 /// Client-side resolver: maps an error thrown by `PublicOS_Core` (or anywhere)
@@ -40,7 +41,8 @@ String localizedError(
   // revert mapper already covers these phrases.
   if (msg.contains('execution reverted') ||
       msg.contains('with msg "') ||
-      msg.startsWith('RPCError')) {
+      msg.startsWith('RPCError') ||
+      TxUtils.isContractErrorKey(msg)) {
     return localizedRevertReason(l10n, msg, fallback: fallback);
   }
 
@@ -73,8 +75,6 @@ String localizedError(
       return l10n.errKeyMetadataNotFound;
     case 'No current user address available':
       return l10n.errNoUserAddress;
-    case 'No XMTP identity selected':
-      return l10n.errNoXmtpIdentity;
     case 'Temporary blockchain key not found':
       return l10n.errKeyNotFound;
     // Channels — comments / reactions.
@@ -95,6 +95,15 @@ String localizedError(
     case 'No server available':
       return l10n.errNoServer;
     default:
+      // A bare contract reason ("OrgManager: Not the proposer"), the shape
+      // `TxUtils.decodeRevertReason` returns: use the revert mapper's words
+      // when it has them. Only a mapped phrase counts, so Core prose with a
+      // colon never comes back as raw English.
+      final contractReason = RegExp(r'^[A-Z][A-Za-z0-9_]+:\s*');
+      if (contractReason.hasMatch(msg)) {
+        final words = localizedRevertReason(l10n, msg);
+        if (words != msg.replaceFirst(contractReason, '')) return words;
+      }
       // Unmapped / nested-wrapper / unknown → generic. Map more phrases here
       // as each Core domain is swept (channels, accounts, conversations, ssp).
       return fallback ?? l10n.errorGeneric;

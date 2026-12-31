@@ -58,6 +58,7 @@ class _ManageServerPageState extends State<ManageServerPage> {
   List<Channel> _channels = const [];
   MediaListResponse? _media;
   PediaListResponse? _pedia;
+
   List<BanEntry> _bans = const [];
   List<String> _existingTabUrls = const [];
 

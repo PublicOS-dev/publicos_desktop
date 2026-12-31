@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 
 /// Glass-styled pill separator between day groups in a chat scroll view.
@@ -46,7 +47,7 @@ class DateSeparator extends StatelessWidget {
           // Borderless (both apps): the fill alone reads.
         ),
         child: Text(
-          _getDisplayText(),
+          _getDisplayText(context),
           style: TextStyle(
             fontFamily: 'SpaceGrotesk',
             color: tokens.textDim,
@@ -59,9 +60,9 @@ class DateSeparator extends StatelessWidget {
     );
   }
 
-  String _getDisplayText() {
-    if (_daysFromNow == 0) return 'Today';
-    if (_daysFromNow == 1) return 'Yesterday';
+  String _getDisplayText(BuildContext context) {
+    if (_daysFromNow == 0) return context.l10n.dateToday;
+    if (_daysFromNow == 1) return context.l10n.dateYesterday;
     return _defaultFormatter.format(date);
   }
 }

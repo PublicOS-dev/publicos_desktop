@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'contact_banner.dart';
 import 'package:publicos_core/publicos_core.dart';
 
+import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/widgets/glass_contact_icon.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/widgets/selection_pill.dart';
@@ -15,6 +18,13 @@ class ConversationRow extends StatefulWidget {
   final Contact contact;
   final XmtpConversation? conversation;
   final Message lastMessage;
+
+  /// The line under the name, when the caller has a better one than the last
+  /// message's own (a group: who wrote it, or who joined).
+  final String? preview;
+
+  /// False for a row nothing has happened in yet.
+  final bool showTime;
   final VoidCallback? onTap;
 
   /// Right-click on the row: the caller opens its menu at this global
@@ -26,6 +36,9 @@ class ConversationRow extends StatefulWidget {
   final String? heroTag;
   final int unreadCount;
   final bool showBanner;
+
+  /// An open chat room: a small sign by the name.
+  final bool room;
   final bool selected;
 
   const ConversationRow({
@@ -33,6 +46,8 @@ class ConversationRow extends StatefulWidget {
     required this.contact,
     this.conversation,
     required this.lastMessage,
+    this.preview,
+    this.showTime = true,
     this.onTap,
     this.onSecondaryTap,
     this.iconSize = 56,
@@ -40,6 +55,7 @@ class ConversationRow extends StatefulWidget {
     this.heroTag,
     this.unreadCount = 0,
     this.showBanner = true,
+    this.room = false,
     this.selected = false,
   });
 
@@ -55,75 +71,15 @@ class _ConversationRowState extends State<ConversationRow> {
     if (difference.inDays == 0) {
       return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
     } else if (difference.inDays == 1) {
-      return 'yesterday';
+      return context.l10n.manageListsBottomSheetDateYesterday;
     } else {
       return '${time.year}-${time.month.toString().padLeft(2, '0')}-${time.day.toString().padLeft(2, '0')}';
     }
   }
 
   String _getLastMessagePreview() {
+    if (widget.preview != null) return widget.preview!;
     switch (widget.lastMessage.content.type) {
-      case MessageType.attachment:
-        final content = widget.lastMessage.content.value;
-        if (content is AttachmentContent) {
-          if (content.mimeType.startsWith('image/')) {
-            return '📷 Sent an image';
-          } else {
-            return '📎 Sent an attachment: ${content.filename}';
-          }
-        }
-        return '📎 Sent an attachment';
-
-      case MessageType.remoteAttachment:
-        final content = widget.lastMessage.content.value;
-        if (content is RemoteAttachmentContent) {
-          return '📷 Sent an image: ${content.filename}';
-        }
-        return '📎 Sent an attachment';
-
-      case MessageType.multiRemoteAttachment:
-        final content = widget.lastMessage.content.value;
-        if (content is MultiRemoteAttachmentContent) {
-          final n = content.attachments.length;
-          final caption = content.description ?? '';
-          return caption.isNotEmpty
-              ? '📷 ${_truncateMessage(caption)}'
-              : '📷 Sent $n photo${n == 1 ? '' : 's'}';
-        }
-        return '📎 Sent attachments';
-
-      case MessageType.text:
-        if (widget.lastMessage.content.value == null) {
-          return '';
-        }
-        if (widget.lastMessage.content.value is ActionsContent) {
-          return _truncateMessage(
-            (widget.lastMessage.content.value as ActionsContent)
-                    .description
-                    .isNotEmpty
-                ? (widget.lastMessage.content.value as ActionsContent)
-                      .description
-                : 'Menu',
-          );
-        }
-        if (widget.lastMessage.content.value is IntentContent) {
-          final intent = widget.lastMessage.content.value as IntentContent;
-          return _truncateMessage(
-            'Tapped: ${intent.metadata?['actionLabel'] as String? ?? intent.actionId}',
-          );
-        }
-        if (widget.lastMessage.content.value is A2uiContent) {
-          return _truncateMessage(PublicOSConversations.a2uiPreview(
-              widget.lastMessage.content.value as A2uiContent));
-        }
-        if (widget.lastMessage.content.value is TransactionReference) {
-          return 'Transaction receipt';
-        }
-        if (widget.lastMessage.content.value is WalletSendCalls) {
-          return 'Transaction request';
-        }
-        return _truncateMessage(widget.lastMessage.content.value.toString());
-
       case MessageType.group_updated:
         // No per-member contact cache here, so previews stay name-less and
         // count-based. The in-chat timeline (GroupEventLine) shows full names.
@@ -153,12 +109,13 @@ class _ConversationRowState extends State<ConversationRow> {
         return 'Conversation updated';
 
       default:
-        return 'Message';
+        // the same line the notification shows
+        final m = widget.lastMessage;
+        return PublicOSConversations.messageLine(
+            m,
+            MessageWords.of(Localizations.localeOf(context).languageCode,
+                mine: m.senderAddress.toLowerCase() == PublicOSMessages.me));
     }
-  }
-
-  String _truncateMessage(String message) {
-    return message.length <= 30 ? message : '${message.substring(0, 27)}...';
   }
 
   /// Inbox ID label for the conversation's peer ("main", "work", ...) — DM only.
@@ -294,6 +251,8 @@ class _ConversationRowState extends State<ConversationRow> {
       );
     }
 
+    if (!widget.showTime) return const SizedBox.shrink();
+
     return Text(
       _formatTime(widget.lastMessage.timestamp),
       style: TextStyle(
@@ -306,11 +265,13 @@ class _ConversationRowState extends State<ConversationRow> {
 
   /// Unread count: a monochrome rounded square on the preview line, bottom
   /// right, so the time keeps the top-right corner on every row. 16px tall,
-  /// under the preview's line height, so an unread row is no taller.
+  /// growing with the phone's text size as the preview does: always under the
+  /// preview's line height, so an unread row is no taller.
   Widget _buildUnreadBadge(GlassTokens tokens) {
+    final size = math.max(16.0, MediaQuery.textScalerOf(context).scale(10) * 1.35);
     return Container(
-      height: 16,
-      constraints: const BoxConstraints(minWidth: 16),
+      height: size,
+      constraints: BoxConstraints(minWidth: size),
       padding: const EdgeInsets.symmetric(horizontal: 4),
       alignment: Alignment.center,
       decoration: BoxDecoration(
@@ -381,6 +342,10 @@ class _ConversationRowState extends State<ConversationRow> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
+                                if (widget.room) ...[
+                                  Icon(Icons.forum_outlined, size: 15, color: tokens.textDim),
+                                  const SizedBox(width: 5),
+                                ],
                                 Expanded(
                                   child: Text(
                                     _getDisplayNameWithLabel(),

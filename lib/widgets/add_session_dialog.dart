@@ -5,6 +5,7 @@ import 'package:publicos_core/publicos_core.dart';
 import 'package:publicos_desktop/widgets/phigital_loading_widget.dart';
 import 'package:publicos_desktop/widgets/pixel_rain_loading_widget.dart';
 import 'package:publicos_desktop/widgets/action_level_badge.dart';
+import 'package:publicos_desktop/widgets/recovery_vote.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/l10n/app_localizations.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
@@ -17,7 +18,8 @@ import 'package:publicos_desktop/widgets/error/revert_reason_l10n.dart';
 /// routes:
 ///  - claim's account == mine   → add the new key to my account (`addSession`).
 ///  - someone else's account & I'm their recovery contact
-///                              → start a recovery reseed vote.
+///                              → start a recovery reseed vote, or add my
+///                                vote to the one that is open.
 ///  - otherwise                 → explain there's nothing to do.
 class AddSessionDialog extends StatefulWidget {
   /// Full `publicos-claim:<base64-cbor>` URI scanned from the new
@@ -72,6 +74,9 @@ class _AddSessionDialogState extends State<AddSessionDialog> {
   bool _checkingRecovery = false;
   EthereumAddress? _recoveryTarget;
   String? _recoveryTargetName;
+  RecoveryStatus? _recovery;
+  RecoveryVoteOutcome? _voteEnded;
+  bool _startedByMe = false;
 
   @override
   void initState() {
@@ -123,7 +128,7 @@ class _AddSessionDialogState extends State<AddSessionDialog> {
   Future<void> _routeAsRecovery(
       ConsentPayload p, EthereumAddress target, String myAddrHex) async {
     try {
-      final info = await PublicOSRecovery.getAccountRecoveryContacts(target);
+      final info = await PublicOSRecovery.getRecoveryStatus(target);
       final myAddr = myAddrHex.toLowerCase();
       final amContact =
           info.contacts.any((c) => c.eip55With0x.toLowerCase() == myAddr);
@@ -144,6 +149,7 @@ class _AddSessionDialogState extends State<AddSessionDialog> {
         _checkingRecovery = false;
         _recoveryMode = true;
         _recoveryTarget = target;
+        _recovery = info;
         _recoveryTargetName = targetContact?.displayName;
         _decoded = p;
       });
@@ -234,49 +240,77 @@ class _AddSessionDialogState extends State<AddSessionDialog> {
   Future<void> _confirmRecovery() async {
     final p = _decoded;
     final target = _recoveryTarget;
-    if (p == null || target == null) return;
+    final before = _recovery;
+    if (p == null || target == null || before == null) return;
     final l10n = context.l10n;
     setState(() {
       _isLoading = true;
       _error = null;
     });
+    RecoveryVoteResult result;
     try {
-      final ok = await PublicOSRecovery.startRecoveryVote(
+      result = await PublicOSRecovery.startRecoveryVoteAndConfirm(
         targetAccountAddress: target,
         proposedSessionAddress: p.newSession,
         deadline: p.deadline,
         sig: p.expandedSig(),
       );
-      if (!mounted) return;
-      if (!ok) {
-        setState(() {
-          _isLoading = false;
-          _error = localizedRevertReason(
-            l10n,
-            PublicOS.lastError,
-            fallback: l10n.revertRecoveryFailed,
-          );
-        });
-        return;
-      }
-      setState(() {
-        _isLoading = false;
-        _success = true;
-      });
-      await Future.delayed(const Duration(seconds: 2));
-      if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-          _error = localizedRevertReason(
-            l10n,
-            PublicOS.lastError ?? e.toString(),
-            fallback: l10n.revertRecoveryFailed,
-          );
-        });
-      }
+      result = RecoveryVoteResult(RecoveryVoteOutcome.refused, e.toString());
     }
+    // Somebody else may have started it a moment ago: then this is a vote to
+    // join, not an error.
+    RecoveryStatus? now;
+    if (result.outcome == RecoveryVoteOutcome.refused) {
+      try {
+        now = await PublicOSRecovery.getRecoveryStatus(target);
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    final me = PublicOS.myPublicosAddress;
+    setState(() {
+      _isLoading = false;
+      if (now?.vote != null) {
+        _recovery = now;
+      } else if (result.outcome == RecoveryVoteOutcome.recovered) {
+        _success = true;
+      } else if (result.outcome == RecoveryVoteOutcome.counted && me != null) {
+        // what the receipt said; the panel reads the rest
+        _startedByMe = true;
+        _recovery = RecoveryStatus(
+          account: target,
+          contacts: before.contacts,
+          minimum: before.minimum,
+          vote: RecoveryVote(
+            newSession: p.newSession,
+            startedBy: EthereumAddress.fromHex(me),
+            endsAt: DateTime.now().add(const Duration(hours: 10)),
+            minimum: before.minimum,
+            yes: 1,
+            no: 0,
+            voters: {me.toLowerCase(): true},
+          ),
+        );
+      } else {
+        _error = recoveryResultText(l10n, result, _recoveryTargetName ?? l10n.addSessionDialogThisAccount);
+      }
+    });
+  }
+
+  /// A vote I came across ended with my answer. When it was for another phone,
+  /// the way is free for the one I scanned.
+  Future<void> _onVoteEnded(RecoveryVoteOutcome outcome) async {
+    final target = _recoveryTarget;
+    if (outcome == RecoveryVoteOutcome.stopped && target != null && _recovery?.vote?.newSession != _decoded?.newSession) {
+      try {
+        final now = await PublicOSRecovery.getRecoveryStatus(target);
+        if (mounted && now.vote == null) {
+          setState(() => _recovery = now);
+          return;
+        }
+      } catch (_) {}
+    }
+    if (mounted) setState(() => _voteEnded = outcome);
   }
 
   @override
@@ -306,7 +340,9 @@ class _AddSessionDialogState extends State<AddSessionDialog> {
                             padding: EdgeInsets.symmetric(vertical: 24),
                             child: Center(child: PhigitalLoadingWidget(size: 24)),
                           )
-                        : _buildContent(tokens, _decoded!),
+                        : _recoveryMode && _recovery?.vote != null
+                            ? _buildVote(tokens, _decoded!)
+                            : _buildContent(tokens, _decoded!),
           ),
         ),
       ),
@@ -382,17 +418,56 @@ class _AddSessionDialogState extends State<AddSessionDialog> {
           Icons.check_circle_rounded,
           tokens.connectedAccent,
           _recoveryMode
-              ? l10n.addSessionDialogRecoveryVoteStartedTitle
+              ? l10n.recoveryHowOpenTitle
               : l10n.addSessionDialogDeviceAuthorizedTitle,
         ),
         const SizedBox(height: 14),
         Text(
           _recoveryMode
-              ? l10n.addSessionDialogRecoverySuccessBody
+              ? l10n.recoveryVoteDone(_recoveryTargetName ?? l10n.addSessionDialogThisAccount)
               : l10n.addSessionDialogAuthorizedSuccessBody,
           style: _body(tokens),
         ),
         const SizedBox(height: 8),
+        // read at their pace: a recovery is not something to flash by
+        if (_recoveryMode) ...[const SizedBox(height: 12), _closeButton(tokens)],
+      ],
+    );
+  }
+
+  Widget _closeButton(GlassTokens tokens) => SizedBox(
+        width: double.infinity,
+        height: _kActionButtonHeight,
+        child: OutlinedButton(
+          style: _secondaryStyle(tokens),
+          onPressed: _close,
+          child: Text(context.l10n.addSessionDialogClose, style: _buttonText),
+        ),
+      );
+
+  /// The vote is open: where it stands, and my answer.
+  Widget _buildVote(GlassTokens tokens, ConsentPayload p) {
+    final l10n = context.l10n;
+    final name = _recoveryTargetName ?? l10n.addSessionDialogThisAccount;
+    final me = PublicOS.myPublicosAddress;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _header(tokens, Icons.health_and_safety_outlined, tokens.connectedAccent, l10n.recoveryVoteTitle(name),
+            signature: !_startedByMe && _voteEnded == null),
+        const SizedBox(height: 16),
+        RecoveryVotePanel(
+          key: ValueKey(_recovery!.vote!.newSession),
+          status: _recovery!,
+          name: name,
+          me: me == null ? null : EthereumAddress.fromHex(me),
+          scannedKey: p.newSession,
+          mine: _startedByMe,
+          onEnded: _onVoteEnded,
+        ),
+        const SizedBox(height: 16),
+        _closeButton(tokens),
       ],
     );
   }

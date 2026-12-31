@@ -1744,17 +1744,18 @@ class _SheetHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
       child: Row(
         children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: 'SpaceGrotesk',
-              color: tokens.starkWhite,
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.4,
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                fontFamily: 'SpaceGrotesk',
+                color: tokens.starkWhite,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.4,
+              ),
             ),
           ),
-          const Spacer(),
           IconButton(
             icon: Icon(Icons.close_rounded, color: tokens.starkWhite),
             onPressed: onClose,

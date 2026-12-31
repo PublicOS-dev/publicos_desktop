@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 /// How a shared document looks: a family glyph on a tinted tile.
 ///
@@ -43,6 +44,46 @@ const Map<String, DocType> _byExtension = {
   'apk': _app, 'ipa': _app, 'exe': _app, 'dmg': _app, 'msi': _app,
   'pem': _key, 'crt': _key, 'p12': _key,
 };
+
+/// The drawn icon of each extension: a file of `assets/file_icons/` (Material
+/// Icon Theme, MIT; its licence is in that folder). The same fixed list as
+/// [_byExtension]: an extension with no line here has no drawn icon and shows
+/// its family's glyph in [DocTypeIcon].
+const Map<String, String> _iconByExtension = {
+  'pdf': 'pdf',
+  'doc': 'word', 'docx': 'word', 'odt': 'document', 'rtf': 'document', 'pages': 'document',
+  'xls': 'table', 'xlsx': 'table', 'csv': 'table', 'ods': 'table', 'numbers': 'table',
+  'ppt': 'powerpoint', 'pptx': 'powerpoint', 'odp': 'powerpoint', 'key': 'powerpoint',
+  'html': 'html', 'htm': 'html',
+  'json': 'json', 'js': 'javascript', 'ts': 'typescript', 'dart': 'dart', 'py': 'python',
+  'sol': 'solidity', 'rs': 'rust', 'go': 'go', 'yaml': 'yaml', 'yml': 'yaml', 'xml': 'xml',
+  'zip': 'zip', 'rar': 'zip', '7z': 'zip', 'tar': 'zip', 'gz': 'zip',
+  'txt': 'document', 'md': 'markdown', 'log': 'log',
+  'mp3': 'audio', 'wav': 'audio', 'm4a': 'audio', 'ogg': 'audio', 'flac': 'audio',
+  'apk': 'android', 'ipa': 'exe', 'exe': 'exe', 'msi': 'exe', 'dmg': 'disc',
+  'pem': 'key', 'crt': 'certificate', 'p12': 'key',
+};
+
+/// The plate every file icon sits on: one fixed dark colour, so an icon looks
+/// the same on a bubble of any colour (a sender picks the bubble's colour).
+const Color kDocPlate = Color(0xFF111827);
+
+/// A file's icon: the drawn one of its extension, else its family's glyph.
+class DocTypeIcon extends StatelessWidget {
+  final String filename;
+  final double size;
+  const DocTypeIcon({super.key, required this.filename, this.size = 36});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = _iconByExtension[docExtension(filename)];
+    if (name == null) {
+      final t = docTypeFor(filename);
+      return Icon(t.icon, color: t.color, size: size);
+    }
+    return SvgPicture.asset('assets/file_icons/$name.svg', width: size, height: size);
+  }
+}
 
 /// Lower-cased extension without the dot, or '' when there is none.
 String docExtension(String filename) {
@@ -99,8 +140,9 @@ String formatFileSize(int bytes) {
   return '${kb.toStringAsFixed(0)} KB';
 }
 
-/// The 40×40 tinted tile carrying a [DocType] glyph (the chat doc chip's
-/// shape: radius 10, 15% tint).
+/// The 40×40 tile of a file in a list (the Docs tab): its [DocTypeIcon] on
+/// the dark plate, radius 10. The chat's document chip draws the same icon on
+/// a plate that is the bubble's left side.
 class DocTypeTile extends StatelessWidget {
   final String filename;
   final double size;
@@ -108,15 +150,15 @@ class DocTypeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = docTypeFor(filename);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: t.color.withValues(alpha: 0.15),
+        color: kDocPlate,
         borderRadius: BorderRadius.circular(size / 4),
       ),
-      child: Icon(t.icon, color: t.color, size: size * 0.55),
+      alignment: Alignment.center,
+      child: DocTypeIcon(filename: filename, size: size * 0.65),
     );
   }
 }

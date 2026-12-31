@@ -72,14 +72,6 @@ class _ChannelTabDialogState extends State<_ChannelTabDialog> {
         final n = (r.name ?? '').trim();
         if (n.isNotEmpty) names.add(n);
       }
-      final me = PublicOS.myPublicosAddress;
-      if (me != null) {
-        final dir = await PublicOSXmtp.getAllAccountInboxIds(
-            EthereumAddress.fromHex(me));
-        if (dir != null) {
-          names.addAll(dir.labels.where((l) => l.trim().isNotEmpty));
-        }
-      }
     } catch (_) {}
     if (mounted) setState(() => _existing = names);
   }

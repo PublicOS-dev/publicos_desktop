@@ -23,8 +23,8 @@ import 'package:zero_cached_image/zero_cached_image.dart';
 /// remains the lighter option.
 class TappableMedia extends StatelessWidget {
   /// Either image OR video URL. Dispatch is by extension via [isVideoUrl].
-  /// For binary image data (already-loaded XMTP attachments), pass [imageData].
-  /// For binary video data (decrypted XMTP RemoteAttachment, or pending
+  /// For binary image data (already-loaded message attachments), pass [imageData].
+  /// For binary video data (decrypted RemoteAttachment, or pending
   /// chat-send preview), pass [videoBytes].
   final String? mediaUrl;
   final Uint8List? imageData;
@@ -87,6 +87,9 @@ class TappableMedia extends StatelessWidget {
   /// rides every way into the overlay from this tile (a tap, the expand).
   final Widget? overlayHeader;
   final Widget Function(BuildContext, Widget, ImageChunkEvent?)? loadingBuilder;
+  /// Opens the media somewhere else (the chat: its conversation viewer).
+  /// False = it could not, and the tile opens it alone as before.
+  final Future<bool> Function()? onOpen;
   final Widget Function(BuildContext, Object, StackTrace?)? errorBuilder;
 
   const TappableMedia({
@@ -111,6 +114,7 @@ class TappableMedia extends StatelessWidget {
     this.overlayHeader,
     this.loadingBuilder,
     this.errorBuilder,
+    this.onOpen,
   }) : assert(
          mediaUrl != null || imageData != null || videoBytes != null,
          'Provide one of mediaUrl, imageData, or videoBytes.',
@@ -136,10 +140,12 @@ class TappableMedia extends StatelessWidget {
         height: height,
         fit: fit,
         showExpandButton: showExpandButton,
+        onOpen: onOpen,
       );
     }
     if (_kind == MediaKind.image) {
       return TappableImage(
+        onOpen: onOpen,
         imageUrl: mediaUrl,
         imageData: imageData,
         heroTag: heroTag,
@@ -741,6 +747,7 @@ class _BytesVideoTappable extends StatefulWidget {
   final double? height;
   final BoxFit fit;
   final bool showExpandButton;
+  final Future<bool> Function()? onOpen;
 
   const _BytesVideoTappable({
     required this.videoBytes,
@@ -751,6 +758,7 @@ class _BytesVideoTappable extends StatefulWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.showExpandButton = true,
+    this.onOpen,
   });
 
   @override
@@ -863,7 +871,10 @@ class _BytesVideoTappableState extends State<_BytesVideoTappable>
     );
   }
 
-  void _openOverlay() {
+  Future<void> _openOverlay() async {
+    final open = widget.onOpen;
+    if (open != null && await open()) return;
+    if (!mounted) return;
     Navigator.push(
       context,
       PageRouteBuilder(

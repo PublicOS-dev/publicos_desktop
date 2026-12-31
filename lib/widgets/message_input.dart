@@ -1,5 +1,6 @@
 import 'package:publicos_core/publicos_core.dart';
 import 'package:flutter/material.dart';
+import 'dart:math' as math;
 import 'dart:async' show Timer;
 import 'dart:io' show File;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -14,21 +15,18 @@ import 'package:publicos_desktop/utils/clipboard_media.dart';
 import 'package:publicos_desktop/utils/document_picker.dart';
 import 'package:publicos_desktop/widgets/transactions/send_sheet.dart';
 import 'package:publicos_desktop/widgets/transactions/request_payment_sheet.dart';
-// DELTA(desktop): the client mounts KeychainSheet as a bottom sheet; desktop's
-// keychain is a dialog (widgets/keychain_dialog.dart) behind
-// every door — same one the sidebar row and the wallet open.
-import 'package:publicos_desktop/widgets/keychain_dialog.dart';
-import 'package:publicos_desktop/router.dart';
 import 'package:publicos_desktop/widgets/pixel_rain_loading_widget.dart';
-import 'package:publicos_desktop/widgets/send_icon.dart';
+import 'package:publicos_desktop/widgets/attachment_icon.dart';
 import 'package:publicos_desktop/widgets/phigital_loading_widget.dart';
 import 'package:publicos_desktop/widgets/quality_toggle.dart';
 import 'package:publicos_desktop/widgets/sticker_gif_toggle.dart';
 import 'package:publicos_desktop/widgets/sticker_icon.dart';
+import 'package:publicos_desktop/widgets/messages/image_edit.dart';
+import 'package:publicos_desktop/widgets/messages/image_editor_page.dart';
 import 'package:publicos_desktop/widgets/messages/sticker_panel.dart';
 import 'package:publicos_desktop/widgets/messages/contact_share_row.dart';
 import 'package:publicos_desktop/widgets/tappable_media.dart';
-import 'package:xmtp_plugin/codecs.dart';
+import 'package:publicos_core/codecs.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/widgets/horizontal_wheel.dart';
@@ -36,7 +34,7 @@ import 'package:publicos_desktop/widgets/horizontal_wheel.dart';
 /// Kinds offered in the composer's attachment options row (spawned by the
 /// attach icon). Image is wired to the existing media flow; the rest are
 /// placeholders until their steps land.
-enum _AttachOption { image, document, send, request, contact, location }
+enum _AttachOption { image, document, send, request, contact }
 
 /// Floating chips row — meant to be overlaid on the messages area.
 /// Chips float with no background; messages scroll behind them.
@@ -190,7 +188,8 @@ class MessageInput extends StatefulWidget {
   final VoidCallback? onClearReply; // Callback to clear reply state
   final Function(String topic)? onConversationCreated; // Called when DM topic resolved on first send
   final VoidCallback? onAttach; // External attach trigger (from floating chips)
-  final VoidCallback? onActiveKeyChanged; // Called after the user switches the active XMTP key (host re-checks self-chat)
+  final bool room; // An open chat room: only text, stickers and GIFs
+  final bool canMoney; // False in a group that lets this account ask for no money
   final String? initialDraft; // Pre-fills the composer once on mount (e.g. a deep-link ?message=). Never overrides a saved draft.
 
   const MessageInput({
@@ -203,8 +202,9 @@ class MessageInput extends StatefulWidget {
     this.onClearReply,
     this.onConversationCreated,
     this.onAttach,
-    this.onActiveKeyChanged,
     this.initialDraft,
+    this.canMoney = true,
+    this.room = false,
   });
 
   @override
@@ -259,6 +259,7 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
   static const Duration _minVoiceNote = Duration(milliseconds: 700);
 
   bool get _canRecordVoice =>
+      !widget.room &&
       !kIsWeb &&
       !_isComposing &&
       !_hasPending &&
@@ -280,6 +281,14 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
   // Mutually exclusive with _pendingAttachment.
   static const int _maxGalleryItems = 10;
   List<PickedMedia> _pendingGallery = const [];
+  // An edited picture and what it was made from, keyed by its own bytes, so
+  // opening it again shows every mark still movable. Goes with the bytes.
+  final Expando<({Uint8List original, String mimeType, ImageEdit edit})>
+      _edited = Expando();
+
+  // The background compress under way; Send in the editor waits for it.
+  Future<void>? _compressJob;
+
   bool get _hasPending => _pendingAttachment != null || _pendingGallery.isNotEmpty;
 
   // --- Sticker panel -------------------------------------------------------
@@ -350,21 +359,10 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
     }
   }
 
-  /// Send a payload over the current conversation. Branches on chat type:
-  /// groups use `sendGroupMessage(topic, …)`; DMs use
-  /// `sendMessageByInboxId(inboxId, topic, …)`. Throws if neither path can
-  /// fire (caller shows a recipient-missing error).
+  /// Send a payload over the current conversation with
+  /// `sendMessageByInboxId(inboxId, topic, …)`. Throws when there is no peer
+  /// or no topic (caller shows a recipient-missing error).
   Future<void> _send(dynamic content, String authorityId, String typeId) async {
-    final isGroup = _selectedChatContact?.isGroupChat == true;
-    if (isGroup) {
-      if (_currentTopic == null) {
-        throw StateError('Group chat missing conversation topic');
-      }
-      await PublicOSConversations.sendGroupMessage(
-        _currentTopic!, content, authorityId, typeId,
-      );
-      return;
-    }
     if (widget.targetInboxId != null &&
         widget.targetInboxId!.isNotEmpty &&
         _currentTopic != null) {
@@ -384,9 +382,8 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
   }
 
   Future<void> _checkServerAvailability() async {
-    // "Has a server" means anything uploadMedia could resolve: SSP
-    // subscription OR a custom feed server. getFeedServers() only sees the
-    // local custom-servers table, which misses subscribed-only users.
+    // "Has a server" means anything uploadMedia could resolve: the
+    // SSP the account is subscribed to on chain.
     final activeUrl = await PublicOSSsp.getActiveFeedServerUrl();
     if (mounted) {
       setState(() => _hasServer = activeUrl != null);
@@ -475,6 +472,11 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
   }
 
   Future<void> _handleSubmitted(String text) async {
+    final staged = _pendingAttachment;
+    if (widget.room && _hasPending && !(staged != null && (staged.isSticker || staged.mimeType == 'image/gif'))) {
+      _showError(context.l10n.roomOnlyStickers);
+      return;
+    }
     final l10n = context.l10n;
     // Ensure we have a contact to send to
     if (_selectedChatContact == null) {
@@ -503,7 +505,7 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
         _selectedChatContact?.isGroupChat != true) {
       try {
         print('MessageInput: No conversation topic — creating DM for first message to ${widget.targetInboxId}');
-        final conv = await PublicOSConversations.ensureConversation(widget.targetInboxId!);
+        final conv = (await PublicOSConversations.getConversationByPeerInboxId(widget.targetInboxId!))!;
         setState(() {
           _currentTopic = conv.topic;
         });
@@ -583,7 +585,7 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
       try {
         final description = trimmedText.isNotEmpty ? trimmedText : null;
         final isVideo = _pendingAttachment!.mimeType.startsWith('video/');
-        // Video always takes the remote path — XMTP envelope is too small
+        // Video always takes the remote path — a message is too small
         // for a video payload regardless of how short the clip is.
         final goRemote = isVideo || (_hdMode && _pendingOriginalBytes != null);
 
@@ -913,7 +915,7 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
     final l10n = context.l10n;
     // OS pickers leak the device path / asset id in the filename; strip it to
     // media.<ext> so the only PII shared is the file type. (The name travels in
-    // the RemoteAttachment XMTP params + the upload's original_filename.)
+    // the RemoteAttachment params + the upload's original_filename.)
     final safeFilename = _sanitizeFilename(filename);
 
     // Video → HD/remote path (needs a feed server). No compression.
@@ -966,7 +968,9 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
       _isComposing = true;
     });
 
-    final c = await ImageUtils.compressForInline(bytes, mimeType, filename);
+    final job = ImageUtils.compressForInline(bytes, mimeType, filename);
+    _compressJob = job;
+    final c = await job;
     // Bail if the user cleared the attachment or staged a new one mid-compress.
     if (!mounted || mySeq != _compressSeq) return;
 
@@ -1067,8 +1071,7 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
 
   /// Send OX to the chat recipient — opens the OX send sheet (the tip sheet in
   /// "Send" mode) and posts an XIP-21 receipt when the transfer lands.
-  /// 1-1: the peer is the single recipient (sheet skips selection). Group:
-  /// pending — needs per-member ETH-identity resolution (next step).
+  /// The peer is the single recipient (sheet skips selection).
   Future<void> handleSendTokens() async {
     final l10n = context.l10n;
     final contact = _selectedChatContact;
@@ -1077,30 +1080,6 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
       return;
     }
     if (!widget.isInputEnabled || _isSending) return;
-
-    if (contact.isGroupChat == true) {
-      // Group: resolve members, keep only those with a PublicOS account (an EVM
-      // identity → can actually receive OX), and let the user pick one. The
-      // sheet's multi-select handles >1 candidate.
-      final candidates = await _withMemberLoading(_resolveGroupSendCandidates);
-      if (!mounted || candidates == null) return;
-      if (candidates.isEmpty) {
-        _showError(l10n.messageInputNoSendableMembers);
-        return;
-      }
-      await showSendSheet(
-        context: context,
-        config: SendSheetConfig(
-          targetMode: SendTargetMode.pickFrom,
-          candidates: candidates,
-          title: l10n.messageInputSendOx,
-          confirmLabel: l10n.messageInputSendOx,
-          confirmIcon: Icons.send_rounded,
-          onSent: _postTransferReceipt,
-        ),
-      );
-      return;
-    }
 
     final addr = contact.publicosAddress;
     if (addr == null) {
@@ -1119,50 +1098,6 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
         onSent: _postTransferReceipt,
       ),
     );
-  }
-
-  /// Run [task] behind a blocking loading spinner (member resolution can hit the
-  /// RPC for not-yet-cached members). Returns null if we unmounted mid-load.
-  Future<T?> _withMemberLoading<T>(Future<T> Function() task) async {
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) =>
-          const Center(child: PhigitalLoadingWidget(size: 32, showShadows: false)),
-    );
-    try {
-      return await task();
-    } finally {
-      if (mounted) Navigator.of(context).pop(); // dismiss the spinner
-    }
-  }
-
-  /// Group members that can receive OX: resolve each member's Contact and keep
-  /// those with a PublicOS account address (a member with no `publicosAddress`
-  /// is a non-EVM / unresolvable inbox and can't be an OX target).
-  Future<List<SendCandidate>> _resolveGroupSendCandidates() async {
-    final topic = _currentTopic ?? widget.conversationTopic;
-    if (topic == null) return [];
-    try {
-      final members = await PublicOSConversations.listGroupMembers(topic);
-      final own = PublicOS.clientXmtpInboxId;
-      final seen = <String>{};
-      final candidates = <SendCandidate>[];
-      for (final m in members) {
-        final inboxId = m['inboxId'] as String?;
-        if (inboxId == null || inboxId.isEmpty || inboxId == own) continue;
-        Contact? c = await PublicOSContacts.searchContacts(inboxId);
-        c ??= await PublicOSContacts.findContactInfoOnly(inboxId);
-        final addr = c?.publicosAddress;
-        if (c == null || addr == null) continue;
-        if (!seen.add(addr.eip55With0x.toLowerCase())) continue;
-        candidates.add(SendCandidate(address: addr, contact: c));
-      }
-      return candidates;
-    } catch (e) {
-      print('MessageInput: group send candidate resolution failed: $e');
-      return [];
-    }
   }
 
   /// Build + send the XIP-21 receipt for a completed OX transfer. Best-effort:
@@ -1290,7 +1225,7 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
     // XMTP recommends inline Attachment < 1 MB. Stickers are inline-only, so we
     // hard-cap and reject larger. Sticker packs sit well under it; the usual
     // offender is a Tenor GIF from Gboard's GIF-search.
-    const maxStickerBytes = 1024 * 1024; // 1 MB
+    const maxStickerBytes = ImageUtils.MAX_SIZE_BYTES;
     if (bytes.length > maxStickerBytes) {
       _showError(context.l10n.messageInputStickerTooLarge);
       return;
@@ -1409,8 +1344,8 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
         widget.targetInboxId != null &&
         _selectedChatContact?.isGroupChat != true) {
       try {
-        final conv =
-            await PublicOSConversations.ensureConversation(widget.targetInboxId!);
+        final conv = (await PublicOSConversations.getConversationByPeerInboxId(
+            widget.targetInboxId!))!;
         setState(() => _currentTopic = conv.topic);
         widget.onConversationCreated?.call(conv.topic);
       } catch (e) {
@@ -1517,32 +1452,149 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
     );
   }
 
-  void showXmtpKeySelector() async {
-    // DELTA(desktop): the client's KeychainSheet pops `true` on a real active-
-    // key switch; the desktop dialog reports through `onKeysChanged` instead
-    // (which also fires on add/remove/rename — broader, but the host's
-    // re-check is idempotent: it either rebinds the DM via the ValueKey
-    // remount or redirects a now-self-chat to the profile). `myContact` is
-    // passed so the session-key tile renders the real account (omit it and
-    // the dialog looks like a sparser duplicate).
-    var changed = false;
-    await showKeychainDialog(
-      context,
-      myContact: AppStateNotifier.currentMyContact,
-      onKeysChanged: () => changed = true,
-    );
-    // Refresh UI after potential key change
-    if (mounted) {
-      setState(() {});
+  /// Several picked files, without the picker or a server.
+  @visibleForTesting
+  void stageGallery(List<PickedMedia> picks) => setState(() {
+        _pendingGallery = picks;
+        _isComposing = true;
+      });
+
+  String _pendingHero(int i) => 'pending_${identityHashCode(this)}_$i';
+
+  /// The staged media full screen, with the editing tools
+  /// ([ImageEditorPage]). [index] is the one that was tapped.
+  void _openImageEditor(int index) {
+    if (_isSending) return;
+    final gallery = _pendingGallery.isNotEmpty;
+    final pending = _pendingAttachment;
+    if (!gallery && pending == null) return;
+    ImageEditorItem item(
+        int i, Uint8List bytes, String mime, String filename, bool isVideo) {
+      final was = _edited[bytes];
+      return ImageEditorItem(
+        original: was?.original ?? bytes,
+        mimeType: was?.mimeType ?? mime,
+        edit: was?.edit ?? const ImageEdit(),
+        shown: bytes,
+        filename: filename,
+        isVideo: isVideo,
+        heroTag: _pendingHero(i),
+      );
     }
-    if (changed) {
-      widget.onActiveKeyChanged?.call();
-    }
+
+    _inputFocus.unfocus();
+    Navigator.of(context).push(ImageEditorPage.route(ImageEditorPage(
+      items: gallery
+          ? [
+              for (final (i, m) in _pendingGallery.indexed)
+                item(i, m.bytes, m.mimeType, m.filename, m.isVideo),
+            ]
+          : [
+              // The full picture, not the one compressed to fit a message.
+              item(0, _pendingOriginalBytes ?? pending!.data, pending!.mimeType,
+                  pending.filename, false),
+            ],
+      initialIndex: index,
+      caption: _textController,
+      desktop: true,
+      onApply: _applyEdits,
+      onSend: () async {
+        await _compressJob;
+        // A picture that could not be staged again said so and is gone: its
+        // description does not go out alone.
+        if (!mounted || !_hasPending) return;
+        await _handleSubmitted(_textController.text);
+      },
+    )));
   }
 
-  /// Staged gallery: a horizontal strip of 96px thumbnails, each with its own
-  /// remove button. Removing down to one item keeps it a (1-item) gallery;
-  /// removing the last clears the stage.
+  /// Put the edited pictures where the ones they came from were.
+  Future<void> _applyEdits(Map<int, ImageEditorResult> changed) async {
+    if (!mounted) return;
+    void remember(ImageEditorResult r, Uint8List shown, String shownMime) {
+      if (r.edit.isEmpty) return; // back to the original
+      final was = _edited[shown];
+      _edited[r.bytes] = (
+        original: was?.original ?? shown,
+        mimeType: was?.mimeType ?? shownMime,
+        edit: r.edit,
+      );
+    }
+
+    String named(String filename, String mime) {
+      final dot = filename.lastIndexOf('.');
+      final ext = switch (mime) {
+        'image/png' => '.png',
+        'image/webp' => '.webp',
+        'image/heic' => '.heic',
+        _ => '.jpg',
+      };
+      return '${dot < 0 ? filename : filename.substring(0, dot)}$ext';
+    }
+
+    if (_pendingGallery.isNotEmpty) {
+      final next = [..._pendingGallery];
+      changed.forEach((i, r) {
+        final m = next[i];
+        remember(r, m.bytes, m.mimeType);
+        next[i] = PickedMedia(
+          file: m.file,
+          bytes: r.bytes,
+          filename: named(m.filename, r.mimeType),
+          mimeType: r.mimeType,
+          isVideo: false,
+        );
+      });
+      setState(() => _pendingGallery = next);
+      return;
+    }
+
+    final pending = _pendingAttachment;
+    final r = changed[0];
+    if (pending == null || r == null) return;
+    remember(r, _pendingOriginalBytes ?? pending.data, pending.mimeType);
+    final hd = _hdMode;
+    final asSticker = pending.isSticker;
+    final pasted = _pasteCanBeSticker;
+    _compressSeq++; // a compress of the old picture must not land on this one
+    _compressJob = null;
+    final staged = _stageMediaAttachment(
+      bytes: r.bytes,
+      mimeType: r.mimeType,
+      filename: named(pending.filename, r.mimeType),
+      isVideo: false,
+    );
+    // Sticker or picture, and HD, stay as they were chosen.
+    if (r.bytes.length <= ImageUtils.MAX_SIZE_BYTES) {
+      setState(() {
+        if (pasted) _pastedStickerBytes = r.bytes;
+      });
+      if (asSticker) _onStickerGifToggle(true);
+      return;
+    }
+    // The editor closes at once; HD is put back when its toggle is, and Send
+    // waits for that too.
+    _compressJob = staged.then((_) {
+      if (hd &&
+          mounted &&
+          _showHdToggle &&
+          _hasServer &&
+          identical(_pendingOriginalBytes, r.bytes)) {
+        setState(() => _hdMode = true);
+      }
+    });
+  }
+
+  /// Staged gallery: the files side by side, filling the preview's space, each
+  /// cropped to its tile like in the bubble and with its own remove button;
+  /// the ones that don't fit scroll in. A tap on a picture opens the editor.
+  /// Removing down to one item keeps it a (1-item) gallery; removing the last
+  /// clears the stage.
+  static const double _previewHeight = 180;
+
+  /// A lone picture is not stretched over a wide window.
+  static const double _previewMaxWidth = 420;
+
   Widget _buildGalleryPreview() {
     final tokens = GlassTokens.of(context);
     Widget removeButton(int i) => Material(
@@ -1562,50 +1614,63 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
               }
             },
             child: const SizedBox(
-              width: 24,
-              height: 24,
-              child: Icon(Icons.close_rounded, size: 14, color: Colors.white),
+              width: 28,
+              height: 28,
+              child: Icon(Icons.close_rounded, size: 16, color: Colors.white),
             ),
           ),
         );
-    return Container(
-      height: 112,
-      margin: const EdgeInsets.only(bottom: 8.0),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: tokens.glassFill,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: tokens.borderSubtle, width: 1),
-      ),
-      child: HorizontalWheel(child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: _pendingGallery.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 6),
-        itemBuilder: (_, i) {
-          final m = _pendingGallery[i];
-          return Stack(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: 96,
-                  height: 96,
-                  child: TappableMedia(
-                    imageData: m.isVideo ? null : m.bytes,
-                    videoBytes: m.isVideo ? m.bytes : null,
-                    filename: m.filename,
-                    heroTag: 'pending_gallery_${i}_${m.filename}',
-                    fit: BoxFit.cover,
-                    showExpandButton: false,
+    const double gap = 2;
+    return LayoutBuilder(builder: (context, box) {
+      final n = _pendingGallery.length;
+      final double tile = ((box.maxWidth - gap * (n - 1)) / n)
+          .clamp(104.0, n == 1 ? _previewMaxWidth : 240.0);
+      return Align(
+        alignment: Alignment.centerLeft,
+        heightFactor: 1,
+        child: Container(
+          height: _previewHeight,
+          margin: const EdgeInsets.only(bottom: 8.0),
+          decoration: BoxDecoration(
+            color: tokens.glassFill,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: HorizontalWheel(child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            shrinkWrap: true,
+            itemCount: n,
+            separatorBuilder: (_, __) => const SizedBox(width: gap),
+            itemBuilder: (_, i) {
+              final m = _pendingGallery[i];
+              return Stack(
+                children: [
+                  SizedBox(
+                    width: tile,
+                    height: _previewHeight,
+                    child: TappableMedia(
+                      imageData: m.isVideo ? null : m.bytes,
+                      videoBytes: m.isVideo ? m.bytes : null,
+                      filename: m.filename,
+                      heroTag: _pendingHero(i),
+                      width: tile,
+                      height: _previewHeight,
+                      fit: BoxFit.cover,
+                      showExpandButton: false,
+                      onOpen: () async {
+                        _openImageEditor(i);
+                        return true;
+                      },
+                    ),
                   ),
-                ),
-              ),
-              Positioned(top: 4, right: 4, child: removeButton(i)),
-            ],
-          );
-        },
-      )),
-    );
+                  Positioned(top: 6, right: 6, child: removeButton(i)),
+                ],
+              );
+            },
+          )),
+        ),
+      );
+    });
   }
 
   Future<void> _startVoiceNote() async {
@@ -1711,14 +1776,13 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
       radius: 22,
       onTap: _recording ? () => _stopVoiceNote() : _startVoiceNote,
       child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Padding(
-          padding: const EdgeInsets.only(left: 4, right: 1, top: 1, bottom: 4),
-          child: Icon(
-            _recording ? Icons.stop_rounded : Icons.mic_rounded,
-            size: 22,
-            color: tokens.connectedAccent,
-          ),
+        // Smaller than on the phone (34), and centred on the field's
+        // height. 26 + 14 = the bar's height (_barUnit); as wide as
+        // Send, so the field does not move when they swap.
+        padding: const EdgeInsets.only(left: 9, right: 8, top: 7, bottom: 7),
+        child: AttachmentIcon(
+          _recording ? AttachmentArt.stop : AttachmentArt.mic,
+          size: 26,
         ),
       ),
     );
@@ -1781,6 +1845,7 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
           color: GlassTokens.of(context).starkWhite,
           eager: true,
           showLoopAndMute: false,
+          wave: true,
           onRemove: _clearPendingAttachment,
         ),
       );
@@ -1790,7 +1855,11 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
     final isImage = _pendingAttachment!.mimeType.startsWith('image/');
     final isVideo = _pendingAttachment!.mimeType.startsWith('video/');
 
-    return Container(
+    return Align(
+      alignment: Alignment.centerLeft,
+      heightFactor: 1,
+      child: Container(
+      constraints: const BoxConstraints(maxWidth: _previewMaxWidth),
       margin: const EdgeInsets.only(bottom: 8.0),
       decoration: BoxDecoration(
         color: tokens.glassFill,
@@ -1801,9 +1870,9 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
         mainAxisSize: MainAxisSize.min,
         children: [
           // Media preview with overlaid controls. Fixed 180-tall so the
-          // input bar height stays predictable; BoxFit.contain inside lets
-          // a portrait video/image letterbox without taking over the
-          // screen.
+          // input bar height stays predictable; a picture or a clip fills it,
+          // cropped, like in the bubble. A sticker is shown whole. A tap on a
+          // picture opens the editor, where all of it is seen.
           Stack(
             children: [
               ClipRRect(
@@ -1811,13 +1880,23 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
                 child: (isImage || isVideo) && _pendingAttachment!.data.isNotEmpty
                     ? SizedBox(
                         width: double.infinity,
-                        height: 180,
+                        height: _previewHeight,
                         child: TappableMedia(
                           imageData: isImage ? _pendingAttachment!.data : null,
                           videoBytes: isVideo ? _pendingAttachment!.data : null,
                           filename: _pendingAttachment!.filename,
-                          heroTag: 'pending_attachment_${_pendingAttachment!.filename}',
-                          fit: BoxFit.contain,
+                          heroTag: _pendingHero(0),
+                          width: double.infinity,
+                          height: _previewHeight,
+                          fit: _pendingAttachment!.isSticker
+                              ? BoxFit.contain
+                              : BoxFit.cover,
+                          onOpen: isImage
+                              ? () async {
+                                  _openImageEditor(0);
+                                  return true;
+                                }
+                              : null,
                           // Pending = staging, not consuming. The close button
                           // (top-right) does the room duty here; expand-to-
                           // fullscreen pre-send isn't needed.
@@ -1965,7 +2044,7 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
           ),
         ],
       ),
-    );
+    ));
   }
 
   Widget _buildQualityToggle() {
@@ -2015,8 +2094,10 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
         contentIcon = Icons.favorite_border_rounded;
         break;
       case MessageType.reply:
-        contentPreview = context.l10n.messageInputReplyReply;
-        contentIcon = Icons.reply_rounded;
+        final words = Reply.wordsOf(widget.replyToMessage!.content.value);
+        contentPreview = words?.replaceAll('\n', ' ') ?? context.l10n.messageInputReplyReply;
+        if (contentPreview.length > 100) contentPreview = '${contentPreview.substring(0, 100)}...';
+        if (words == null) contentIcon = Icons.reply_rounded;
         break;
       default:
         contentPreview = context.l10n.messageInputReplyMessage;
@@ -2092,49 +2173,6 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
   bool get hasPendingAttachment => _hasPending;
   bool get isSending => _isSending;
 
-  /// Key selector — bare icon with the active key's name below it, no chip
-  /// chrome. Far-left anchor of the input bar; hidden when no key is active.
-  Widget _buildKeyChip(GlassTokens tokens) {
-    // Group chats send via the shared group conversation, not your DM inbox
-    // identity, so the active-key selector is meaningless here — hide it and
-    // let the text field grow into the space.
-    if (_selectedChatContact?.isGroupChat == true) return const SizedBox.shrink();
-    final label = PublicOS.currentXmtpKeyLabel;
-    if (label == null || label.isEmpty) return const SizedBox.shrink();
-
-    return InkResponse(
-      radius: 24,
-      onTap: showXmtpKeySelector,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.sim_card_outlined,
-                size: 16, color: tokens.connectedAccent),
-            const SizedBox(height: 1),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 52),
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontFamily: 'SpaceGrotesk',
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                  height: 1.2,
-                  letterSpacing: 0.3,
-                  color: tokens.starkWhite,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   /// Height of the input bar's single-line band. Icons are anchored inside a
   /// box of this height at the BOTTOM of the row, so when the text field
   /// grows multiline only the field (and its background) rises — every icon
@@ -2182,8 +2220,13 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
     });
   }
 
-  /// Dispatch a chosen attachment kind. Image runs the existing media flow; the
-  /// rest are placeholders until their steps land.
+  /// The chat with oneself: no money goes anywhere there.
+  bool get _toMyself {
+    final to = _selectedChatContact?.publicosAddress?.eip55With0x.toLowerCase();
+    return to != null && to == PublicOSMessages.me;
+  }
+
+  /// Dispatch a chosen attachment kind.
   void _onAttachOption(_AttachOption kind) {
     setState(() => _showAttachOptions = false);
     switch (kind) {
@@ -2202,19 +2245,11 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
       case _AttachOption.contact:
         _startContactPick();
         break;
-      case _AttachOption.location:
-        // Neutral (not error-red) snackbar — these are wired in later steps.
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.messageInputAttachComingSoon)),
-          );
-        }
-        break;
     }
   }
 
   /// The attachment options row — horizontally scrollable so future kinds don't
-  /// overflow narrow screens. Glass-dark icon-over-label tiles.
+  /// overflow; the five of today fit. Picture-over-label tiles.
   void _startContactPick() {
     _contactStash = _textController.text;
     setState(() {
@@ -2248,67 +2283,84 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
 
   Widget _buildAttachOptionsRow(GlassTokens tokens) {
     final l10n = context.l10n;
-    final options = <({IconData icon, String label, _AttachOption kind})>[
-      (icon: Icons.image_outlined, label: l10n.messageInputAttachImage, kind: _AttachOption.image),
-      (icon: Icons.description_outlined, label: l10n.messageInputAttachDocument, kind: _AttachOption.document),
-      (icon: Icons.toll_outlined, label: l10n.messageInputAttachSend, kind: _AttachOption.send),
-      (icon: Icons.request_quote_outlined, label: l10n.messageInputAttachRequest, kind: _AttachOption.request),
-      (icon: Icons.person_outline_rounded, label: l10n.messageInputAttachContact, kind: _AttachOption.contact),
-      (icon: Icons.location_on_outlined, label: l10n.messageInputAttachLocation, kind: _AttachOption.location),
+    final options = <({AttachmentArt art, String label, _AttachOption kind})>[
+      (art: AttachmentArt.image, label: l10n.messageInputAttachImage, kind: _AttachOption.image),
+      (art: AttachmentArt.document, label: l10n.messageInputAttachDocument, kind: _AttachOption.document),
+      // to one other person: a group has nobody to send to yet
+      if (_selectedChatContact?.isGroupChat != true && !_toMyself)
+        (art: AttachmentArt.send, label: l10n.messageInputAttachSend, kind: _AttachOption.send),
+      if (widget.canMoney && !_toMyself)
+        (art: AttachmentArt.request, label: l10n.messageInputAttachRequest, kind: _AttachOption.request),
+      (art: AttachmentArt.contact, label: l10n.messageInputAttachContact, kind: _AttachOption.contact),
     ];
-    return HorizontalWheel(child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Row(
-        children: [
-          for (final o in options)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: _buildAttachOptionTile(tokens, o.icon, o.label, o.kind),
+    return LayoutBuilder(builder: (context, box) {
+      // Five fit the width without scrolling. A chat with fewer keeps the same
+      // spacing, from the left. Under 50 px each the row scrolls instead.
+      final slot = ((box.maxWidth - 8) / 5).clamp(50.0, 80.0);
+      // Large text shrinks for the whole row at once, just enough for the
+      // longest label, so none is cut and all stay the same size.
+      var widest = 1.0;
+      for (final o in options) {
+        final painter = TextPainter(
+          text: TextSpan(text: o.label, style: _attachLabelStyle(tokens)),
+          textDirection: TextDirection.ltr,
+          maxLines: 1,
+        )..layout();
+        widest = math.max(widest, painter.width);
+        painter.dispose();
+      }
+      return MediaQuery.withClampedTextScaling(
+        maxScaleFactor: (slot - 3) / widest,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          heightFactor: 1,
+          child: HorizontalWheel(child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              children: [
+                for (final o in options)
+                  _buildAttachOptionTile(tokens, o.art, o.label, o.kind, slot),
+              ],
             ),
-        ],
-      ),
-    ));
+          )),
+        ),
+      );
+    });
   }
 
+  TextStyle _attachLabelStyle(GlassTokens tokens) => TextStyle(
+        fontFamily: 'SpaceGrotesk',
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.2,
+        color: tokens.starkWhite,
+      );
+
   Widget _buildAttachOptionTile(
-      GlassTokens tokens, IconData icon, String label, _AttachOption kind) {
+      GlassTokens tokens, AttachmentArt art, String label,
+      _AttachOption kind, double slot) {
     return InkWell(
       borderRadius: BorderRadius.circular(14),
       onTap: () => _onAttachOption(kind),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 6),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 46,
-              height: 46,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: tokens.glassFill,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: tokens.borderSubtle, width: 1),
-              ),
-              child: kind == _AttachOption.send
-                  ? SendCoinsIcon(size: 22, color: tokens.connectedAccent)
-                  : Icon(icon, size: 22, color: tokens.connectedAccent),
+            SizedBox.square(
+              dimension: 46,
+              child: Center(child: AttachmentIcon(art)),
             ),
             const SizedBox(height: 6),
             SizedBox(
-              width: 64,
+              width: slot,
               child: Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'SpaceGrotesk',
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.2,
-                  color: tokens.starkWhite,
-                ),
+                style: _attachLabelStyle(tokens),
               ),
             ),
           ],
@@ -2384,8 +2436,6 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  _anchored(_buildKeyChip(tokens)),
-                  const SizedBox(width: 0),
                   // Text field — dark grey rounded surface; attach lives
                   // inside it, at the right edge. Material (not Container)
                   // so the attach ripple draws ON the surface, not under it.
@@ -2436,6 +2486,9 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
                                         : _hasPending
                                         ? context.l10n.messageInputHintAddDescription
                                         : context.l10n.messageInputHintTypeMessage,
+                                // One line at any text size: a hint that wraps
+                                // makes the empty field two lines tall.
+                                hintMaxLines: 1,
                                 filled: false,
                                 isDense: true,
                                 // Left padding is small: the sticker button
@@ -2478,6 +2531,7 @@ class MessageInputState extends State<MessageInput> with WidgetsBindingObserver 
                               ),
                             ),
                           ),
+                          if (!widget.room)
                           _anchored(Padding(
                             padding: const EdgeInsets.only(right: 4, bottom:4),
                             child: _buildBarIcon(

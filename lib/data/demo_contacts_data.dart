@@ -1,7 +1,7 @@
 // GENERATED FILE - do not edit by hand.
 // Source: chain 4489 live state (records + app registry), fetched read-only.
 //
-// 6 seeded demo accounts + 5 seeded app bookmarks, in the client's
+// 5 seeded demo accounts + 4 seeded app bookmarks, in the client's
 // Contact.toJson() / AppBookmark.toJson() shapes. Decoded via Contact.fromJson
 // and AppBookmark.fromJson in demo_contacts.dart.
 
@@ -625,129 +625,6 @@ const String _demoContactsJson = r'''
     ]
   },
   {
-    "displayName": "MonsterRanch",
-    "publicosDisplayName": "MonsterRanch",
-    "publicosAddress": "0x13230DE114CBaBe920613c5D2C2482FC69482853",
-    "isOrgAccount": true,
-    "records": [
-      {
-        "key": "profile.avatar",
-        "value": "https://feeds.publicos.dev/media/df09cd27.1795908308.png",
-        "type": 1,
-        "metadata": {
-          "isSystem": true
-        },
-        "noTitle": false,
-        "subtype": "identity",
-        "expiration": "1970-01-01T00:00:00.000Z",
-        "isExpired": false
-      },
-      {
-        "key": "_osux_profile_background_url_",
-        "value": "https://feeds.publicos.dev/media/980b8e7e.1795908309.jpg",
-        "type": 0,
-        "metadata": {
-          "icon": 61690,
-          "noTitle": false,
-          "width": 1,
-          "borderRadius": 16,
-          "order": 0,
-          "height": 1,
-          "opacity": 1
-        },
-        "noTitle": false,
-        "subtype": "identity",
-        "expiration": "1970-01-01T00:00:00.000Z",
-        "isExpired": false
-      },
-      {
-        "key": "profile.bio",
-        "value": "Monster Ranch. Lure the critters, carry them home, raid the neighbours. A board game for 3 or 4 players.",
-        "type": 0,
-        "metadata": {
-          "bioTextColor": 4294967295,
-          "bioBorderVisible": false,
-          "borderRadius": 8
-        },
-        "noTitle": false,
-        "subtype": "text",
-        "expiration": "1970-01-01T00:00:00.000Z",
-        "isExpired": false
-      },
-      {
-        "key": "card.play",
-        "value": "Play Monsters",
-        "type": 0,
-        "metadata": {
-          "link": "https://publicos.dev/publicosAddress/0x13230DE114CBaBe920613c5D2C2482FC69482853/app/monsters",
-          "rank": "t",
-          "gradient": {
-            "colors": [
-              4282153514,
-              4285317194
-            ],
-            "angle": 90
-          },
-          "color": 4282153514,
-          "opacity": 0.9,
-          "width": 4,
-          "height": 1
-        },
-        "noTitle": false,
-        "subtype": "card",
-        "expiration": "1970-01-01T00:00:00.000Z",
-        "isExpired": false
-      },
-      {
-        "key": "card.monsters",
-        "value": "",
-        "type": 0,
-        "metadata": {
-          "borderRadius": 16,
-          "order": 0,
-          "noTitle": true,
-          "width": 4,
-          "height": 1,
-          "rank": "p",
-          "opacity": 1,
-          "name": "",
-          "image": "https://feeds.publicos.dev/media/e217c9e5.1795908309.png"
-        },
-        "noTitle": true,
-        "subtype": "card",
-        "expiration": "1970-01-01T00:00:00.000Z",
-        "isExpired": false
-      },
-      {
-        "key": "card.game",
-        "value": "Your monsters lure critters out of the tall grass, the caves and the well, and walk them home. So do everyone else's, and a critter in your ranch is still a critter someone can take. First to 8 wins.",
-        "type": 0,
-        "metadata": {
-          "borderRadius": 16,
-          "order": 0,
-          "color": 4280952648,
-          "noTitle": false,
-          "width": 4,
-          "height": 2,
-          "rank": "x",
-          "opacity": 0.85,
-          "name": "Monsters",
-          "gradient": {
-            "colors": [
-              4280952648,
-              4281873514
-            ],
-            "angle": 90
-          }
-        },
-        "noTitle": false,
-        "subtype": "card",
-        "expiration": "1970-01-01T00:00:00.000Z",
-        "isExpired": false
-      }
-    ]
-  },
-  {
     "displayName": "OpenSea",
     "publicosDisplayName": "OpenSea",
     "publicosAddress": "0xCC9eB2c9cB1bAB38a7cC6e756ECC5c6fe4baa70C",
@@ -1294,7 +1171,7 @@ const String _demoContactsJson = r'''
         "value": "https://feeds.publicos.dev/api/0xcdac50Be80cAB95Ab6C989CF80f69D1C5F04d039/channels/publicos/json",
         "type": 2,
         "metadata": {
-          "name": "Zocalo",
+          "name": "PublicOS",
           "order": 0,
           "language": "en"
         },
@@ -1372,7 +1249,7 @@ const String _demoContactsJson = r'''
         "type": 0,
         "metadata": {
           "color": 4287323382,
-          "link": "https://publicos.dev/publicosAddress/0x814f894Eb8F1B36b615baeCB7c4a35eBACa739bD/chat/support",
+          "link": "https://publicos.dev/publicosAddress/0x85478642E6fB81dF5a63c253855F2Da7D1D5CbB7/chat",
           "noTitle": true,
           "width": 3,
           "borderRadius": 16,
@@ -1399,7 +1276,7 @@ const String _demoContactsJson = r'''
         "value": "",
         "type": 0,
         "metadata": {
-          "link": "https://publicos.dev/publicosAddress/0x814f894Eb8F1B36b615baeCB7c4a35eBACa739bD/chat/support",
+          "link": "https://publicos.dev/publicosAddress/0x85478642E6fB81dF5a63c253855F2Da7D1D5CbB7/chat",
           "noTitle": true,
           "width": 1,
           "borderRadius": 16,
@@ -1973,29 +1850,6 @@ const String _demoAppsJson = r'''
       {
         "type": "category_one",
         "value": "Education"
-      }
-    ]
-  },
-  {
-    "appName": "monsters",
-    "displayName": "Monsters",
-    "ownerAccountAddress": "0x13230DE114CBaBe920613c5D2C2482FC69482853",
-    "pointers": [
-      {
-        "type": "url",
-        "value": "https://monsterrancher.publicos.dev/"
-      },
-      {
-        "type": "icon",
-        "value": "https://feeds.publicos.dev/media/df09cd27.1795908308.png"
-      },
-      {
-        "type": "description",
-        "value": "A board game for 3 or 4 players: lure the critters, carry them home, raid the neighbours. First to 8 wins."
-      },
-      {
-        "type": "category_one",
-        "value": "Games"
       }
     ]
   },

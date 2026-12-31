@@ -91,23 +91,27 @@ class ProfileQrPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 // Name
-                Text(
-                  displayName,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    color: tokens.starkWhite,
-                    shadows: const [
-                      Shadow(color: Colors.black54, blurRadius: 8),
-                    ],
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(
+                    displayName,
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.5,
+                      color: tokens.starkWhite,
+                      shadows: const [
+                        Shadow(color: Colors.black54, blurRadius: 8),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 6),
                 Text(
                   _shortAddress,
+                  textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 12,
                     fontFamily: 'monospace',
@@ -148,12 +152,16 @@ class ProfileQrPage extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 24),
-                Text(
-                  context.l10n.profileQrPageScanHint,
-                  style: TextStyle(
-                    color: tokens.textDim,
-                    fontSize: 12,
-                    letterSpacing: 1,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Text(
+                    context.l10n.profileQrPageScanHint,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: tokens.textDim,
+                      fontSize: 12,
+                      letterSpacing: 1,
+                    ),
                   ),
                 ),
                 const Spacer(),
@@ -245,7 +253,7 @@ class _CopyLinkButton extends StatelessWidget {
         },
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.04),
             borderRadius: BorderRadius.circular(8),
@@ -256,13 +264,16 @@ class _CopyLinkButton extends StatelessWidget {
             children: [
               Icon(Icons.link, color: tokens.starkWhite, size: 16),
               const SizedBox(width: 10),
-              Text(
-                context.l10n.profileQrPageCopyLink,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 2,
-                  color: tokens.starkWhite,
+              Flexible(
+                child: Text(
+                  context.l10n.profileQrPageCopyLink,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 2,
+                    color: tokens.starkWhite,
+                  ),
                 ),
               ),
             ],

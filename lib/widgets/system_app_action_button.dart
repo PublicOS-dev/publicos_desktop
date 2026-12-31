@@ -42,19 +42,22 @@ class SystemAppActionButton extends StatelessWidget {
             radius: 10,
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon, size: 16, color: disabledColor),
                 const SizedBox(width: 8),
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 2,
-                    fontSize: 12,
-                    color: disabledColor,
+                Flexible(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 2,
+                      fontSize: 12,
+                      color: disabledColor,
+                    ),
                   ),
                 ),
               ],
@@ -69,7 +72,7 @@ class SystemAppActionButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           backgroundColor: accent?.withValues(alpha: 0.12) ?? tokens.glassFill,
           foregroundColor: accent ?? tokens.starkWhite,
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
             side: BorderSide(color: accent?.withValues(alpha: 0.5) ?? tokens.borderMedium),
@@ -79,6 +82,7 @@ class SystemAppActionButton extends StatelessWidget {
         icon: Icon(icon, size: 16),
         label: Text(
           label,
+          textAlign: TextAlign.center,
           style: const TextStyle(
             fontWeight: FontWeight.w800,
             letterSpacing: 2,

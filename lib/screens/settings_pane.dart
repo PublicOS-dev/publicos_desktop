@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show Clipboard, ClipboardData, FilteringTextInputFormatter, Uint8List;
+import 'package:flutter/services.dart' show FilteringTextInputFormatter, Uint8List;
 import 'package:publicos_core/publicos_core.dart';
 
 import '../data/demo_contacts.dart';
@@ -15,17 +15,17 @@ import '../widgets/app_version_label.dart';
 import '../widgets/error/error_l10n.dart';
 import '../widgets/glass_contact_icon.dart';
 import 'package:publicos_desktop/widgets/onboarding/onboarding_flow.dart';
+import 'package:publicos_desktop/widgets/onboarding/whats_new.dart';
 import 'package:publicos_desktop/router_helpers.dart';
-import '../widgets/keychain_dialog.dart';
 import '../widgets/phigital_loading_widget.dart';
 import '../widgets/system_app_scaffold.dart';
 import 'package:publicos_desktop/utils/mature_accounts.dart';
 
 /// The Settings feature pane (shell index 9). publicos_client's
 /// `app_settings_page.dart` ported into the desktop shell — notifications,
-/// session, blockchain polling, video, NFT-avatar prefs, XMTP info (with the
+/// session, blockchain polling, video, NFT-avatar prefs, Help (with the
 /// 10-tap developer gate), the demo-data helpers, and the Developer card
-/// (sync log / test sync / redeploy / register DAO / destructive ops). All of
+/// (redeploy / register DAO / destructive ops). All of
 /// it talks to the live, shared Core (`PublicOSSettings` / `PublicOS*`).
 ///
 /// Desktop deltas vs the client page:
@@ -48,17 +48,11 @@ class SettingsPane extends StatefulWidget {
 }
 
 class _SettingsPaneState extends State<SettingsPane> {
-  /// Mirrors `kInboxPromptOffKey` in `widgets/keychain_dialog.dart`, inverted
-  /// for display: the stored setting means "never ask", the toggle reads "do
-  /// offer". Same key as the checkbox inside the publish-inbox dialog, so
-  /// either surface moves the other.
-  bool _offerInboxPrompt = true;
-
   /// The push record (Settings > Developer): off until the person turns it on.
   bool _pushRecordOn = false;
 
-  // 10-tap gate on the XMTP card title
-  int _xmtpTapCount = 0;
+  // 10-tap gate on the Help card title
+  int _devTapCount = 0;
   bool _showDeveloperOptions = false;
 
   /// Which settings group is open — one at a time, like channel settings'
@@ -105,7 +99,6 @@ class _SettingsPaneState extends State<SettingsPane> {
   @override
   void initState() {
     super.initState();
-    _loadInboxPromptSetting();
     PublicOSPush.pushRecordOn().then((on) {
       if (mounted) setState(() => _pushRecordOn = on);
     });
@@ -225,12 +218,7 @@ class _SettingsPaneState extends State<SettingsPane> {
       }
       if (mounted) setState(() => _pushNotifications = enabled);
       // Desktop has no FCM delivery — persist the (shared, per-account) Core
-      // setting only; on disable still unregister any token Core holds.
-      if (!enabled) {
-        try {
-          await PublicOSPush.unregister();
-        } catch (_) {}
-      }
+      // setting only.
     } catch (e) {
       if (mounted) _snack(localizedError(context.l10n, e));
     }
@@ -268,9 +256,16 @@ class _SettingsPaneState extends State<SettingsPane> {
   }
 
   Future<void> _reconnectRpc() async {
+    final l10n = context.l10n;
     try {
-      await PublicOSBsp.connectToAvailableRPC();
-      if (mounted) _snack(context.l10n.appSettingsPageReconnectedRpc);
+      final found = await PublicOS.reconnectRpc();
+      if (!mounted) return;
+      _snack(switch (found) {
+        RpcReconnect.own => l10n.appSettingsPageReconnectedOwn,
+        RpcReconnect.public => l10n.appSettingsPageReconnectedPublic,
+        RpcReconnect.publicInstead => l10n.appSettingsPageReconnectedInstead,
+        RpcReconnect.none => l10n.appSettingsPageReconnectedNone,
+      });
     } catch (e) {
       if (mounted) _snack(localizedError(context.l10n, e));
     }
@@ -278,10 +273,10 @@ class _SettingsPaneState extends State<SettingsPane> {
 
   // ── Dev gate + helpers ─────────────────────────────────────────────────────
 
-  void _onXmtpTitleTap() {
+  void _onDevGateTap() {
     setState(() {
-      _xmtpTapCount++;
-      if (_xmtpTapCount >= 10 && !_showDeveloperOptions) {
+      _devTapCount++;
+      if (_devTapCount >= 10 && !_showDeveloperOptions) {
         _showDeveloperOptions = true;
         _openGroup = 'developer';
       }
@@ -294,21 +289,9 @@ class _SettingsPaneState extends State<SettingsPane> {
     return currentAddress?.toLowerCase() == _devAddress.toLowerCase();
   }
 
-  String _formatAddress(String? address) {
-    if (address == null || address.isEmpty || address.length < 10) {
-      return context.l10n.appSettingsPageInvalidAddress;
-    }
-    return '${address.substring(0, 6)}...${address.substring(address.length - 4)}';
-  }
-
   void _snack(String message) {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  void _copyToClipboard(String text, String label) {
-    Clipboard.setData(ClipboardData(text: text));
-    _snack(context.l10n.acctSettingsCopiedToClipboard(label));
   }
 
   // ── Demo helpers ───────────────────────────────────────────────────────────
@@ -602,80 +585,7 @@ class _SettingsPaneState extends State<SettingsPane> {
     }
   }
 
-  // ── Background sync / destructive ops ──────────────────────────────────────
-
-  Future<void> _testBackgroundSyncNow() async {
-    _snack(context.l10n.appSettingsPageRunningSync);
-    try {
-      final result = await PublicOS.executeBackgroundSync();
-      if (mounted) {
-        _snack(result ? context.l10n.appSettingsPageSyncCompleted : context.l10n.appSettingsPageSyncFailed);
-      }
-    } catch (e) {
-      if (mounted) _snack(localizedError(context.l10n, e));
-    }
-  }
-
-  Future<void> _showBackgroundSyncLog() async {
-    final log = await PublicOS.getBackgroundSyncLog();
-    if (!mounted) return;
-    final tokens = GlassTokens.of(context);
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: tokens.surfaceDeep,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: tokens.borderSubtle),
-        ),
-        constraints: const BoxConstraints(minWidth: DialogWidth.min, maxWidth: DialogWidth.l),
-        title: Text(
-          context.l10n.appSettingsPageSyncLogTitle,
-          style: TextStyle(
-            fontFamily: 'SpaceGrotesk',
-            color: tokens.starkWhite,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        content: SingleChildScrollView(
-          child: (log == null || log.isEmpty)
-              ? Text(
-                  context.l10n.appSettingsPageSyncLogEmpty,
-                  style: TextStyle(
-                    fontFamily: 'SpaceGrotesk',
-                    color: tokens.textDim,
-                    fontSize: 13,
-                    height: 1.4,
-                  ),
-                )
-              : Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: tokens.glassFill,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: tokens.borderSubtle),
-                  ),
-                  child: SelectableText(
-                    log,
-                    style: TextStyle(
-                      fontFamily: 'monospace',
-                      color: tokens.starkWhite,
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(context.l10n.createRecordPageClose,
-                style: TextStyle(
-                    fontFamily: 'SpaceGrotesk', color: tokens.starkWhite)),
-          ),
-        ],
-      ),
-    );
-  }
+  // ── Destructive ops ────────────────────────────────────────────────────────
 
   Future<bool> _confirmDestructive(String title, String body) async {
     final tokens = GlassTokens.of(context);
@@ -866,7 +776,6 @@ class _SettingsPaneState extends State<SettingsPane> {
                   title: context.l10n.settingsMatureProfilesTitle,
                   children: const [_MatureProfilesList()],
                 )),
-                section(_buildXmtpSection(tokens)),
                 section(_buildHelpSection(tokens)),
                 if (_showDeveloperOptions)
                   section(_buildDeveloperSection(tokens)),
@@ -1315,9 +1224,41 @@ class _SettingsPaneState extends State<SettingsPane> {
     );
   }
 
-  /// Replay the onboarding flow (client `_watchOnboarding`). DESKTOP DELTA: a
-  /// dialog holding the phone-shaped flow, not a full-screen route.
+  /// Replay the onboarding flow (client `_watchOnboarding`) over the whole
+  /// window. DESKTOP DELTA: an X to leave, a window has no back gesture.
   void _watchOnboarding() {
+    showGeneralDialog<void>(
+      context: context,
+      transitionDuration: const Duration(milliseconds: 300),
+      transitionBuilder: (_, a, __, child) =>
+          FadeTransition(opacity: a, child: child),
+      pageBuilder: (ctx, _, __) => Stack(
+        children: [
+          Positioned.fill(
+            child: OnboardingFlow(
+              previewMode: true,
+              onComplete: () => Navigator.of(ctx).pop(),
+            ),
+          ),
+          Positioned(
+            top: 8,
+            right: 8,
+            child: Material(
+              type: MaterialType.transparency,
+              child: IconButton(
+                tooltip: MaterialLocalizations.of(ctx).closeButtonTooltip,
+                onPressed: () => Navigator.of(ctx).pop(),
+                icon: Icon(Icons.close_rounded,
+                    color: GlassTokens.of(ctx).starkWhite),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _watchWhatsNew() {
     showDialog<void>(
       context: context,
       builder: (ctx) => Center(
@@ -1325,10 +1266,7 @@ class _SettingsPaneState extends State<SettingsPane> {
           constraints: const BoxConstraints(maxWidth: 520, maxHeight: 900),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(16),
-            child: OnboardingFlow(
-              previewMode: true,
-              onComplete: () => Navigator.of(ctx).pop(),
-            ),
+            child: WhatsNew(onComplete: () => Navigator.of(ctx).pop()),
           ),
         ),
       ),
@@ -1341,6 +1279,8 @@ class _SettingsPaneState extends State<SettingsPane> {
       id: 'help',
       icon: Icons.help_outline,
       title: context.l10n.appSettingsPageHelpTitle,
+      // The hidden 10-tap developer unlock rides the header tap.
+      onHeaderTap: _onDevGateTap,
       children: [
         // Onboarding replay (client parity): preview mode never
         // touches `onboarding_completed` and ends on DONE -> pops back here.
@@ -1359,6 +1299,13 @@ class _SettingsPaneState extends State<SettingsPane> {
           icon: Icons.play_circle_outline,
           label: context.l10n.appSettingsPageWatchOnboardingButton,
           onTap: _watchOnboarding,
+        ),
+        const SizedBox(height: 8),
+        _actionButton(
+          tokens,
+          icon: Icons.auto_awesome_outlined,
+          label: context.l10n.whatsNewButton,
+          onTap: _watchWhatsNew,
         ),
         const SizedBox(height: 14),
         // Visible demo tool: build a "News" list from a baked set of live RSS
@@ -1381,8 +1328,7 @@ class _SettingsPaneState extends State<SettingsPane> {
           onTap: _isCreatingNewsList ? null : _createDemoChannelList,
         ),
         // Remaining demo/dev seeding tools are gated behind the
-        // developer-options unlock (tap the XMTP area 10x), matching the
-        // client.
+        // developer-options unlock (tap the Help title 10x).
         if (_showDeveloperOptions) ...[
           const SizedBox(height: 14),
           Text(
@@ -1433,88 +1379,13 @@ class _SettingsPaneState extends State<SettingsPane> {
           alignment: Alignment.centerRight,
           child: AppVersionLabel(),
         ),
-      ],
-    );
-  }
-
-  Widget _buildXmtpSection(GlassTokens tokens) {
-    final xmtpAddress = PublicOS.clientXmtpAddress;
-    final inboxId = PublicOS.clientXmtpInboxId;
-    final keyLabel = PublicOS.currentXmtpKeyLabel;
-    final connected = xmtpAddress != null;
-
-    return _group(
-      tokens,
-      id: 'xmtp',
-      icon: Icons.forum_outlined,
-      title: context.l10n.onbXmtpTitle,
-      trailing: connected
-          ? _pillBadge(tokens, context.l10n.appSettingsPageConnectedBadge, tokens.connectedAccent)
-          : null,
-      // The hidden 10-tap developer unlock rides the header tap.
-      onHeaderTap: _onXmtpTitleTap,
-      children: [
-        _tile(
-          tokens,
-          child: Column(
-            children: [
-              _kvRow(
-                tokens,
-                context.l10n.appSettingsPageAddressLabel,
-                connected ? _formatAddress(xmtpAddress) : context.l10n.appSettingsPageNotInitialized,
-                copyable: connected ? xmtpAddress : null,
-                onCopy: (v) => _copyToClipboard(v, context.l10n.appSettingsPageCopyLabelXmtpAddress),
-              ),
-              const SizedBox(height: 8),
-              _kvRow(
-                tokens,
-                context.l10n.appSettingsPageInboxIdLabel,
-                inboxId != null ? _formatAddress(inboxId) : context.l10n.appSettingsPageNotInitialized,
-                copyable: inboxId,
-                onCopy: (v) => _copyToClipboard(v, context.l10n.appSettingsPageInboxIdLabel),
-              ),
-              const SizedBox(height: 8),
-              _kvRow(tokens, context.l10n.appSettingsPageActiveKeyLabel, keyLabel ?? context.l10n.accountCenterNone),
-            ],
-          ),
-        ),
-        const SizedBox(height: 6),
-        _toggleRow(
-          tokens,
-          title: context.l10n.appSettingsPageInboxPromptTitle,
-          subtitle:
-              context.l10n.appSettingsPageInboxPromptSubtitle,
-          value: _offerInboxPrompt,
-          onChanged: _updateInboxPrompt,
+        const SizedBox(height: 4),
+        const Align(
+          alignment: Alignment.centerRight,
+          child: AppCreditsLabel(),
         ),
       ],
     );
-  }
-
-  Future<void> _loadInboxPromptSetting() async {
-    try {
-      final rec = await PublicOSSettings.getSetting(kInboxPromptOffKey);
-      if (!mounted) return;
-      setState(() => _offerInboxPrompt = rec?.value != 'true');
-    } catch (_) {
-      // Unreadable — keep the default (offer on), matching the keychain.
-    }
-  }
-
-  Future<void> _updateInboxPrompt(bool offer) async {
-    setState(() => _offerInboxPrompt = offer);
-    try {
-      await PublicOSSettings.setSetting(
-        kInboxPromptOffKey,
-        Record.asSettings(
-          key: kInboxPromptOffKey,
-          // Stored inverted: the key means "never ask".
-          value: (!offer).toString(),
-          isSystem: true,
-          isExpired: false,
-        ),
-      );
-    } catch (_) {}
   }
 
   Widget _buildDeveloperSection(GlassTokens tokens) {
@@ -1531,10 +1402,6 @@ class _SettingsPaneState extends State<SettingsPane> {
           spacing: 8,
           runSpacing: 8,
           children: [
-            _devChip(tokens, Icons.bug_report_outlined, 'Sync Log',
-                loading: false, onTap: _showBackgroundSyncLog),
-            _devChip(tokens, Icons.play_arrow_rounded, 'Test Sync',
-                loading: false, onTap: _testBackgroundSyncNow),
             if (_isDeveloperAddress) ...[
               _devChip(tokens, Icons.refresh_rounded, 'Redeploy',
                   loading: _isRedeployingProfile,

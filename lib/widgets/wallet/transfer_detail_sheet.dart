@@ -361,27 +361,34 @@ class TransferDetailBody extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(label, style: TextStyle(color: tokens.textDim, fontSize: 13)),
-            Row(
-              children: [
-                Text(
-                  value,
-                  style: TextStyle(
-                    color: tokens.starkWhite,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
+        // At a large text size the value goes under its label, whole.
+        child: SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            children: [
+              Text(label, style: TextStyle(color: tokens.textDim, fontSize: 13)),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    value,
+                    style: TextStyle(
+                      color: tokens.starkWhite,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
-                if (onTap != null) ...[
-                  const SizedBox(width: 6),
-                  Icon(Icons.copy_rounded, size: 13, color: tokens.textDim),
+                  if (onTap != null) ...[
+                    const SizedBox(width: 6),
+                    Icon(Icons.copy_rounded, size: 13, color: tokens.textDim),
+                  ],
                 ],
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );

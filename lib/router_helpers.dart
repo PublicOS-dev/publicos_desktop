@@ -204,42 +204,18 @@ class AppNav {
 
   // ── Messages ───────────────────────────────────────────────────────────────
   //
-  // The client's messages_view routes conversation opens through AppNav
-  // (`context.push('/conversationTopic/…')` / `('/inboxId/…')` → the mobile
-  // browser). Desktop renders the Browser in the Messages pane's right
-  // side, which only MessagesPane can do — so it registers these while
-  // mounted (the FeedsPane pattern), cleared in dispose so a stale handler
-  // can't fire into a dead State. Null → tap is a no-op, not a crash.
+  // Desktop renders the Browser in the Messages pane's right side; the shell
+  // switches to that pane and hands it the chat to open.
 
-  /// Open a conversation by TOPIC (groups; also DM fallback). Registered by
-  /// `MessagesPane`.
-  static Future<void> Function(String topic)? onOpenConversationTopic;
-
-  /// Open a DM by peer inbox ID. Registered by `MessagesPane`.
-  static void Function(String inboxId)? onOpenInbox;
-
-  /// Client signature (`context.push('/conversationTopic/$topic')`).
-  static Future<void> toConversation(BuildContext context, String topic) async {
-    await onOpenConversationTopic?.call(topic);
-  }
-
-  /// Client signature (`context.push('/inboxId/$inboxId')`).
-  static void toInbox(BuildContext context, String inboxId) {
-    onOpenInbox?.call(inboxId);
-  }
-
-  /// Set by `AppShell`. Show the Messages pane on [contact]'s chat at
-  /// [inboxId], whichever pane is up.
+  /// Set by `AppShell`. Show the Messages pane on [contact]'s chat;
+  /// [inboxId] is the account's address (lower case). Whichever pane is up.
   static void Function(Contact contact, String inboxId)? onOpenChat;
 
-  /// Open the chat with an account at one of its inboxes: the landing of a
-  /// `/publicosAddress/:address/chat/:label` link, once the label has been
-  /// resolved to [inboxId].
+  /// Open the chat with the account [address]: the landing of a
+  /// `/publicosAddress/:address/chat` link. [inboxId] is the same address,
+  /// lower case.
   ///
-  /// Not [toInbox]: that one is registered by `MessagesPane` only while it
-  /// is the pane on screen, and it finds the contact by inbox in the local
-  /// store, so a link to someone never written to did nothing. Here the
-  /// shell switches to Messages itself, and the contact is resolved like
+  /// The shell switches to Messages itself, and the contact is resolved like
   /// [toTab] does: stored copy first, then a chain fetch.
   static Future<void> toChat(
       BuildContext context, String address, String inboxId) async {

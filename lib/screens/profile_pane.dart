@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:publicos_core/publicos_core.dart';
+import 'package:publicos_desktop/widgets/messages/group_words.dart';
 import 'package:zero_cached_image/zero_cached_image.dart';
 
 import '../l10n/l10n_ext.dart';
@@ -140,7 +141,8 @@ class _ProfilePaneState extends State<ProfilePane> {
     super.initState();
     _contact = widget.contact;
     _resolveFounder();
-    _resolveGroupDescription();
+    // after the first frame: its words need the context
+    WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _resolveGroupDescription() : null);
   }
 
   @override
@@ -192,8 +194,7 @@ class _ProfilePaneState extends State<ProfilePane> {
     setState(() => _founderContact = resolved);
   }
 
-  /// Silently resolve a group chat's description from its `XmtpConversation`
-  /// (local DB, no network) for read-only display as the profile "bio".
+  /// Reads what a group's profile says under its name. No-op for an account.
   Future<void> _resolveGroupDescription() async {
     final topic = _contact?.xmtpConversationTopic;
     if (topic == null) {
@@ -202,10 +203,27 @@ class _ProfilePaneState extends State<ProfilePane> {
       }
       return;
     }
-    final conv = await PublicOSConversations.getConversation(topic);
+    final l10n = context.l10n;
+    GroupView? view;
+    try {
+      view = await groupOrRoom(PublicOSMessages.peerOf(topic)!);
+    } catch (e) {
+      debugPrint('[groups] $topic could not be read: $e');
+    }
     if (!mounted) return;
     if (_contact?.xmtpConversationTopic != topic) return;
-    setState(() => _groupDescription = conv?.groupDescription?.trim());
+    // its few words, or else how many people are in it
+    final String? words;
+    if (view == null) {
+      words = null;
+    } else if (view.about.trim().isNotEmpty) {
+      words = view.about.trim();
+    } else if (PublicOSRooms.isRoom(view.id)) {
+      words = l10n.roomOpenNoteNew;
+    } else {
+      words = view.members.isEmpty ? null : l10n.groupPeople(view.members.length);
+    }
+    setState(() => _groupDescription = words);
   }
 
   /// Put [child] on the profile's single left edge.

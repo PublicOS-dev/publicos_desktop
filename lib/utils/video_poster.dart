@@ -7,6 +7,12 @@ import 'package:zero_cached_thumbnail/zero_cached_thumbnail.dart';
 
 import 'package:publicos_desktop/utils/media_dimensions.dart';
 
+/// The still frame of a video as readers see it: wide enough for a full bubble
+/// on a sharp screen, and tall enough that an upright clip keeps that width (a
+/// square limit leaves a phone recording a few hundred pixels wide).
+const int kVideoPreviewWidth = 960;
+const int kVideoPreviewHeight = 2160;
+
 /// Video posters.
 ///
 /// A video's poster is frame 0 of the LOCAL clip (the app already holds it):

@@ -8,8 +8,11 @@ import 'package:publicos_desktop/widgets/sticker_icon.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 
-/// The composer's sticker gallery — a 4-column grid of the user's saved
-/// stickers, rendered as an inline panel occupying the keyboard's space.
+/// The composer's sticker gallery, rendered as an inline panel occupying the
+/// keyboard's space: one scrolling column of blocks, Recent (the last
+/// stickers sent from here), Saved (the user's library), then each added
+/// pack ending with a REMOVE PACK button. The tabs along the bottom jump to a
+/// block and follow the scroll.
 ///
 /// **Not a bottom sheet.** It's an ordinary child of `MessageInput`'s Column,
 /// so it grows the input bar upward exactly the way the attach-options row
@@ -49,23 +52,158 @@ class StickerPanel extends StatefulWidget {
 class _StickerPanelState extends State<StickerPanel> {
   List<SavedStickerMeta>? _stickers;
 
+  /// Packs added from a pack link, each with its stickers (metadata only).
+  List<StickerPackRow> _packs = const [];
+  final Map<int, List<StickerPackItemMeta>> _packItems = {};
+  final Map<int, Future<Uint8List?>> _packBytes = {};
+
+  /// The recent list as references (`s:<id>` saved, `p:<id>` pack item).
+  List<String> _recent = const [];
+
   /// Memoized per-sticker byte fetches. Keyed by row id so a rebuild never
   /// re-hits the database for a tile that already resolved.
   final Map<int, Future<Uint8List?>> _bytes = {};
 
+  final ScrollController _scroll = ScrollController();
+
+  /// One key per block header: `recent`, `saved`, `pack:<id>`.
+  final Map<String, GlobalKey> _blockKeys = {};
+
+  /// The block at the top of the view, lit in the tab bar.
+  String _current = 'recent';
+
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_trackCurrent);
     _load();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
     final stickers = await PublicOSStickers.listStickers();
+    final packs = await PublicOSStickerPacks.listPacks();
+    final items = {
+      for (final p in packs) p.id: await PublicOSStickerPacks.listItems(p.id),
+    };
+    final recent = await PublicOSStickers.recentRefs();
     if (!mounted) return;
     setState(() {
       _stickers = stickers;
       _bytes.removeWhere((id, _) => !stickers.any((s) => s.id == id));
+      _packs = packs;
+      _packItems
+        ..clear()
+        ..addAll(items);
+      _recent = recent;
     });
+  }
+
+  GlobalKey _keyFor(String block) =>
+      _blockKeys.putIfAbsent(block, () => GlobalKey());
+
+  /// The blocks in order, only those that show.
+  List<String> get _blocks => [
+        if (_recentItems.isNotEmpty) 'recent',
+        'saved',
+        for (final p in _packs) 'pack:${p.id}',
+      ];
+
+  void _trackCurrent() {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final top = box.localToGlobal(Offset.zero).dy;
+    var current = _blocks.isEmpty ? 'saved' : _blocks.first;
+    for (final b in _blocks) {
+      final ctx = _blockKeys[b]?.currentContext;
+      final r = ctx?.findRenderObject() as RenderBox?;
+      if (r == null || !r.attached) continue;
+      if (r.localToGlobal(Offset.zero).dy - top <= 24) current = b;
+    }
+    if (current != _current) setState(() => _current = current);
+  }
+
+  void _jumpTo(String block) {
+    final ctx = _blockKeys[block]?.currentContext;
+    setState(() => _current = block);
+    if (ctx != null) {
+      Scrollable.ensureVisible(ctx,
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    } else if (block == _blocks.first) {
+      _scroll.animateTo(0,
+          duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    }
+  }
+
+  void _noteSent(String ref) {
+    PublicOSStickers.noteSent(ref).then((_) async {
+      final recent = await PublicOSStickers.recentRefs();
+      if (mounted) setState(() => _recent = recent);
+    });
+  }
+
+  /// The recent references resolved to rows still present.
+  List<Object> get _recentItems {
+    final out = <Object>[];
+    for (final ref in _recent) {
+      final id = int.tryParse(ref.substring(2));
+      if (id == null) continue;
+      if (ref.startsWith('s:')) {
+        final m = _stickers?.where((s) => s.id == id).firstOrNull;
+        if (m != null) out.add(m);
+      } else if (ref.startsWith('p:')) {
+        for (final list in _packItems.values) {
+          final m = list.where((i) => i.id == id).firstOrNull;
+          if (m != null) {
+            out.add(m);
+            break;
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  Future<Uint8List?> _packBytesFor(StickerPackItemMeta meta) => _packBytes
+      .putIfAbsent(meta.id, () => PublicOSStickerPacks.getItemData(meta.id));
+
+  Future<void> _sendPackSticker(StickerPackItemMeta meta) async {
+    final attachment = await PublicOSStickerPacks.toAttachment(meta);
+    if (attachment == null || !mounted) return;
+    widget.onSend(attachment);
+    _noteSent('p:${meta.id}');
+  }
+
+  Future<void> _confirmRemovePack(StickerPackRow pack) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        constraints: const BoxConstraints(minWidth: DialogWidth.min, maxWidth: DialogWidth.s),
+        title: Text(l10n.stickerPackRemoveTitle(pack.name)),
+        content: Text(l10n.stickerPackRemoveBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(ctx.l10n.dlgCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(ctx.l10n.stickerPackRemoveConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await PublicOSStickerPacks.removePack(pack.id);
+    _packBytes.clear();
+    _blockKeys.remove('pack:${pack.id}');
+    await _load();
   }
 
   Future<Uint8List?> _bytesFor(SavedStickerMeta meta) =>
@@ -80,6 +218,7 @@ class _StickerPanelState extends State<StickerPanel> {
     final attachment = await _attachmentFor(meta);
     if (attachment == null || !mounted) return;
     widget.onSend(attachment);
+    _noteSent('s:${meta.id}');
   }
 
   Future<void> _handleAddDescription(SavedStickerMeta meta) async {
@@ -249,6 +388,105 @@ class _StickerPanelState extends State<StickerPanel> {
   Widget build(BuildContext context) {
     final tokens = GlassTokens.of(context);
     final stickers = _stickers;
+    final l10n = context.l10n;
+    final recent = _recentItems;
+
+    Widget body;
+    if (stickers == null) {
+      body = const Center(
+          child: PhigitalLoadingWidget(size: 24, showShadows: false));
+    } else if (stickers.isEmpty && _packs.isEmpty && recent.isEmpty) {
+      body = _buildEmptyState(tokens);
+    } else {
+      body = CustomScrollView(
+        controller: _scroll,
+        slivers: [
+          if (recent.isNotEmpty) ...[
+            _header(tokens, 'recent', l10n.stickerPanelRecent),
+            _grid(recent.length, (i) {
+              final m = recent[i];
+              return m is SavedStickerMeta
+                  ? _StickerTile(
+                      key: ValueKey('r${m.id}'),
+                      bytes: _bytesFor(m),
+                      onTap: () => _handleTap(m),
+                      onLongPress: (pos) => _showTileMenu(m, pos),
+                    )
+                  : _StickerTile(
+                      key: ValueKey('rp${(m as StickerPackItemMeta).id}'),
+                      bytes: _packBytesFor(m),
+                      onTap: () => _sendPackSticker(m),
+                      onLongPress: (_) {},
+                    );
+            }),
+          ],
+          _header(tokens, 'saved', l10n.stickerPackSavedTab),
+          if (stickers.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text(
+                  l10n.stickerPanelEmptyBody,
+                  style: TextStyle(
+                      fontSize: 12, height: 1.4, color: tokens.textDim),
+                ),
+              ),
+            )
+          else
+            _grid(stickers.length, (i) {
+              final meta = stickers[i];
+              return _StickerTile(
+                key: ValueKey(meta.id),
+                bytes: _bytesFor(meta),
+                onTap: () => _handleTap(meta),
+                onLongPress: (pos) => _showTileMenu(meta, pos),
+              );
+            }),
+          for (final pack in _packs) ...[
+            _header(tokens, 'pack:${pack.id}', pack.name),
+            _grid(_packItems[pack.id]?.length ?? 0, (i) {
+              final meta = _packItems[pack.id]![i];
+              return _StickerTile(
+                key: ValueKey('p${meta.id}'),
+                bytes: _packBytesFor(meta),
+                onTap: () => _sendPackSticker(meta),
+                onLongPress: (_) {},
+              );
+            }),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                child: SizedBox(
+                  height: 44,
+                  child: TextButton.icon(
+                    onPressed: () => _confirmRemovePack(pack),
+                    icon: Icon(Icons.delete_outline_rounded,
+                        size: 18, color: Colors.red.shade300),
+                    label: Text(
+                      l10n.stickerPackRemoveButton,
+                      style: TextStyle(
+                        fontFamily: 'SpaceGrotesk',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.4,
+                        color: Colors.red.shade300,
+                      ),
+                    ),
+                    style: TextButton.styleFrom(
+                      backgroundColor: tokens.surfaceElevated,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+          // Room so the last block can reach the top and light its tab.
+          SliverToBoxAdapter(child: SizedBox(height: widget.height * 0.5)),
+        ],
+      );
+    }
 
     return SizedBox(
       height: widget.height,
@@ -257,30 +495,122 @@ class _StickerPanelState extends State<StickerPanel> {
           color: tokens.background,
           border: Border(top: BorderSide(color: tokens.borderSubtle, width: 1)),
         ),
-        child: stickers == null
-            ? const Center(child: PhigitalLoadingWidget(size: 24, showShadows: false))
-            : stickers.isEmpty
-                ? _buildEmptyState(tokens)
-                : GridView.builder(
-                    padding: const EdgeInsets.all(12),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 4,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                      childAspectRatio: 1,
+        child: Column(
+          children: [
+            Expanded(child: body),
+            if (stickers != null && (_packs.isNotEmpty || recent.isNotEmpty))
+              _buildTabs(tokens, recent),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _header(GlassTokens tokens, String block, String title) {
+    return SliverToBoxAdapter(
+      child: Padding(
+        key: _keyFor(block),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+        child: Text(
+          title.toUpperCase(),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontFamily: 'SpaceGrotesk',
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.8,
+            color: tokens.textDim,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _grid(int count, Widget Function(int) tile) {
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      sliver: SliverGrid(
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 4,
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+          childAspectRatio: 1,
+        ),
+        delegate: SliverChildBuilderDelegate(
+          (context, i) => tile(i),
+          childCount: count,
+        ),
+      ),
+    );
+  }
+
+  /// One tab per block: recent, saved, then each pack (its first sticker).
+  /// A tab jumps to its block; the block at the top is lit.
+  Widget _buildTabs(GlassTokens tokens, List<Object> recent) {
+    Widget tab({
+      required String block,
+      required Widget child,
+      required String tooltip,
+    }) {
+      final selected = _current == block;
+      return Tooltip(
+        message: tooltip,
+        child: GestureDetector(
+          onTap: () => _jumpTo(block),
+          behavior: HitTestBehavior.opaque,
+          child: Container(
+            width: 44,
+            height: 36,
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            padding: const EdgeInsets.all(5),
+            decoration: BoxDecoration(
+              color: selected ? tokens.borderSubtle : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: child,
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: tokens.borderSubtle, width: 1)),
+      ),
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        children: [
+          if (recent.isNotEmpty)
+            tab(
+              block: 'recent',
+              tooltip: context.l10n.stickerPanelRecent,
+              child: Center(
+                  child: Icon(Icons.history_rounded,
+                      size: 20, color: tokens.textDim)),
+            ),
+          tab(
+            block: 'saved',
+            tooltip: context.l10n.stickerPackSavedTab,
+            child: Center(child: StickerIcon(size: 20, color: tokens.textDim)),
+          ),
+          for (final pack in _packs)
+            tab(
+              block: 'pack:${pack.id}',
+              tooltip: pack.name,
+              child: (_packItems[pack.id]?.isEmpty ?? true)
+                  ? const SizedBox.shrink()
+                  : FutureBuilder<Uint8List?>(
+                      future: _packBytesFor(_packItems[pack.id]!.first),
+                      builder: (context, snap) => snap.data == null
+                          ? const SizedBox.shrink()
+                          : Image.memory(snap.data!,
+                              fit: BoxFit.contain, gaplessPlayback: true),
                     ),
-                    itemCount: stickers.length,
-                    itemBuilder: (context, i) {
-                      final meta = stickers[i];
-                      return _StickerTile(
-                        key: ValueKey(meta.id),
-                        bytes: _bytesFor(meta),
-                        onTap: () => _handleTap(meta),
-                        onLongPress: (pos) => _showTileMenu(meta, pos),
-                      );
-                    },
-                  ),
+            ),
+        ],
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/utils/glass_sheet_dialog.dart';
 import 'package:publicos_desktop/widgets/error/error_l10n.dart';
+import 'package:publicos_desktop/widgets/error/write_error_dispatcher.dart';
 
 /// Minimal channel create:
 /// name, address (slug) and server — nothing else. Lists cannot exist
@@ -70,8 +71,7 @@ class _CreateChannelPageState extends State<CreateChannelPage> {
     return hyphenated.replaceAll(RegExp(r'^-|-$'), '');
   }
 
-  /// Populate the server list: user's SSP (if registered) + every feed
-  /// server the user has added. Defaults to the first (SSP-first order).
+  /// The server a new channel goes to: the user's SSP, or none.
   Future<void> _loadServers() async {
     final servers = <({String label, String url})>[];
     try {
@@ -79,12 +79,6 @@ class _CreateChannelPageState extends State<CreateChannelPage> {
       if (sspInfo != null) {
         final label = sspInfo.title.isNotEmpty ? sspInfo.title : sspInfo.slug;
         servers.add((label: '$label (SSP)', url: sspInfo.apiUrl));
-      }
-      final feedServers = await PublicOSSsp.getFeedServers();
-      for (final fs in feedServers) {
-        if (sspInfo != null && fs.feedServerAddress == sspInfo.apiUrl) continue;
-        servers.add(
-            (label: fs.name ?? fs.feedServerAddress, url: fs.feedServerAddress));
       }
     } catch (_) {}
     if (!mounted) return;
@@ -137,12 +131,9 @@ class _CreateChannelPageState extends State<CreateChannelPage> {
       } else {
         final msg = response.error?['message']?.toString() ??
             l10n.createChannelPageUnknownError;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(l10n.createChannelPageFailedToCreate(msg)),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        final failed = l10n.createChannelPageFailedToCreate(msg);
+        handleWriteError(context, response.error ?? failed,
+            fallbackMessage: failed);
         setState(() => _isSaving = false);
       }
     } catch (e) {
@@ -295,13 +286,17 @@ class _SaveButton extends StatelessWidget {
                   height: 14,
                   child: PhigitalLoadingWidget(size: 14, showShadows: false),
                 )
-              : Text(
-                  label,
-                  style: TextStyle(
-                    color: enabled ? tokens.starkWhite : tokens.textDim,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.4,
+              // the bar keeps its height: the word grows a little, not past it
+              : MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.25,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: enabled ? tokens.starkWhite : tokens.textDim,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.4,
+                    ),
                   ),
                 ),
         ),
@@ -575,16 +570,17 @@ class _ServerPickerSheet extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: Row(
                 children: [
-                  Text(
-                    l10n.createChannelPageChooseServer,
-                    style: TextStyle(
-                      color: tokens.starkWhite,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.4,
+                  Expanded(
+                    child: Text(
+                      l10n.createChannelPageChooseServer,
+                      style: TextStyle(
+                        color: tokens.starkWhite,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.4,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   IconButton(
                     icon: Icon(Icons.close_rounded, color: tokens.starkWhite),
                     onPressed: () => Navigator.pop(context),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -16,6 +17,10 @@ class BounceToggleIcon extends StatefulWidget {
   final double size;
   final Color color;
 
+  /// For an icon that is only there while it is on: it celebrates as it
+  /// appears, once whatever turned it on has closed.
+  final bool playAtStart;
+
   const BounceToggleIcon({
     super.key,
     required this.on,
@@ -23,6 +28,7 @@ class BounceToggleIcon extends StatefulWidget {
     required this.offIcon,
     required this.size,
     required this.color,
+    this.playAtStart = false,
   });
 
   @override
@@ -50,6 +56,16 @@ class _BounceToggleIconState extends State<BounceToggleIcon>
     ),
   ]).animate(_c);
 
+  Timer? _start;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.on && widget.playAtStart) {
+      _start = Timer(const Duration(milliseconds: 140), () => _c.forward(from: 0));
+    }
+  }
+
   @override
   void didUpdateWidget(covariant BounceToggleIcon old) {
     super.didUpdateWidget(old);
@@ -63,6 +79,7 @@ class _BounceToggleIconState extends State<BounceToggleIcon>
 
   @override
   void dispose() {
+    _start?.cancel();
     _c.dispose();
     super.dispose();
   }

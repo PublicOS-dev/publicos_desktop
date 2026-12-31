@@ -4,6 +4,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:publicos_core/publicos_core.dart';
 import 'package:zero_cached_image/zero_cached_image.dart';
+import 'package:publicos_desktop/utils/video_poster.dart';
 import 'package:zero_cached_thumbnail/zero_cached_thumbnail.dart';
 import 'package:publicos_desktop/widgets/shimmer_box.dart';
 import 'package:publicos_desktop/widgets/feeds/go_to_feed.dart';
@@ -490,6 +491,8 @@ class _ProfilePostCardState extends State<ProfilePostCard>
     final Widget pic = m.isVideo
         ? ZeroCachedThumbnailWidget(
             source: ThumbnailSource.url(m.url),
+            maxWidth: kVideoPreviewWidth,
+            maxHeight: kVideoPreviewHeight,
             fit: BoxFit.cover,
             placeholder: (_) => const ColoredBox(color: Colors.black),
           )
@@ -724,6 +727,7 @@ class _ProfilePostCardState extends State<ProfilePostCard>
                               MentionText(
                                 body,
                                 resolver: _mentions,
+                                linkify: true,
                                 style: TextStyle(
                                     color: bodyColor, fontSize: 12, height: 1.35),
                               ),

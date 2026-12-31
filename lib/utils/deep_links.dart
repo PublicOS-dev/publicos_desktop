@@ -5,9 +5,12 @@ import 'package:publicos_core/publicos_core.dart';
 import '../l10n/l10n_ext.dart';
 import '../router.dart' show appNavigatorKey;
 import '../router_helpers.dart';
+import '../widgets/messages/chat_tabs.dart' show openedChatLinks;
+import '../widgets/messages/group_words.dart' show groupContact;
 import 'post_links.dart';
 import 'compose_link.dart';
 import '../screens/compose_from_link_page.dart';
+import '../screens/add_sticker_pack_page.dart';
 
 /// Inbound deep links on Windows — the Dart half.
 ///
@@ -100,6 +103,15 @@ abstract final class DeepLinks {
 
   /// Route [url], or stash it if the shell is not ready.
   static void handle(String url) {
+    final chat = ChatLink.find(url);
+    if (chat != null) {
+      if (AppNav.onOpenChat == null) {
+        _pending = url;
+        return;
+      }
+      _openChat(chat);
+      return;
+    }
     final link = parse(url);
     if (link == null) {
       // Two different situations, and conflating them would be wrong.
@@ -122,6 +134,34 @@ abstract final class DeepLinks {
       return;
     }
     _dispatch(link);
+  }
+
+  /// A chat room's link goes in; a group's opens the chat for its people, and
+  /// its door for others.
+  static Future<void> _openChat(ChatLink link) async {
+    openedChatLinks[link.chat] = link;
+    Map<String, dynamic>? look;
+    try {
+      if (link.room) {
+        look = (await PublicOSRooms.add(RoomAddress(link.chat, link.owner))).lookMap;
+      } else {
+        look = (await PublicOSGroups.get(link.chat))?.look;
+      }
+    } catch (e) {
+      Log.w('DeepLinks', 'the chat of a link could not be opened: $e');
+      if (link.room) return _report((c) => c.l10n.roomNotReached);
+    }
+    final context = appNavigatorKey.currentContext;
+    if (context == null || !context.mounted) return;
+    AppNav.onOpenChat?.call(
+        groupContact(link.chat, look, unnamed: link.room ? context.l10n.roomUnnamed : context.l10n.groupUnnamed), link.chat);
+  }
+
+  /// Opens [url] here when it is a chat's link. False: not one.
+  static bool opensChat(String url) {
+    if (ChatLink.find(url) == null) return false;
+    handle(url);
+    return true;
   }
 
   static Future<void> _dispatch(DeepLink link) async {
@@ -148,12 +188,26 @@ abstract final class DeepLinks {
         await _openCompose(link);
         return;
 
-      case DeepLinkKind.inboxId:
-        AppNav.toInbox(context, link.identifier);
+      case DeepLinkKind.addStickers:
+        // A sticker pack, shown in a dialog over whatever is open.
+        await showDialog<void>(
+          context: context,
+          builder: (_) => Dialog(
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: SizedBox(
+              width: 460,
+              height: 620,
+              child: AddStickerPackPage(url: link.identifier),
+            ),
+          ),
+        );
         return;
 
+      case DeepLinkKind.inboxId:
       case DeepLinkKind.conversationTopic:
-        await AppNav.toConversation(context, link.identifier);
+        // Nothing opens by inbox id or by conversation topic.
+        Log.d('DeepLinks', 'ignoring ${link.kind.name} link');
         return;
 
       case DeepLinkKind.publicosAddress:
@@ -223,34 +277,10 @@ abstract final class DeepLinks {
     _messageInbox = null;
 
     switch (link.type) {
-      // `/chat/:label` — the DURABLE inbox address. The label is resolved
-      // against the on-chain registry rather than trusting an inbox id in the
-      // URL, which is exactly what lets the link survive the owner rotating
-      // keys. Same resolution the client's browser does for this route.
+      // `/chat[/:label]`: the one chat with the account (a label names
+      // nothing any more).
       case DeepLinkTarget.chat:
-        final label = link.key;
-        if (label == null || label.isEmpty) break;
-        final bytes = await PublicOSXmtp.getAccountInboxIdByLabel(address, label);
-        if (bytes == null) {
-          // The label is not in the account's on-chain inbox directory —
-          // renamed, removed, or the link was mistyped. Land on the profile
-          // (the right contact, at least) but SAY so: silently showing a
-          // profile when the user asked for a conversation reads as the link
-          // having done nothing.
-          Log.w('DeepLinks', 'no inbox labelled "$label" on ${link.identifier}');
-          _report((c) => c.l10n.inboxIdsInboxNotFound);
-          break;
-        }
-        final inboxId = bytes32ToString(bytes);
-        final mine = PublicOS.clientXmtpInboxId;
-        if (mine != null &&
-            mine.isNotEmpty &&
-            inboxId.toLowerCase() == mine.toLowerCase()) {
-          // You cannot message yourself. The client quietly lands on the
-          // profile in this case; desktop matches rather than inventing a
-          // second behaviour for the same link.
-          break;
-        }
+        final inboxId = link.identifier.toLowerCase();
         final message = link.message;
         if (message != null && message.isNotEmpty) {
           _messageDraft = message;
@@ -302,6 +332,9 @@ abstract final class DeepLinks {
       case DeepLinkTarget.profile:
       case DeepLinkTarget.settings:
       case DeepLinkTarget.management:
+      // a chat's link never gets here: [handle] opened it
+      case DeepLinkTarget.room:
+      case DeepLinkTarget.group:
       case null:
         break;
     }

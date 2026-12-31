@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../contact_banner.dart';
 import 'package:flutter/services.dart';
 import 'package:publicos_core/publicos_core.dart';
@@ -96,6 +97,27 @@ class _AppProfileSheet extends StatelessWidget {
   String _formatAddress(String address) {
     if (address.length <= 10) return address;
     return '${address.substring(0, 6)}...${address.substring(address.length - 4)}';
+  }
+
+  // A store or download pointer opens outside the app: the store app when the
+  // phone has it, else the browser. Only https addresses are opened.
+  Future<void> _openLink(BuildContext context, String key) async {
+    final uri = Uri.tryParse(app.getPointer(key)?.value.trim() ?? '');
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.l10n.appsViewAppMisconfigured(app.displayName),
+            style: const TextStyle(fontFamily: 'SpaceGrotesk'),
+          ),
+          duration: const Duration(milliseconds: 2600),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   void _launchApp(BuildContext context) {
@@ -527,7 +549,7 @@ class _AppProfileSheet extends StatelessWidget {
                                 icon: Icons.apple_rounded,
                                 label: 'App Store',
                                 onTap: () =>
-                                    _launchApp(context),
+                                    _openLink(context, 'appstore_link'),
                               ),
                             ),
                           if (_hasAppStoreLink && _hasPlayStoreLink)
@@ -539,7 +561,7 @@ class _AppProfileSheet extends StatelessWidget {
                                 icon: Icons.android_rounded,
                                 label: 'Play Store',
                                 onTap: () =>
-                                    _launchApp(context),
+                                    _openLink(context, 'playstore_link'),
                               ),
                             ),
                         ],
@@ -559,7 +581,7 @@ class _AppProfileSheet extends StatelessWidget {
                                 icon: Icons.android_rounded,
                                 label: context.l10n.appProfileSheetDownloadApk,
                                 onTap: () =>
-                                    _launchApp(context),
+                                    _openLink(context, 'apk_download'),
                               ),
                             ),
                           if (_hasApkDownload && _hasIpaDownload)
@@ -571,7 +593,7 @@ class _AppProfileSheet extends StatelessWidget {
                                 icon: Icons.apple_rounded,
                                 label: context.l10n.appProfileSheetDownloadIpa,
                                 onTap: () =>
-                                    _launchApp(context),
+                                    _openLink(context, 'ipa_download'),
                               ),
                             ),
                         ],

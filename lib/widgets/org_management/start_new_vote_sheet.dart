@@ -800,6 +800,7 @@ class _ProposalFormSheetState extends State<_ProposalFormSheet> {
                       safe
                           ? context.l10n.startNewVoteSheetWalletTypeSafe
                           : context.l10n.startNewVoteSheetWalletTypeKey,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: 'SpaceGrotesk',
                         fontSize: 12,
@@ -1115,27 +1116,27 @@ class _CurrentValuePill extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: tokens.borderSubtle, width: 1),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'SpaceGrotesk',
-              fontSize: 12,
-              color: tokens.textDim,
-            ),
+      // One text, so a long name or large letters go to a second line.
+      child: Text.rich(
+        TextSpan(
+          text: label,
+          style: TextStyle(
+            fontFamily: 'SpaceGrotesk',
+            fontSize: 12,
+            color: tokens.textDim,
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: tokens.starkWhite,
+          children: [
+            TextSpan(
+              text: value,
+              style: TextStyle(
+                fontFamily: 'monospace',
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: tokens.starkWhite,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

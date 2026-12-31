@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data' show Uint8List;
 
 import 'package:flutter/material.dart';
 import 'package:publicos_desktop/widgets/agreement_gate.dart';
@@ -14,7 +13,6 @@ import '../widgets/bsp_dialog.dart';
 import '../widgets/chat_appearance.dart';
 import '../widgets/constellation_background.dart';
 import '../widgets/keychain_dialog.dart';
-import '../widgets/chat_no_key_state.dart' show xmtpKeyEpoch;
 import '../widgets/wallet_dialog.dart';
 import '../widgets/shell_morph.dart';
 import '../widgets/shell_split.dart';
@@ -22,7 +20,10 @@ import '../widgets/sidebar.dart';
 import '../widgets/ssp_dialog.dart';
 import '../widgets/status_bar.dart';
 import '../router_helpers.dart';
+import 'package:publicos_desktop/widgets/onboarding/gift_screen.dart';
 import 'package:publicos_desktop/widgets/onboarding/onboarding_flow.dart';
+import 'package:publicos_desktop/widgets/messages/messages_backup.dart';
+import 'package:publicos_desktop/widgets/onboarding/whats_new.dart';
 import 'package:publicos_desktop/utils/notification_kinds.dart';
 import 'package:publicos_desktop/utils/own_wallets.dart';
 import 'package:publicos_desktop/widgets/notifications_dialog.dart';
@@ -143,29 +144,11 @@ class _AppShellState extends State<AppShell> {
   Contact? _myContact;
   String? _myAddress;
 
-  // ── XMTP chip state (status bar) ──────────────────────────────────────────
-  /// Keychain emoji of the active messaging key (`currentXmtpKeyLabel`).
-  String? _xmtpKeyEmoji;
-  /// Label the active inbox is bound to in the account's on-chain inbox
-  /// directory; null = not registered (or nothing loaded).
-  String? _inboxRegisteredLabel;
-  /// Display name of the org whose directory holds the active inbox, when
-  /// the active key is an org key; null = the inbox is mine.
-  String? _inboxOrgName;
-
-  /// Bumped when the ACTIVE messaging key changes from here (the status bar's
-  /// keychain). Conversations, their topics and their unread state all belong
-  /// to the loaded inbox, so the Messages pane must start over rather than
-  /// keep showing the previous key's list. Opening the
-  /// keychain from inside Messages is already handled there.
-  int _messagesEpoch = 0;
-
   /// The chat the Messages pane is asked to open (`AppNav.toChat`, a chat
   /// link). [_chatToken] bumps on every request; the pane opens each one once.
   Contact? _chatContact;
   String? _chatInboxId;
   int _chatToken = 0;
-  bool _inboxLookupDone = false;
 
   // ── Provider indicator state (client explorer pattern) ────────────────────
   /// null = checking, true = up, false = down.
@@ -179,7 +162,7 @@ class _AppShellState extends State<AppShell> {
   String? _sspName;
   String? _sspHost;
 
-  Timer? _networkTimer;
+  StreamSubscription<void>? _rpcSub;
   StreamSubscription<Contact>? _selfSub;
 
   // ── On-chain notifications (ported from publicos_client) ──────────────────
@@ -211,6 +194,8 @@ class _AppShellState extends State<AppShell> {
   // Message chime: suppress during the initial sync burst, then ring on
   // incoming content messages (see _maybePlayChime).
   StreamSubscription<Message>? _chimeSub;
+  StreamSubscription<List<Message>>? _togetherSub;
+  bool _chimeAfter = false; // something came while catching up: one bell at its end
   bool _chimeReady = false;
 
   /// Messages rail badge: incoming messages that arrived while the Messages
@@ -223,6 +208,7 @@ class _AppShellState extends State<AppShell> {
   /// First-run gate (client parity with `explorer.dart`):
   /// null = not read yet, true = render [OnboardingFlow] instead of the shell.
   bool? _needsOnboarding;
+  bool _whatsNew = false;
 
   @override
   void initState() {
@@ -231,7 +217,6 @@ class _AppShellState extends State<AppShell> {
     _checkOnboarding();
     _ensurePublicosOnboarded();
     _loadMyContact();
-    _loadXmtpIdentity();
     _startActivitySweeps();
     // Self-update check: off in debug builds (no build id), never blocks boot.
     AppUpdate.start();
@@ -340,11 +325,9 @@ class _AppShellState extends State<AppShell> {
       });
     });
 
-    _pollChainStatus();
-    _networkTimer = Timer.periodic(
-      const Duration(seconds: 30),
-      (_) => _pollChainStatus(),
-    );
+    _rpcSub = PublicOS.rpcChanged.stream.listen((_) => _showChainStatus());
+    _showChainStatus();
+    PublicOS.rpcWatch.start();
     _loadProviderStatus();
 
     // Chat appearance overrides — loaded once so message bubbles read them
@@ -358,7 +341,12 @@ class _AppShellState extends State<AppShell> {
     Future.delayed(const Duration(seconds: 4), () {
       if (mounted) _chimeReady = true;
     });
-    _chimeSub = PublicOS.messageStream.listen(_onIncomingMessage);
+    _chimeSub = PublicOS.messageStream.listen((m) {
+      if (_chimeReady) _onIncoming([m]);
+    });
+    // what waited while the app was closed is never a replay: no gate
+    _togetherSub = PublicOSMessages.together.listen(_onIncoming);
+    PublicOSMessages.catchingUp.addListener(_onCatchingUp);
   }
 
   /// Old app_shell `_maybePlayChime`, verbatim rules: only incoming messages
@@ -366,31 +354,40 @@ class _AppShellState extends State<AppShell> {
   /// messages. (Rate limiting lives inside NotificationSound: 2s.) The same
   /// gate feeds the Messages rail badge, which counts every message — not
   /// every chime — and keeps counting with the chime muted.
-  void _onIncomingMessage(Message message) {
-    if (!_chimeReady) return;
-    if (message.senderInboxId == PublicOS.clientXmtpInboxId) return;
-    switch (message.content.type) {
-      case MessageType.text:
-      case MessageType.attachment:
-      case MessageType.remoteAttachment:
-      case MessageType.reply:
-        NotificationSound.instance.play();
-        if (mounted && _selectedIndex != _messagesIndex) {
-          setState(() => _messagesBadge++);
-        }
-      default:
-        break;
+  void _onIncoming(List<Message> messages) {
+    final n = messages
+        .where((m) =>
+            m.senderInboxId != PublicOSMessages.me &&
+            !PublicOSMessages.isDeleted(m) &&
+            const [MessageType.text, MessageType.attachment, MessageType.remoteAttachment, MessageType.reply]
+                .contains(m.content.type))
+        .length;
+    if (n == 0) return;
+    if (PublicOSMessages.catchingUp.value) {
+      _chimeAfter = true;
+    } else {
+      NotificationSound.instance.play();
     }
+    if (mounted && _selectedIndex != _messagesIndex) setState(() => _messagesBadge += n);
+  }
+
+  void _onCatchingUp() {
+    if (PublicOSMessages.catchingUp.value || !_chimeAfter) return;
+    _chimeAfter = false;
+    NotificationSound.instance.play();
   }
 
   @override
   void dispose() {
     RecentApps.instance.removeListener(_onRecentApps);
-    _networkTimer?.cancel();
+    _rpcSub?.cancel();
+    PublicOS.rpcWatch.stop();
     _activityTimer?.cancel();
     _walletTimer?.cancel();
     _selfSub?.cancel();
     _chimeSub?.cancel();
+    _togetherSub?.cancel();
+    PublicOSMessages.catchingUp.removeListener(_onCatchingUp);
     NotificationSound.instance.dispose();
     super.dispose();
   }
@@ -577,22 +574,16 @@ class _AppShellState extends State<AppShell> {
   // a name lookup so the sidebar can show the connected server as `name:host`
   // (the BSP/SSP dialogs' _loadSubscription / _fetchBsp recipe, title only).
 
-  Future<void> _pollChainStatus() async {
-    try {
-      await PublicOSBsp.getBlockNumber();
-      if (!mounted) return;
-      final newSource = PublicOS.activeRpcSource;
-      if (_chainReachable != true || _rpcSource != newSource) {
-        setState(() {
-          _chainReachable = true;
-          _rpcSource = newSource;
-        });
-        await _loadChainName();
-      }
-    } catch (_) {
-      if (!mounted) return;
-      if (_chainReachable != false) setState(() => _chainReachable = false);
-    }
+  // Core watches the chain server and moves off it or back; here it is only
+  // drawn.
+  Future<void> _showChainStatus() async {
+    if (!mounted) return;
+    final moved = _rpcSource != PublicOS.activeRpcSource;
+    setState(() {
+      _chainReachable = PublicOS.web3Connected;
+      _rpcSource = PublicOS.activeRpcSource;
+    });
+    if (moved) await _loadChainName();
   }
 
   Future<void> _loadProviderStatus() async {
@@ -654,14 +645,6 @@ class _AppShellState extends State<AppShell> {
             }
           }
         }
-      } else if (source == 'custom') {
-        final all = await PublicOSSsp.buildFeedServerList();
-        for (final e in all) {
-          if (e.url == url) {
-            name = e.label;
-            break;
-          }
-        }
       } else if (source == 'override') {
         name = 'Override';
       }
@@ -695,8 +678,8 @@ class _AppShellState extends State<AppShell> {
     try {
       await PublicOS.upgradeRpcPostAuth();
     } catch (_) {}
+    await PublicOS.rpcWatch.check();
     if (!mounted) return;
-    await _pollChainStatus();
     await _loadChainName();
   }
 
@@ -711,93 +694,10 @@ class _AppShellState extends State<AppShell> {
   }
 
   Future<void> _openKeychainDialog() async {
-    // Keychain changes affect the XMTP/web signing keys, not the publicos
-    // identity, so no shell refresh is needed on close — except the status
-    // bar's XMTP chip, which reads the active key + its directory binding.
+    // Keychain changes affect the web signing keys, not the publicos
+    // identity, so no shell refresh is needed on close.
     // The self contact is passed in for the session-key tile's avatar.
-    final keyBefore = PublicOS.currentXmtpKeyLabel;
     await showKeychainDialog(context, myContact: _myContact);
-    if (mounted && PublicOS.currentXmtpKeyLabel != keyBefore) {
-      setState(() {
-        _messagesEpoch++;
-        _messagesBadge = 0; // the count belonged to the previous inbox
-      });
-      // A chat tab open in another pane (Contacts) rebuilds on this.
-      xmtpKeyEpoch.value++;
-    }
-    _loadXmtpIdentity();
-  }
-
-  /// Feeds the status bar's XMTP chip: the active key's keychain emoji, and
-  /// whether its inbox is registered in the account's on-chain inbox
-  /// directory (`XmtpManager.getAllAccountInboxIds`) — and under which label.
-  /// One directory read per call; runs at mount and after the keychain dialog
-  /// closes. The bar stays pure presentation.
-  Future<void> _loadXmtpIdentity() async {
-    final me = PublicOS.myPublicosAddress;
-    final label = PublicOS.currentXmtpKeyLabel;
-    final inboxId = PublicOS.clientXmtpInboxId;
-    if (me == null || label == null || label.isEmpty) {
-      if (!mounted) return;
-      setState(() {
-        _xmtpKeyEmoji = null;
-        _inboxRegisteredLabel = null;
-        _inboxOrgName = null;
-        _inboxLookupDone = true;
-      });
-      return;
-    }
-    if (mounted) setState(() => _inboxLookupDone = false);
-
-    String? emoji;
-    String? orgAddress;
-    try {
-      final keys = await PublicOSKeychain.fetchKeys(me);
-      for (final k in keys) {
-        if (k['label'] == label) {
-          emoji = k['emoji'] as String?;
-          if (k['isGroupKey'] == true) orgAddress = k['orgAddress'] as String?;
-          break;
-        }
-      }
-    } catch (_) {}
-
-    // An org key's inbox is registered in the ORG's directory (e.g. an admin
-    // holding the org's Admin key), so read that one and name it after the
-    // org. Reading only mine showed such a key as "unregistered".
-    final owner = orgAddress ?? me;
-    String? orgName;
-    if (orgAddress != null) {
-      orgName = await PublicOSContacts.getPublicosDisplayNameByAccountAddress(
-          EthereumAddress.fromHex(orgAddress));
-    }
-
-    String? registered;
-    try {
-      final mine = Contact.normalizeInboxId(inboxId);
-      final dir = await PublicOSXmtp.getAllAccountInboxIds(
-        EthereumAddress.fromHex(owner),
-      );
-      if (dir != null && mine != null) {
-        for (var i = 0; i < dir.inboxIds.length; i++) {
-          if (bytes32ToString(dir.inboxIds[i] as Uint8List) == mine) {
-            registered = i < dir.labels.length ? dir.labels[i] : '';
-            break;
-          }
-        }
-      }
-    } catch (_) {
-      // RPC down: chip shows "unregistered" once done; the BSP dot already
-      // says why.
-    }
-
-    if (!mounted) return;
-    setState(() {
-      _xmtpKeyEmoji = emoji;
-      _inboxRegisteredLabel = registered;
-      _inboxOrgName = orgName;
-      _inboxLookupDone = true;
-    });
   }
 
   Future<void> _openWalletDialog() async {
@@ -810,11 +710,24 @@ class _AppShellState extends State<AppShell> {
 
   // ── First run (client parity: publicos_client explorer.dart) ─────────────
 
+  /// What a start offers, one after the other. The tour shows the gift itself.
+  Future<void> _offers() async {
+    await offerGift(context);
+    if (mounted) await offerChatsBackup(context);
+  }
+
   Future<void> _checkOnboarding() async {
     try {
-      final record = await PublicOSSettings.getSetting('onboarding_completed');
+      final record = await PublicOSSettings.getSetting(OnboardingFlow.seenKey);
       if (mounted) {
-        setState(() => _needsOnboarding = record?.value != 'true');
+        final toured = record?.value == 'true';
+        final news = toured && await WhatsNew.pending();
+        if (!mounted) return;
+        setState(() {
+          _needsOnboarding = !toured;
+          _whatsNew = news;
+        });
+        if (toured && !news) unawaited(_offers());
       }
     } catch (_) {
       if (mounted) setState(() => _needsOnboarding = true);
@@ -901,11 +814,7 @@ class _AppShellState extends State<AppShell> {
   static Future<FeedList?> _ensureDefaultList() async {
     const followingName = 'Following';
     const followingIcon = '👾';
-    final lists = await PublicOSFeedLists.getUserLists();
-    for (final l in lists) {
-      if (l.name == followingName) return l;
-    }
-    return PublicOSFeedLists.createList(followingName, icon: followingIcon);
+    return PublicOSFeedLists.ensureList(followingName, icon: followingIcon);
   }
 
   @override
@@ -914,9 +823,21 @@ class _AppShellState extends State<AppShell> {
     final tones = ShellTones.of(context);
 
     // First run: the onboarding tour replaces the shell until its outro writes
-    // `onboarding_completed` (client parity). DESKTOP DELTA: the phone-shaped
-    // flow sits in a centred column instead of stretching across the window.
+    // [OnboardingFlow.seenKey] (client parity). It centres its own column.
     if (_needsOnboarding == true) {
+      return OnboardingFlow(
+        onComplete: () async {
+          // The gift is its own screen, right after the tour.
+          await offerGift(this.context);
+          if (!mounted) return;
+          setState(() => _needsOnboarding = false);
+          unawaited(offerChatsBackup(this.context));
+        },
+      );
+    }
+    // DESKTOP DELTA: the phone-shaped page sits in a centred column instead of
+    // stretching across the window.
+    if (_whatsNew) {
       // The constellation fills the WINDOW, behind the column; the flow skips
       // its own (`drawBackground: false`), which only covered the column.
       return ColoredBox(
@@ -940,10 +861,11 @@ class _AppShellState extends State<AppShell> {
                       data: mq.copyWith(
                         size: Size(constraints.maxWidth, mq.size.height),
                       ),
-                      child: OnboardingFlow(
+                      child: WhatsNew(
                         drawBackground: false,
                         onComplete: () {
-                          if (mounted) setState(() => _needsOnboarding = false);
+                          setState(() => _whatsNew = false);
+                          unawaited(_offers());
                         },
                       ),
                     );
@@ -966,14 +888,6 @@ class _AppShellState extends State<AppShell> {
       // The bar's identity chip is "what am I signing with": the SESSION key.
       // The account address lives on the rail's user chip.
       myAddress: PublicOS.sessionBlockchainAddress,
-      xmtpKeyLabel: PublicOS.currentXmtpKeyLabel,
-      xmtpKeyEmoji: _xmtpKeyEmoji,
-      xmtpInboxId: PublicOS.clientXmtpInboxId,
-      inboxRegisteredLabel: _inboxRegisteredLabel,
-      inboxLookupDone: _inboxLookupDone,
-      displayName: _inboxOrgName ??
-          _myContact?.publicosDisplayName ??
-          _myContact?.displayName,
       unreadCount: _unreadCount,
       onOpenNotifications: _openNotifications,
       chain: ProviderStatus(
@@ -1170,7 +1084,7 @@ class _AppShellState extends State<AppShell> {
     }
     if (d.index == _messagesIndex) {
       return MessagesPane(
-        key: ValueKey('messages:$_messagesEpoch'),
+        key: const ValueKey('messages'),
         focusContact: _chatContact,
         focusInboxId: _chatInboxId,
         focusToken: _chatToken,

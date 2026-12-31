@@ -208,7 +208,6 @@ class _SelectAccountScreenState extends State<SelectAccountScreen> {
 
       // Desktop post-restore boot.
       _setBootPhase(BootPhase.loadingKeys);
-      await PublicOS.loadLastUsedXmtpKey();
       await PublicOSKeychain.loadWebSelectedKey(address.eip55With0x);
 
       // Client runBoot stage 3: feed-server resolution (sets activeSspUrl /
@@ -216,19 +215,15 @@ class _SelectAccountScreenState extends State<SelectAccountScreen> {
       _setBootPhase(BootPhase.connectingFeed);
       await PublicOS.initSSP();
 
-      // Emitted unconditionally, as the client does — the inbox-id guard is a
-      // desktop-only skip, not a different stage.
+      // PublicOS messages: publish this device's seal key and open the
+      // socket. Never holds the boot. A sign-in as another account replaces
+      // it (start() sees the new session).
       _setBootPhase(BootPhase.loadingMessages);
-      if (PublicOS.clientXmtpInboxId != null) {
-        await PublicOSConversations.initializeMessages();
-      }
+      PublicOSConversations.initializeMessages().catchError((e) {
+        debugPrint('boot: PublicOS messages did not start: $e');
+      });
 
       _setBootPhase(BootPhase.settingUpNotifs);
-      final backgroundEnabled =
-          await PublicOSSettings.getBackgroundNotifications();
-      if (backgroundEnabled) {
-        await PublicOS.registerBackgroundSync();
-      }
       _pollTimer?.cancel();
 
       // Client runBoot, last stage before `opening` (app_initializer.dart:300):
@@ -253,16 +248,6 @@ class _SelectAccountScreenState extends State<SelectAccountScreen> {
         debugPrint('SelectAccount: signature backlog failed: $e');
         return (channels: 0, failed: 0);
       });
-
-      // Non-blocking conversation sync.
-      if (PublicOS.clientXmtpInboxId != null) {
-        PublicOSConversations.syncAll(
-          consentStates: ['allowed', 'unknown'],
-        ).catchError((e) {
-          debugPrint('[SelectAccount] background sync failed: $e');
-          return <String, int>{};
-        });
-      }
 
       if (!mounted) return;
       _setBootPhase(BootPhase.opening);
@@ -461,9 +446,7 @@ class _SelectAccountScreenState extends State<SelectAccountScreen> {
   /// Delete a real account from THIS DEVICE — keys, messages, contacts,
   /// settings. The on-chain account is untouched and can be re-imported with
   /// its recovery phrase / private key. Local-only wipe via
-  /// [PublicOSAccounts.deleteStoredAccounts] plus the on-disk libxmtp MLS
-  /// database (keyed by the account's session signing address, resolved here
-  /// before deleteStoredAccounts wipes the secret that holds it). Picker-screen
+  /// [PublicOSAccounts.deleteStoredAccounts]. Picker-screen
   /// only — Core blocks deleting the active account, which never applies here
   /// (nothing is logged in on this screen). Mirrors publicos_client.
   Future<void> _deleteAccount(
@@ -480,17 +463,6 @@ class _SelectAccountScreenState extends State<SelectAccountScreen> {
 
     setState(() => _isProcessingAction = true);
     try {
-      // Resolve the session (signing) address BEFORE the wipe — it keys the
-      // on-disk libxmtp MLS database, and deleteStoredAccounts removes the
-      // secret that holds it. Best-effort: an orphan .db3 is harmless once its
-      // DB key is gone, so a failure here never blocks the delete.
-      final sessionHex = await PublicOS.secureStorage.read(
-        key: 'account_${address.eip55With0x}_sessionAddress',
-      );
-      if (sessionHex != null && sessionHex.isNotEmpty) {
-        await PublicOSKeychain.deleteLocalXmtpDatabase(sessionHex);
-      }
-
       final ok = await PublicOSAccounts.deleteStoredAccounts(address);
       if (!mounted) return;
       if (ok) {
@@ -538,36 +510,7 @@ class _SelectAccountScreenState extends State<SelectAccountScreen> {
 
     setState(() => _isProcessingAction = true);
     try {
-      // Snapshot wallet addresses BEFORE the wipe — the account list is gone
-      // after deleteAll(). Includes any pending temp key.
-      final walletAddresses = <String>{
-        for (final addr in _accounts.values) addr.eip55With0x,
-        if (_temporaryKeysAddress != null) _temporaryKeysAddress!,
-      };
-
-      // Full nuke: every Drift table (recipe from publicos_client's reset —
-      // compiles against the same current Core). The conversations table caches
-      // inbox-id -> topic; leaving it is what lets a stale MLS topic survive.
-      await PublicOS.database.transaction(() async {
-        await PublicOS.database.delete(PublicOS.database.messages).go();
-        await PublicOS.database.delete(PublicOS.database.contacts).go();
-        await PublicOS.database.delete(PublicOS.database.conversations).go();
-        await PublicOS.database.delete(PublicOS.database.settings).go();
-        await PublicOS.database.delete(PublicOS.database.feedServers).go();
-        await PublicOS.database.delete(PublicOS.database.rpcServers).go();
-        await PublicOS.database.delete(PublicOS.database.feedLists).go();
-        await PublicOS.database.delete(PublicOS.database.listFeeds).go();
-        await PublicOS.database.delete(PublicOS.database.attachmentCache).go();
-        await PublicOS.database.delete(PublicOS.database.bookmarkedApps).go();
-        await PublicOS.database.delete(PublicOS.database.bookmarkedPosts).go();
-      });
-
-      // On-disk libxmtp MLS databases so stale group state can't return.
-      for (final address in walletAddresses) {
-        await PublicOSKeychain.deleteLocalXmtpDatabase(address);
-      }
-
-      await PublicOS.secureStorage.deleteAll();
+      await PublicOS.deleteAllLocalData();
 
       if (!mounted) return;
       _pollTimer?.cancel();

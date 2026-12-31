@@ -1,874 +1,621 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:publicos_core/publicos_core.dart';
+import 'package:publicos_desktop/screens/new_group_page.dart';
+import 'package:publicos_desktop/widgets/messages/answer_row.dart';
+import 'package:publicos_desktop/widgets/messages/chat_tabs.dart';
+import 'package:publicos_desktop/widgets/messages/group_form.dart';
+import 'package:publicos_desktop/utils/deep_links.dart';
+import 'package:publicos_desktop/widgets/messages/group_words.dart';
+import 'package:publicos_desktop/widgets/messages/messages_chip_bar.dart';
+import 'package:publicos_desktop/widgets/messages/sheets/messages_settings_sheet.dart';
 
 import 'package:publicos_desktop/widgets/conversation_row.dart';
 import 'package:publicos_desktop/widgets/glass_context_menu.dart';
-import 'package:publicos_desktop/screens/create_group_page.dart';
-import 'package:publicos_desktop/screens/manage_inbox_ids_page.dart';
-// DELTA(desktop): route-shaped pages hosted in big dialogs (InlineFlowHost).
-import 'package:publicos_desktop/widgets/inline_flow_host.dart';
-import 'package:publicos_desktop/widgets/messages/sheets/messages_settings_sheet.dart';
-import 'package:publicos_desktop/widgets/messages/messages_chip_bar.dart';
-// DELTA(desktop): keychain = the desktop dialog, same as every door.
-import 'package:publicos_desktop/widgets/keychain_dialog.dart';
-import 'package:publicos_desktop/router.dart';
-import 'package:publicos_desktop/widgets/phigital_loading_widget.dart';
 import 'package:publicos_desktop/router_helpers.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
+import 'package:publicos_desktop/widgets/error/error_l10n.dart';
 
-/// Internal data wrapper for a conversation + its display state.
-class _ConversationData {
-  final XmtpConversation conversation;
+/// One row of the list: a conversation, an account the search found that has
+/// none yet ([found]), or a group this account waits to be let into ([waiting]).
+class _Item {
+  final String peer; // the account's address, lower case, or the group's id
   Contact contact;
-  final Message lastMessage;
-  final bool isGroupUpdatedOnly;
-  final bool hasNoMessages;
-  int unreadCount;
+  final Message last;
+  final int unread;
+  final bool found;
+  final bool waiting;
 
-  _ConversationData(
-    this.conversation,
-    this.contact,
-    this.lastMessage, {
-    this.isGroupUpdatedOnly = false,
-    this.hasNoMessages = false,
-    this.unreadCount = 0,
-  });
+  /// The last message as it is stored: in a group it says who wrote it.
+  final OwnMessageRow? row;
 
-  String get topic => conversation.topic;
-  bool get isGroup => conversation.isGroup;
+  /// Its line, when the message alone does not give it: a reaction names what
+  /// it is about.
+  final String? line;
+
+  _Item(this.peer, this.contact, this.last, this.unread, {this.found = false, this.waiting = false, this.row, this.line});
+  bool get isGroup => isGroupId(peer);
+  bool get isRoom => PublicOSRooms.isRoom(peer);
 }
 
-/// Messages tab — glass conversation list with chip bar, inline search,
-/// pull-to-refresh, live message stream, progressive contact resolution.
+/// Messages tab: the conversations of the signed-in account on PublicOS
+/// messages, one per account or group, the most recent first. The
+/// invitations to groups and the people who ask to write wait under the
+/// Requests chip, which is there only while something waits.
+/// The search field filters
+/// them and finds any account by name or address to start one with.
 ///
-/// Direct Core throughout (no repo). State machine ported from publicos_client's
-/// `XmtpInboxView`.
+/// A row opens the account's Chat tab in the pane beside it. Right-click a row to mark it
+/// read or to block the account (the home SSP then drops its messages; the
+/// row leaves the list and the chat offers Unblock).
 ///
-/// Banner-as-row-background is gated on the `messages_show_contact_banner`
-/// setting (loaded once in initState, default true). Toggle lives in the
-/// settings sheet.
-/// One row the search offers: a person AND which of their inboxes it opens.
-/// The label rides along so the row can title itself `name/label` — the same
-/// grammar the browser header and the conversation list use.
-class _SearchHit {
-  final Contact contact;
-  final String inboxId;
-  final String label;
-  const _SearchHit({
-    required this.contact,
-    required this.inboxId,
-    required this.label,
-  });
-}
-
-/// What [_MessagesViewState._kept] holds between visits.
-class _KeptList {
-  final String? inboxId;
-  final List<_ConversationData> allowed;
-  final List<_ConversationData> unknown;
-  final Map<String, int> unreadCounts;
-  final String consentFilter;
-  final bool showPersonal;
-  final bool showGroups;
-  const _KeptList({
-    required this.inboxId,
-    required this.allowed,
-    required this.unknown,
-    required this.unreadCounts,
-    required this.consentFilter,
-    required this.showPersonal,
-    required this.showGroups,
-  });
-}
-
+/// The contact banner behind a row follows the setting
+/// `messages_show_contact_banner` (default on).
 class MessagesView extends StatefulWidget {
-  /// The conversation the pane has open, for the row's [SelectionPill]. The
-  /// pane opens by topic (groups, and DMs reached by topic) or by peer inbox
-  /// (DMs), so a row matches on either.
-  final String? selectedTopic;
+  /// The account whose chat the pane has open (its address, lower case), for
+  /// the row's selection mark.
   final String? selectedInboxId;
 
-  const MessagesView({super.key, this.selectedTopic, this.selectedInboxId});
+  const MessagesView({super.key, this.selectedInboxId});
 
   @override
   State<MessagesView> createState() => _MessagesViewState();
 }
 
 class _MessagesViewState extends State<MessagesView> {
-  // Conversation state
-  List<_ConversationData> _allowedConversations = [];
-  List<_ConversationData> _unknownConversations = [];
-  /// Search results, **one per inbox you could write to**.
-  /// An account publishing `meta` and `public` offers two rows, titled
-  /// `jmsl/meta` and `jmsl/public`, so every label is discoverable (a hit
-  /// must not silently open inbox index 0).
-  List<_SearchHit> _searchHits = const [];
-  /// Bumped per query, so a slow resolve for an older query (typing
-  /// `jmsl/meta` fires `jmsl` on the way) cannot paint over a newer one.
-  int _resolveGeneration = 0;
-  bool _isLoading = true;
-  bool _isSearching = false;
-  bool _isResolving = false;
-  bool _showPersonal = true;
-  bool _showGroups = true;
-  String _currentConsentFilter = 'allowed'; // 'allowed' or 'unknown'
-  StreamSubscription<Message>? _messageSubscription;
-  Map<String, int> _unreadCounts = {};
-
-  // Search
   final TextEditingController _searchCtrl = TextEditingController();
-  String _query = '';
+  final Map<String, Contact> _contacts = {};
+  Map<String, GroupView> _groups = const {};
+  List<GroupInvitation> _invitations = const [];
+  final Set<String> _answering = {}; // groups and accounts
 
-  // Settings-driven UX flags
+  /// The Requests chip is on: what waits for an answer, in place of the
+  /// conversations.
+  bool _showRequests = false;
+  final Set<String> _looked = {};
+  StreamSubscription<String>? _groupSub;
+  final Set<String> _asked = {};
+  StreamSubscription<List<OwnConversation>>? _sub;
+  List<_Item> _items = const [];
+  List<Contact> _found = const [];
+
+  /// The group or chat room whose link is in the search, when it is not in the
+  /// list yet.
+  _Item? _linked;
+  bool _loading = true;
+  bool _searching = false;
   bool _showBanner = true;
+  String _query = '';
+  int _listTurn = 0;
+  int _searchTurn = 0;
 
-  List<_ConversationData> get _conversations =>
-      _currentConsentFilter == 'allowed'
-          ? _allowedConversations
-          : _unknownConversations;
-
-  /// The list as it last stood, kept for the app session. The shell builds a
-  /// new pane each time Messages is shown, so without this every visit
-  /// waited on the full load again. A return paints this at once and
-  /// refreshes behind it, without the spinner. Tied to the XMTP inbox it was
-  /// loaded for: a key or account switch starts clean.
-  static _KeptList? _kept;
-
-  /// The XMTP inbox the list on screen was loaded for. Read at load time, not
-  /// at dispose: a key switch has already changed the client when the old
-  /// list is disposed.
-  String? _loadedFor;
-
-  void _keep() {
-    _kept = _KeptList(
-      inboxId: _loadedFor,
-      allowed: _allowedConversations,
-      unknown: _unknownConversations,
-      unreadCounts: _unreadCounts,
-      consentFilter: _currentConsentFilter,
-      showPersonal: _showPersonal,
-      showGroups: _showGroups,
-    );
-  }
+  /// The list as it last stood, kept for the app session: the shell builds a
+  /// new pane each time Messages is shown, and a return paints this at once
+  /// instead of the spinner. Tied to the session it was loaded for.
+  static ({String? session, List<_Item> items, Map<String, Contact> contacts})? _kept;
 
   @override
   void initState() {
     super.initState();
-    _searchCtrl.addListener(_onSearchChanged);
-    _loadBannerSetting();
     final kept = _kept;
-    if (kept != null && kept.inboxId == PublicOS.clientXmtpInboxId) {
-      _allowedConversations = kept.allowed;
-      _unknownConversations = kept.unknown;
-      _unreadCounts = kept.unreadCounts;
-      _currentConsentFilter = kept.consentFilter;
-      _showPersonal = kept.showPersonal;
-      _showGroups = kept.showGroups;
-      _isLoading = false;
-      _loadedFor = kept.inboxId;
-      loadConversations(quiet: true);
-    } else {
-      loadConversations();
+    if (kept != null && kept.session == PublicOS.sessionBlockchainAddress) {
+      _items = kept.items;
+      _contacts.addAll(kept.contacts);
+      _loading = false;
     }
-    _setupMessageListener();
+    _searchCtrl.addListener(_onSearchChanged);
+    PublicOSMessages.blocked.addListener(_changed);
+    PublicOSMessages.requests.addListener(_changed);
+    _loadBannerSetting();
+    _open();
   }
 
   @override
   void dispose() {
-    if (!_isLoading) _keep();
     _searchCtrl.removeListener(_onSearchChanged);
     _searchCtrl.dispose();
-    _messageSubscription?.cancel();
+    PublicOSMessages.blocked.removeListener(_changed);
+    PublicOSMessages.requests.removeListener(_changed);
+    PublicOSMessages.connected.removeListener(_loadGroups);
+    _groupSub?.cancel();
+    _sub?.cancel();
+    _kept = (session: PublicOS.sessionBlockchainAddress, items: _items, contacts: _contacts);
     super.dispose();
+  }
+
+  void _changed() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadBannerSetting() async {
     try {
-      final setting = await PublicOSSettings.getSetting(
-        'messages_show_contact_banner',
-      );
+      final setting = await PublicOSSettings.getSetting('messages_show_contact_banner');
       if (!mounted) return;
       setState(() => _showBanner = setting?.value != 'false'); // default true
     } catch (_) {
-      // pre-auth or error — leave default
+      // not signed in yet, or an error: the default stays
     }
   }
 
-  Future<void> _setupMessageListener() async {
-    _messageSubscription?.cancel();
-    _messageSubscription = PublicOS.messageStream.listen(
-      _handleIncomingMessage,
-      onError: (_) {},
-    );
-  }
-
-  Future<void> _handleIncomingMessage(Message message) async {
+  Future<void> _open() async {
     if (!mounted) return;
-
-    if (message.content.type == MessageType.reaction ||
-        message.content.type == MessageType.reply ||
-        message.content.type == MessageType.readReceipt ||
-        message.content.type == MessageType.group_updated) {
+    if (PublicOS.sessionBlockchainAddress == null) {
+      setState(() => _loading = false);
       return;
     }
+    _groupSub = PublicOSGroups.changes.stream.listen((_) => _loadGroups());
+    PublicOSMessages.connected.addListener(_loadGroups);
+    if (!PublicOSMessages.isStarted) {
+      // with no network too: the groups' names are on this device
+      unawaited(PublicOSMessages.start().then((_) => _loadGroups(), onError: (_) {}));
+    }
+    await _loadGroups();
+    if (!mounted) return;
+    _sub = PublicOSMessages.watchConversations(groups: true).listen(_onConversations);
+  }
 
-    final allowedIndex = _allowedConversations.indexWhere(
-        (conv) => conv.topic == message.xmtpConversationTopic);
-    final unknownIndex = _unknownConversations.indexWhere(
-        (conv) => conv.topic == message.xmtpConversationTopic);
+  // ---- the list ---------------------------------------------------------------
 
-    if (allowedIndex != -1) {
-      final existingConv = _allowedConversations[allowedIndex];
-      final isFromOther = message.senderInboxId != PublicOS.clientXmtpInboxId;
-      final isActiveConversation = message.xmtpConversationTopic ==
-          PublicOSConversations.activeConversationTopic;
-      final updatedConv = _ConversationData(
-        existingConv.conversation,
-        existingConv.contact,
-        message,
-        isGroupUpdatedOnly: false,
-        hasNoMessages: false,
-        // Sending in a chat reads it up to there,
-        // the same rule as the read mark in Core's getUnreadCounts.
-        unreadCount: !isFromOther
-            ? 0
-            : isActiveConversation
-                ? existingConv.unreadCount
-                : existingConv.unreadCount + 1,
+  Contact _addressOnly(String peer) => Contact(
+        displayName: shortAccount(peer),
+        publicosAddress: EthereumAddress.fromHex(peer),
       );
-      setState(() {
-        _allowedConversations.removeAt(allowedIndex);
-        _allowedConversations.insert(0, updatedConv);
-      });
-      if (!message.isPending) HapticFeedback.lightImpact();
-    } else if (unknownIndex != -1) {
-      final existingConv = _unknownConversations[unknownIndex];
-      final isFromOther = message.senderInboxId != PublicOS.clientXmtpInboxId;
-      final isActiveConversation = message.xmtpConversationTopic ==
-          PublicOSConversations.activeConversationTopic;
-      final updatedConv = _ConversationData(
-        existingConv.conversation,
-        existingConv.contact,
-        message,
-        isGroupUpdatedOnly: false,
-        hasNoMessages: false,
-        // Sending in a chat reads it up to there,
-        // the same rule as the read mark in Core's getUnreadCounts.
-        unreadCount: !isFromOther
-            ? 0
-            : isActiveConversation
-                ? existingConv.unreadCount
-                : existingConv.unreadCount + 1,
-      );
-      setState(() {
-        _unknownConversations.removeAt(unknownIndex);
-        _unknownConversations.insert(0, updatedConv);
-      });
-      if (!message.isPending) HapticFeedback.lightImpact();
-    } else {
-      if (!message.isPending) {
-        await loadConversations();
-        HapticFeedback.mediumImpact();
+
+  /// Rows are shown at once with what this device knows of each account; an
+  /// account it does not know is read from the chain after, and its row is
+  /// filled in when the answer comes.
+  Future<void> _onConversations(List<OwnConversation> list) async {
+    final turn = ++_listTurn;
+    final items = <_Item>[];
+    final unknown = <String>{};
+    for (final c in list) {
+      final last = await PublicOSMessages.messageOf(c.last);
+      final line = last.content.value is Reaction ? await PublicOSMessages.lineOf(c.last) : null;
+      if (isGroupId(c.peer)) {
+        final notice = PublicOSMessages.noticeOf(c.last);
+        for (final a in {c.last.sender, notice?.by, notice?.accounts.firstOrNull}) {
+          if (a != null && a.isNotEmpty && await _known(a) == null) unknown.add(a);
+        }
+        items.add(_Item(c.peer, _groupOf(c.peer), last, c.unread, row: c.last, line: line));
+        continue;
       }
+      final contact = await _known(c.peer);
+      if (contact == null) unknown.add(c.peer);
+      items.add(_Item(c.peer, contact ?? _addressOnly(c.peer), last, c.unread, line: line));
+    }
+    if (!mounted || turn != _listTurn) return;
+    // the groups can be read only once the connection was set up
+    if (list.any((c) => isGroupId(c.peer) && !_groups.containsKey(c.peer))) unawaited(_loadGroups());
+    setState(() {
+      _items = items;
+      _loading = false;
+    });
+    _askChain(unknown);
+  }
+
+  void _askChain(Iterable<String> unknown) {
+    for (final peer in unknown) {
+      if (_asked.add(peer)) unawaited(_readFromChain(peer));
     }
   }
 
-  /// [quiet]: the kept list is already on screen; refresh it in place, with
-  /// no spinner, and keep it if the refresh fails.
-  Future<void> loadConversations({bool quiet = false}) async {
-    if (!quiet) setState(() => _isLoading = true);
-    _loadedFor = PublicOS.clientXmtpInboxId;
+  /// What this device knows of an account, without asking the chain.
+  Future<Contact?> _known(String account) async {
+    final kept = _contacts[account];
+    if (kept != null) return kept;
     try {
-      final allowedConversations = await PublicOSConversations.getConversations(
-        consentState: 'allowed',
-      );
-      final allowedData = await _processConversations(allowedConversations);
-
-      _unreadCounts = await PublicOSConversations.getUnreadCounts();
-      for (final conv in allowedData) {
-        if (_unreadCounts.containsKey(conv.topic)) {
-          conv.unreadCount = _unreadCounts[conv.topic]!;
-        }
-      }
-
-      if (mounted) {
-        setState(() {
-          _allowedConversations = _sortWithGroupUpdatedAtBottom(allowedData);
-          _isLoading = false;
-        });
-      }
-
-      _resolveContactsProgressively(_allowedConversations);
-
-      final unknownConversations = await PublicOSConversations.getConversations(
-        consentState: 'unknown',
-      );
-      final unknownData = await _processConversations(unknownConversations);
-      for (final conv in unknownData) {
-        if (_unreadCounts.containsKey(conv.topic)) {
-          conv.unreadCount = _unreadCounts[conv.topic]!;
-        }
-      }
-
-      if (mounted) {
-        setState(() {
-          _unknownConversations = _sortWithGroupUpdatedAtBottom(unknownData);
-          if (_currentConsentFilter == 'unknown' &&
-              _unknownConversations.isEmpty) {
-            _currentConsentFilter = 'allowed';
-          }
-        });
-      }
-
-      _resolveContactsProgressively(_unknownConversations);
-
-      // Kick off ENS / chain resolution for every member of every visible
-      // group in the background. `resolveGroupMembers` is internally
-      // rate-limited (100ms/member) and cached 12h per member, so safe to
-      // call on each loadConversations. Results land in the contacts table
-      // and surface on next message render (sender avatars / names).
-      final groupStubs = [
-        ..._allowedConversations,
-        ..._unknownConversations,
-      ]
-          .where((c) => c.conversation.isGroup)
-          .map((c) => c.contact)
-          .toList();
-      if (groupStubs.isNotEmpty) {
-        unawaited(PublicOSContacts.resolveGroupMembers(groupStubs));
-      }
-    } catch (_) {
-      if (!mounted || quiet) return;
-      setState(() {
-        _allowedConversations = [];
-        _unknownConversations = [];
-        _isLoading = false;
-      });
-    }
-  }
-
-  Future<void> _resolveContactsProgressively(
-    List<_ConversationData> conversations,
-  ) async {
-    if (_isResolving) return;
-    _isResolving = true;
-
-    for (int i = 0; i < conversations.length; i++) {
-      if (!mounted) break;
-      final conversationData = conversations[i];
-      final conv = conversationData.conversation;
-      if (conv.isGroup) continue;
-      final peerInboxId = conv.peerInboxId;
-      if (peerInboxId == null) continue;
-
-      try {
-        Contact? resolved =
-            await PublicOSContacts.findContactByInboxId(peerInboxId);
-        resolved ??= await PublicOSContacts.findContactInfoOnly(peerInboxId);
-        if (resolved != null) {
-          resolved = await PublicOSContacts.resolveContact(resolved);
-        }
-        if (mounted &&
-            resolved != null &&
-            resolved != conversationData.contact) {
-          setState(() {
-            final allowedIndex =
-                _allowedConversations.indexWhere((c) => c.topic == conv.topic);
-            if (allowedIndex >= 0) {
-              _allowedConversations[allowedIndex].contact = resolved!;
-            }
-            final unknownIndex =
-                _unknownConversations.indexWhere((c) => c.topic == conv.topic);
-            if (unknownIndex >= 0) {
-              _unknownConversations[unknownIndex].contact = resolved!;
-            }
-          });
-        }
-      } catch (_) {
-        // continue
-      }
-      await Future.delayed(const Duration(milliseconds: 50));
-    }
-    _isResolving = false;
-  }
-
-  Future<void> _onRefresh() async {
-    await PublicOSConversations.syncAll(consentStates: ['allowed', 'unknown']);
-    await loadConversations();
-  }
-
-  /// Sort into 3 tiers: real conversations, group-updated-only, no-messages.
-  List<_ConversationData> _sortWithGroupUpdatedAtBottom(
-    List<_ConversationData> data,
-  ) {
-    final realConversations = data
-        .where((c) => !c.isGroupUpdatedOnly && !c.hasNoMessages)
-        .toList();
-    final groupUpdatedOnly =
-        data.where((c) => c.isGroupUpdatedOnly && !c.hasNoMessages).toList();
-    final noMessages = data.where((c) => c.hasNoMessages).toList();
-
-    realConversations.sort(
-      (a, b) => b.lastMessage.timestamp.compareTo(a.lastMessage.timestamp),
-    );
-    groupUpdatedOnly.sort(
-      (a, b) => b.lastMessage.timestamp.compareTo(a.lastMessage.timestamp),
-    );
-    noMessages.sort(
-      (a, b) => b.lastMessage.timestamp.compareTo(a.lastMessage.timestamp),
-    );
-
-    return [...realConversations, ...groupUpdatedOnly, ...noMessages];
-  }
-
-  Future<List<_ConversationData>> _processConversations(
-    List<XmtpConversation> conversations,
-  ) async {
-    return await Future.wait(
-      conversations.map((conv) async {
-        Contact contact;
-        if (conv.isDm && conv.peerInboxId != null) {
-          final resolved =
-              await PublicOSContacts.findContactByInboxId(conv.peerInboxId!);
-          contact = resolved ??
-              Contact(
-                displayName: conv.displayName,
-                registeredInboxIDs: [
-                  InboxEntry(inboxId: conv.peerInboxId!, label: 'main'),
-                ],
-              );
-        } else if (conv.isGroup) {
-          // Prefer the persisted group-stub Contact — it carries the group's
-          // name + avatar record (seeded by `ensureGroupStub` on sync) so the
-          // list row renders with the correct image, not just initials.
-          final stub = await PublicOSContacts.findContactByTopic(conv.topic);
-          contact = stub ?? Contact(displayName: conv.displayName);
-        } else {
-          contact = Contact(displayName: conv.displayName);
-        }
-
-        final messages = await PublicOSConversations.getLocalMessagesByTopic(
-          conv.topic,
-          20,
-          true,
-        );
-        final nonReactionMessages = messages
-            .where((message) =>
-                message.content.type != MessageType.reaction &&
-                message.content.type != MessageType.reply &&
-                message.content.type != MessageType.readReceipt &&
-                // A press on an A2UI surface is not a chat message.
-                !(message.content.value is A2uiContent &&
-                    (message.content.value as A2uiContent).isFromRenderer) &&
-                !(message.content.type == MessageType.text &&
-                    message.content.value == null))
-            .toList();
-
-        Message lastMessage;
-        bool isGroupUpdatedOnly = false;
-        bool hasNoMessages = false;
-
-        if (nonReactionMessages.isNotEmpty) {
-          lastMessage = nonReactionMessages.first;
-          if (nonReactionMessages.length == 1 &&
-              nonReactionMessages.first.content.type ==
-                  MessageType.group_updated) {
-            isGroupUpdatedOnly = true;
-          }
-        } else {
-          hasNoMessages = true;
-          lastMessage = Message(
-            id: 0,
-            xmtpConversationTopic: conv.topic,
-            timestamp: conv.createdAt ?? DateTime.now(),
-            content: const MessageContent(
-                type: MessageType.text, value: 'No messages yet'),
-            senderAddress: conv.isGroup
-                ? conv.topic
-                : (contact.mainSession?.address.eip55With0x ?? ''),
-            isPending: false,
-            sendFailed: false,
-          );
-        }
-        return _ConversationData(
-          conv,
-          contact,
-          lastMessage,
-          isGroupUpdatedOnly: isGroupUpdatedOnly,
-          hasNoMessages: hasNoMessages,
-        );
-      }),
-    );
-  }
-
-  void _onSearchChanged() {
-    final next = _searchCtrl.text;
-    if (next == _query) return;
-    setState(() => _query = next);
-    _handleSearchResolution();
-  }
-
-  Future<void> _handleSearchResolution() async {
-    final gen = ++_resolveGeneration;
-    final trimmed = _query.trim();
-    if (trimmed.isEmpty) {
-      if (_searchHits.isNotEmpty || _isSearching) {
-        setState(() {
-          _searchHits = const [];
-          _isSearching = false;
-        });
-      }
-      return;
-    }
-
-    // `name/label` addresses ONE inbox of an account: the browser's
-    // domain/tab shape. `/` is in neither
-    // the display-name nor the inbox-label charset, so the first `/` splits
-    // cleanly. A trailing `jmsl/` (still typing) searches the plain name.
-    final slash = trimmed.indexOf('/');
-    final name = slash < 0 ? trimmed : trimmed.substring(0, slash);
-    final rawLabel = slash < 0 ? '' : trimmed.substring(slash + 1);
-    final String? label = rawLabel.isEmpty ? null : rawLabel.toLowerCase();
-
-    setState(() => _isSearching = true);
-    try {
-      final hits = <String, _SearchHit>{};
-
-      // 1. Locally stored people, matched on a SUBSTRING of the name:
-      //    a peer resolved as `pedroLopez.eth` has to appear
-      //    for `pedro`. Core's `resolveByIdentifier` is exact-match, so
-      //    it finds nothing for a partial name.
-      if (name.isNotEmpty) {
-        for (final c in await PublicOSContacts.searchContactsByName(name)) {
-          _collectHits(hits, c, label);
-        }
-        if (!mounted || gen != _resolveGeneration) return;
-      }
-
-      // 2. The exact identifiers: an on-chain display name, a `0x` account or
-      //    session address, a 64-hex inbox ID.
-      Contact? resolved = name.isEmpty
-          ? null
-          : await PublicOSContacts.resolveByIdentifier(name);
-
-      // 3. Fallback: an address / inbox ID with no PublicOS account may still
-      //    be a reachable XMTP peer (Converse.xyz, other apps on the network).
-      //    Probe XMTP and persist a minimal stub Contact so the DM works.
-      if (label == null && name.isNotEmpty) {
-        resolved ??= await _resolveNonPublicosXmtpPeer(name);
-      }
-
-      if (!mounted || gen != _resolveGeneration) return;
-      if (resolved != null) _collectHits(hits, resolved, label);
-
-      setState(() {
-        _searchHits = hits.values.toList();
-        _isSearching = false;
-      });
-    } catch (_) {
-      if (!mounted || gen != _resolveGeneration) return;
-      setState(() {
-        _searchHits = const [];
-        _isSearching = false;
-      });
-    }
-  }
-
-  /// One hit per inbox this contact publishes, keyed by inbox ID so the local
-  /// and on-chain passes cannot list the same conversation twice.
-  ///
-  /// Dropped here: a contact with no registered inbox (nothing to open —
-  /// `resolveByIdentifier` happily returns an account that never published
-  /// one), any inbox whose label does not match an explicit `name/label`
-  /// query, and **the inbox this device has loaded** (you cannot message
-  /// yourself; same rule as the profile's chat tabs).
-  void _collectHits(
-      Map<String, _SearchHit> into, Contact contact, String? label) {
-    final own = PublicOS.clientXmtpInboxId?.toLowerCase();
-    for (final entry in contact.registeredInboxIDs ?? const <InboxEntry>[]) {
-      final id = entry.inboxId;
-      if (id.isEmpty) continue;
-      if (label != null && entry.label.toLowerCase() != label) continue;
-      if (own != null && id.toLowerCase() == own) continue;
-      into.putIfAbsent(
-        id.toLowerCase(),
-        () => _SearchHit(contact: contact, inboxId: id, label: entry.label),
-      );
-    }
-  }
-
-  /// If [query] is an ETH address or XMTP inbox ID belonging to a peer that
-  /// has no PublicOS account, probe XMTP and hand off to
-  /// `PublicOSContacts.findContactInfoOnly` — which persists a minimal stub
-  /// Contact on network hit. Returns null for plain-text queries or XMTP
-  /// misses.
-  Future<Contact?> _resolveNonPublicosXmtpPeer(String query) async {
-    final isEthAddress = query.startsWith('0x') && query.length == 42;
-    final isInboxId = _isValidInboxIdFormat(query);
-    if (!isEthAddress && !isInboxId) return null;
-
-    try {
-      String? inboxId;
-      if (isEthAddress) {
-        inboxId = await PublicOSConversations.inboxIdFromAddress(query);
-      } else {
-        final canMessage =
-            await PublicOSConversations.canMessageByInboxId(query);
-        if (canMessage) inboxId = query;
-      }
-      if (inboxId == null || inboxId.isEmpty) return null;
-      return await PublicOSContacts.findContactInfoOnly(inboxId);
+      final c = await PublicOSContacts.getContact(EthereumAddress.fromHex(account));
+      if (c != null) _contacts[account] = c;
+      return c;
     } catch (_) {
       return null;
     }
   }
 
-  bool _isValidInboxIdFormat(String query) {
-    if (query.length != 64) return false;
-    if (query.startsWith('0x')) return false;
-    return RegExp(r'^[0-9a-fA-F]+$').hasMatch(query);
-  }
+  String _nameOf(String account) => _contacts[account]?.displayName ?? shortAccount(account);
 
-  List<_ConversationData> get _filteredData {
-    List<_ConversationData> filtered = _conversations;
+  // ---- groups -------------------------------------------------------------------
 
-    if (!_showPersonal || !_showGroups) {
-      filtered = filtered.where((conv) {
-        final isGroup = conv.isGroup;
-        if (isGroup && !_showGroups) return false;
-        if (!isGroup && !_showPersonal) return false;
-        return true;
-      }).toList();
-    }
+  Contact _groupOf(String id) => groupContact(id, _groups[id]?.look,
+      unnamed: PublicOSRooms.isRoom(id) ? context.l10n.roomUnnamed : context.l10n.groupUnnamed);
 
-    final trimmedQuery = _query.trim();
-    if (trimmedQuery.isNotEmpty) {
-      final query = trimmedQuery.toLowerCase();
-      filtered = filtered.where((conv) {
-        final contact = conv.contact;
-        final sessionAddressMatch = contact.sessions?.any((c) =>
-                c.address.eip55With0x.toLowerCase().contains(query)) ??
-            false;
-        final peerInboxId = conv.conversation.peerInboxId;
-        // The row's own title, `name/label` (conversation_row), so typing
-        // `jmsl/meta` keeps that chat in the list.
-        final peerLabel =
-            peerInboxId == null ? null : contact.labelForInboxId(peerInboxId);
-        final inboxAddress = (peerLabel == null || peerLabel.isEmpty)
-            ? null
-            : '${contact.publicosDisplayName ?? contact.displayName}/$peerLabel'
-                .toLowerCase();
-        return contact.displayName.toLowerCase().contains(query) ||
-            contact.publicosDisplayName?.toLowerCase().contains(query) == true ||
-            inboxAddress?.contains(query) == true ||
-            peerInboxId?.toLowerCase().contains(query) == true ||
-            conv.topic.toLowerCase().contains(query) ||
-            sessionAddressMatch;
-      }).toList();
-    }
-
-    // Each hit becomes a start-a-conversation row, unless that inbox is
-    // already a chat in the list above. Insertion order is preserved
-    // (local matches first, then the exact/on-chain resolve).
-    for (final hit in _searchHits.reversed) {
-      final exists = filtered
-          .any((conv) => conv.conversation.peerInboxId == hit.inboxId);
-      if (exists) continue;
-      final dummyMessage = Message(
-        id: 0,
-        xmtpConversationTopic: hit.inboxId,
-        timestamp: hit.contact.createdAt ?? DateTime.now(),
-        content: const MessageContent(
-            type: MessageType.text, value: 'Tap to start conversation'),
-        senderAddress: hit.contact.mainSession?.address.eip55With0x ?? '',
-        isPending: false,
-        sendFailed: false,
-      );
-      final dummyConv = XmtpConversation(
-        topic: hit.inboxId,
-        type: ConversationType.dm,
-        peerInboxId: hit.inboxId,
-        contact: hit.contact,
-      );
-      filtered.insert(
-        0,
-        _ConversationData(dummyConv, hit.contact, dummyMessage),
-      );
-    }
-    return filtered;
-  }
-
-  bool _isSelected(_ConversationData data) {
-    final topic = widget.selectedTopic;
-    if (topic != null) return data.topic == topic;
-    final inbox = widget.selectedInboxId;
-    return inbox != null &&
-        !data.conversation.isGroup &&
-        data.conversation.peerInboxId == inbox;
-  }
-
-  void _handleConversationSelection(_ConversationData data) {
-    final topic = data.topic;
-    // Opening a chat ends the search: coming back should
-    // show the whole list, not the stale query. [data] is already captured,
-    // so clearing (which drops the search-result row via the listener) cannot
-    // change where this tap goes.
-    if (_searchCtrl.text.isNotEmpty) _searchCtrl.clear();
-    _clearUnread(topic);
-
-    if (data.conversation.isGroup) {
-      AppNav.toConversation(context, topic);
-    } else {
-      final peerInboxId = data.conversation.peerInboxId;
-      if (peerInboxId != null) {
-        AppNav.toInbox(context, peerInboxId);
-      } else {
-        AppNav.toConversation(context, topic);
+  /// The groups and the invitations as this device has them.
+  Future<void> _loadGroups() async {
+    if (!mounted || !PublicOSMessages.isStarted) return;
+    try {
+      final groups = {for (final g in await PublicOSGroups.list()) g.id: g};
+      for (final r in await PublicOSRooms.list()) {
+        final view = await PublicOSRooms.view(r.id);
+        if (view != null) groups[r.id] = view;
       }
+      final invitations = await PublicOSGroups.invitations();
+      final unknown = [
+        for (final i in invitations)
+          if (await _known(i.by) == null) i.by
+      ];
+      if (!mounted) return;
+      setState(() {
+        _groups = groups;
+        // one row per group, whoever else invites to it too
+        final seen = <String>{};
+        _invitations = [for (final i in invitations) if (seen.add(i.group)) i];
+        for (final i in _items) {
+          if (i.isGroup) i.contact = _groupOf(i.peer);
+        }
+      });
+      _askChain(unknown);
+    } catch (e) {
+      debugPrint('[groups] the list could not be read: $e');
     }
   }
 
-  // ---- row menu -------------------------------------------------------------
-
-  /// Zero a conversation's unread count in whichever list holds it.
-  void _clearUnread(String topic) {
-    final idx = _allowedConversations.indexWhere((c) => c.topic == topic);
-    if (idx >= 0 && _allowedConversations[idx].unreadCount > 0) {
-      setState(() => _allowedConversations[idx].unreadCount = 0);
-    }
-    final unkIdx = _unknownConversations.indexWhere((c) => c.topic == topic);
-    if (unkIdx >= 0 && _unknownConversations[unkIdx].unreadCount > 0) {
-      setState(() => _unknownConversations[unkIdx].unreadCount = 0);
+  Future<void> _answer(GroupInvitation i, {required bool yes}) async {
+    if (!_answering.add(i.group)) return;
+    setState(() {});
+    try {
+      yes ? await PublicOSGroups.accept(i.group) : await PublicOSGroups.decline(i.group);
+    } catch (e) {
+      debugPrint('[groups] the answer to ${i.group} FAILED: $e');
+      if (mounted) {
+        final l10n = context.l10n;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(localizedError(l10n, e, fallback: l10n.groupAnswerFailed))));
+      }
+    } finally {
+      _answering.remove(i.group);
+      await _loadGroups();
     }
   }
 
-  /// A search hit we have no conversation with yet: its "topic" is the
-  /// peer's inbox id (see [_filteredData]). It gets no menu.
-  bool _isSearchStub(_ConversationData data) =>
-      data.conversation.topic == data.conversation.peerInboxId;
+  // ---- people who ask to write -----------------------------------------------------
 
-  /// Right-click on a row: the contacts menu's glass, two items.
-  void _showConversationMenu(_ConversationData data, Offset globalPosition) {
+  /// What is known of an account that asks; read when its row is shown.
+  Contact _asking(String account) {
+    if (!_contacts.containsKey(account) && _looked.add(account)) {
+      unawaited(_known(account).then((c) {
+        c == null ? _askChain([account]) : _changed();
+      }));
+    }
+    return _contacts[account] ?? _addressOnly(account);
+  }
+
+  Future<void> _answerPerson(String account, {required bool yes}) async {
+    if (!_answering.add(account)) return;
+    setState(() {});
+    final l10n = context.l10n, messenger = ScaffoldMessenger.of(context);
+    try {
+      yes ? await PublicOSMessages.acceptPerson(account) : await PublicOSMessages.denyPerson(account);
+      if (yes && mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.messagesRequestAccepted(_nameOf(account)))));
+      }
+    } catch (e) {
+      debugPrint('[messages] the answer to a request FAILED: $e');
+      if (mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(localizedError(l10n, e, fallback: l10n.groupAnswerFailed))));
+      }
+    } finally {
+      _answering.remove(account);
+      _changed();
+    }
+  }
+
+  String? _previewOf(_Item i) {
+    if (i.waiting) return context.l10n.groupWaiting;
+    if (PublicOSRooms.isGone(i.peer)) return context.l10n.roomClosed;
+    final row = i.row;
+    if (row == null) return i.line;
+    return groupLastLine(context.l10n, Localizations.localeOf(context).languageCode, row, i.last, _nameOf, line: i.line);
+  }
+
+  Future<void> _readFromChain(String peer) async {
+    try {
+      final c = await PublicOSContacts.resolveByIdentifier(peer);
+      if (c == null || !mounted) return;
+      setState(() {
+        _contacts[peer] = c;
+        for (final i in _items) {
+          if (i.peer == peer) i.contact = c;
+        }
+      });
+    } catch (_) {
+      _asked.remove(peer); // the next change of the list asks again
+    }
+  }
+
+  Future<void> _onRefresh() async {
+    // the app's lifecycle owns the connection; a pull only hurries a retry
+    PublicOSMessages.retryNow();
+    await _search();
+  }
+
+  // ---- search -----------------------------------------------------------------
+
+  void _onSearchChanged() {
+    final next = _searchCtrl.text;
+    if (next == _query) return;
+    setState(() => _query = next);
+    _search();
+  }
+
+  /// What the user is looking for. A `name/label` (the old way to name one
+  /// inbox of an account) is read as the name: there is one chat per account.
+  String get _wanted => _query.trim().split('/').first.trim();
+
+  /// The address a chat with [c] goes to, or null when it has none in this
+  /// version: no account, an org, or a group. The signed-in account finds itself.
+  String? _chatAddress(Contact c) {
+    final a = c.publicosAddress?.eip55With0x.toLowerCase();
+    if (a == null || c.isGroupChat == true || c.isOrgAccount == true) return null;
+    return a;
+  }
+
+  Future<void> _search() async {
+    final turn = ++_searchTurn;
+    final wanted = _wanted;
+    if (wanted.isEmpty) {
+      if (_found.isNotEmpty || _searching) {
+        setState(() {
+          _found = const [];
+          _searching = false;
+        });
+      }
+      return;
+    }
+    final link = ChatLink.find(_query);
+    if (link != null) return _showLinked(link, turn);
+    setState(() => _searching = true);
+    final found = <String, Contact>{};
+    void take(Contact c) {
+      final a = _chatAddress(c);
+      if (a != null) found.putIfAbsent(a, () => c);
+    }
+
+    try {
+      // the people this device knows, by a part of the name
+      for (final c in await PublicOSContacts.searchContactsByName(wanted)) {
+        take(c);
+      }
+      if (!mounted || turn != _searchTurn) return;
+      // the exact one: a name on chain, an account or a session address
+      final exact = await PublicOSContacts.resolveByIdentifier(wanted);
+      if (exact != null) take(exact);
+    } catch (_) {
+      // what was found so far is shown
+    }
+    if (!mounted || turn != _searchTurn) return;
+    setState(() {
+      _found = found.values.toList();
+      _searching = false;
+    });
+  }
+
+  /// A row for the chat a link names, with what its server tells anyone.
+  Future<void> _showLinked(ChatLink link, int turn) async {
     final l10n = context.l10n;
-    final topic = data.topic;
+    _Item row(Map<String, dynamic>? look) => _Item(
+          link.chat,
+          groupContact(link.chat, look, unnamed: link.room ? l10n.roomUnnamed : l10n.groupUnnamed),
+          Message(
+            id: 0,
+            xmtpConversationTopic: PublicOSMessages.topicOf(link.chat),
+            timestamp: DateTime.now(),
+            content: MessageContent(type: MessageType.text, value: l10n.chatLinkOpen),
+            senderAddress: '',
+            isPending: false,
+            sendFailed: false,
+          ),
+          0,
+          found: true,
+        );
+    setState(() {
+      _found = const [];
+      _linked = row(null);
+      _searching = link.room;
+    });
+    if (!link.room) return; // a group tells its name only to its people
+    Map<String, dynamic>? look;
+    try {
+      look = (await PublicOSRooms.look(RoomAddress(link.chat, link.owner))).room.lookMap;
+    } catch (e) {
+      debugPrint('[rooms] the room of a link could not be read: $e');
+    }
+    if (!mounted || turn != _searchTurn) return;
+    setState(() {
+      if (look != null) _linked = row(look);
+      _searching = false;
+    });
+  }
+
+  List<_Item> get _rows {
+    final blocked = PublicOSMessages.blocked.value;
+    final shown = {for (final i in _items) i.peer};
+    var rows = [
+      // said yes, and nobody of the group has let this account in yet
+      for (final g in _groups.values)
+        if (g.status == 'waiting' && !shown.contains(g.id))
+          _Item(
+            g.id,
+            _groupOf(g.id),
+            Message(
+              id: 0,
+              xmtpConversationTopic: PublicOSMessages.topicOf(g.id),
+              timestamp: DateTime.now(),
+              content: const MessageContent(type: MessageType.text, value: ''),
+              senderAddress: '',
+              isPending: false,
+              sendFailed: false,
+            ),
+            0,
+            waiting: true,
+          ),
+      ..._items.where((i) => !blocked.contains(i.peer)),
+    ];
+    final wanted = _wanted.toLowerCase();
+    if (wanted.isEmpty) return rows;
+
+    final link = ChatLink.find(_query);
+    if (link != null) {
+      final have = rows.where((i) => i.peer == link.chat).toList();
+      return have.isNotEmpty ? have : [if (_linked?.peer == link.chat) _linked!];
+    }
+
+    rows = rows.where((i) {
+      final c = i.contact;
+      return c.displayName.toLowerCase().contains(wanted) ||
+          c.publicosDisplayName?.toLowerCase().contains(wanted) == true ||
+          i.peer.contains(wanted) ||
+          (c.sessions?.any((s) => s.address.eip55With0x.toLowerCase().contains(wanted)) ?? false);
+    }).toList();
+
+    // An account the search found and that has no row above: a row to start
+    // (or, for a blocked account, to reach) its chat.
+    for (final c in _found.reversed) {
+      final a = _chatAddress(c);
+      if (a == null || rows.any((i) => i.peer == a)) continue;
+      rows.insert(
+        0,
+        _Item(
+          a,
+          c,
+          Message(
+            id: 0,
+            xmtpConversationTopic: PublicOSMessages.topicOf(a),
+            timestamp: c.createdAt ?? DateTime.now(),
+            content: const MessageContent(type: MessageType.text, value: 'Tap to start conversation'),
+            senderAddress: '',
+            isPending: false,
+            sendFailed: false,
+          ),
+          0,
+          found: true,
+        ),
+      );
+    }
+    return rows;
+  }
+
+  // ---- a row --------------------------------------------------------------------
+
+  void _openChat(_Item item) {
+    final link = item.found ? ChatLink.find(_query) : null;
+    // Opening a chat ends the search.
+    if (_searchCtrl.text.isNotEmpty) _searchCtrl.clear();
+    if (link != null) {
+      DeepLinks.handle(link.url);
+      return;
+    }
+    AppNav.onOpenChat?.call(item.contact, item.peer);
+  }
+
+  /// Right-click on a row: the contacts menu's glass.
+  void _showMenu(_Item item, Offset globalPosition) {
+    final l10n = context.l10n;
     GlassContextMenu.show(
       context,
       position: globalPosition,
       frosted: true,
       items: [
-        // Local only: moves our own read bookmark. No read receipt is sent,
-        // so the other person does not see "seen" until the chat is opened.
-        if (data.unreadCount > 0)
+        // Local only: no receipt is sent.
+        if (item.unread > 0)
           GlassContextMenuItem(
             icon: Icons.mark_chat_read_outlined,
             label: l10n.messagesViewMarkAsRead,
-            onTap: () {
-              _clearUnread(topic);
-              PublicOSConversations.markAsRead(topic);
-            },
+            onTap: () => PublicOSMessages.markRead(item.peer),
           ),
-        GlassContextMenuItem(
-          icon: Icons.block_rounded,
-          label: l10n.conversationSettingsSheetBlockConversation,
-          destructive: true,
-          onTap: () => _blockConversation(topic),
-        ),
+        if (_linkOf(item) != null)
+          GlassContextMenuItem(
+            icon: Icons.link_rounded,
+            label: l10n.postCardCopyLink,
+            onTap: () => copyChatLink(context, _linkOf(item)!),
+          ),
+        if (item.isRoom && PublicOSRooms.canClose(item.peer))
+          GlassContextMenuItem(
+            icon: Icons.cancel_outlined,
+            label: l10n.roomClose,
+            destructive: true,
+            onTap: () => _endRoom(item.peer, closeRoom),
+          ),
+        if (item.isRoom)
+          GlassContextMenuItem(
+            icon: Icons.delete_outline_rounded,
+            label: l10n.roomDelete,
+            destructive: true,
+            onTap: () => _endRoom(item.peer, deleteRoom),
+          ),
+        if (!item.isGroup && item.peer != PublicOSMessages.me)
+          GlassContextMenuItem(
+            icon: Icons.block_rounded,
+            label: l10n.conversationSettingsSheetBlockConversation,
+            destructive: true,
+            onTap: () => _block(item.peer),
+          ),
       ],
     );
   }
 
-  /// Same write as the chat's consent banner and the conversation settings
-  /// toggle (`denied`). The row leaves the list; it is restored from
-  /// Settings > Blocked conversations.
-  Future<void> _blockConversation(String topic) async {
+  /// The home SSP drops what a blocked account sends. The row leaves the
+  /// list; the account's chat (found by search, or its profile) offers Unblock.
+  Future<void> _block(String peer) async {
     final l10n = context.l10n;
     try {
-      await PublicOSConversations.setConversationConsent(topic, 'denied');
+      await PublicOSMessages.setBlocked(peer, true);
     } catch (e) {
       debugPrint('[messages] block from the list FAILED: $e');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(l10n.conversationSettingsSheetConsentUpdateFailed),
-        ),
+        SnackBar(content: Text(l10n.conversationSettingsSheetConsentUpdateFailed)),
       );
-      return;
     }
-    if (!mounted) return;
-    setState(() {
-      _allowedConversations.removeWhere((c) => c.topic == topic);
-      _unknownConversations.removeWhere((c) => c.topic == topic);
-    });
   }
 
-  // ---- chip actions ---------------------------------------------------------
+  void _newGroup() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.of(context).push(CupertinoPageRoute<void>(builder: (_) => const NewGroupPage()));
+  }
+
+  Future<void> _newRoom() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final id = await Navigator.of(context).push(CupertinoPageRoute<String>(builder: (_) => const NewGroupPage.room()));
+    if (id == null || !mounted) return;
+    await _loadGroups();
+    if (mounted) AppNav.onOpenChat?.call(_groupOf(id), id);
+  }
+
+  /// The link a chat can be shared by: a room that is there, a group that
+  /// takes requests.
+  ChatLink? _linkOf(_Item item) {
+    final view = _groups[item.peer];
+    if (item.isRoom) {
+      return PublicOSRooms.isGone(item.peer) ? null : ChatLink(item.peer, PublicOSRooms.get(item.peer)!.owner, room: true);
+    }
+    return view != null && view.isIn && view.byAsking ? ChatLink(item.peer, view.owner, room: false) : null;
+  }
+
+  Future<void> _endRoom(String id, Future<void> Function(BuildContext, String) step) async {
+    final l10n = context.l10n, messenger = ScaffoldMessenger.of(context);
+    try {
+      await step(context, id);
+    } catch (e) {
+      debugPrint('[rooms] not done: $e');
+      messenger.showSnackBar(SnackBar(content: Text(localizedError(l10n, e, fallback: l10n.groupNotDone))));
+    }
+  }
+
+  void _toggleRequests() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (_searchCtrl.text.isNotEmpty) _searchCtrl.clear();
+    setState(() => _showRequests = !_showRequests);
+  }
 
   void _openSettings() {
-    showMessagesSettingsSheet(context).then((restored) {
-      if (!mounted) return;
-      // Setting may have changed — reload + propagate to rows.
-      _loadBannerSetting();
-      // A restored backup imported new conversations into the MLS store —
-      // force a full reload so libxmtp surfaces them (full-reload-after-tx).
-      if (restored == true) loadConversations();
+    showMessagesSettingsSheet(context).then((_) {
+      // A setting may have changed: the rows read the banner setting.
+      if (mounted) _loadBannerSetting();
     });
-  }
-
-  Future<void> _openKeychain() async {
-    // DELTA(desktop): the client's KeychainSheet pops `true` on a real switch;
-    // the desktop dialog reports through `onKeysChanged` (broader — also fires
-    // on add/remove/rename — but the key-label comparison below keeps the
-    // reload gated on an ACTUAL active-key change, exactly the client's
-    // contract).
-    final keyBefore = PublicOS.currentXmtpKeyLabel;
-    var changed = false;
-    await showKeychainDialog(
-      context,
-      myContact: AppStateNotifier.currentMyContact,
-      onKeysChanged: () => changed = true,
-    );
-    if (changed &&
-        mounted &&
-        PublicOS.currentXmtpKeyLabel != keyBefore) {
-      setState(() {
-        _allowedConversations = [];
-        _unknownConversations = [];
-        _isLoading = true;
-        _isResolving = false;
-      });
-      _setupMessageListener();
-      loadConversations();
-    }
-  }
-
-  Future<void> _openCreateGroup() async {
-    // CreateGroupPage is a pure imperative route: it pops with the new
-    // conversation's topic on success, or null if dismissed.
-    // DELTA(desktop): hosted in a big dialog via InlineFlowHost (the SSP
-    // MANAGE pattern) instead of a CupertinoPageRoute push; the pop-topic
-    // contract and the client's follow-up flow are unchanged.
-    final topic = await showFlowPageDialog<String>(
-      context,
-      page: const CreateGroupPage(),
-    );
-    if (topic == null || !mounted) return;
-    // Open the chat just like tapping a conversation; refresh the list
-    // when the user pops back so the new group shows up.
-    await AppNav.toConversation(context, topic);
-    if (!mounted) return;
-    loadConversations();
-  }
-
-  Future<void> _openInboxIds() async {
-    // DELTA(desktop): big-dialog host, same as create-group.
-    await showFlowPageDialog<void>(
-      context,
-      page: const ManageInboxIdsPage(),
-    );
   }
 
   // ---- build ----------------------------------------------------------------
@@ -876,47 +623,28 @@ class _MessagesViewState extends State<MessagesView> {
   @override
   Widget build(BuildContext context) {
     final tokens = GlassTokens.of(context);
+    final waiting = _invitations.length + PublicOSMessages.requests.value.length;
+    if (waiting == 0) _showRequests = false; // the last one was answered
 
     return Column(
       children: [
         _SearchField(
           controller: _searchCtrl,
           tokens: tokens,
-          isSearching: _isSearching,
+          isSearching: _searching,
         ),
         MessagesChipBar(
-          isShowingRequests: _currentConsentFilter == 'unknown',
-          showPersonal: _showPersonal,
-          showGroups: _showGroups,
-          unknownCount: _unknownConversations.length,
-          currentKeyLabel: PublicOS.currentXmtpKeyLabel,
-          onTapRequests: () => setState(() {
-            // Toggle: tap Requests to view pending, tap again to go back
-            // to the allowed inbox. No explicit "All" chip — Requests is
-            // its own visible/hidden pair.
-            _currentConsentFilter =
-                _currentConsentFilter == 'unknown' ? 'allowed' : 'unknown';
-          }),
-          onTogglePersonal: () => setState(() {
-            if (!_showPersonal && _showGroups == false) _showGroups = true;
-            _showPersonal = !_showPersonal;
-          }),
-          onToggleGroups: () => setState(() {
-            if (!_showGroups && _showPersonal == false) _showPersonal = true;
-            _showGroups = !_showGroups;
-          }),
-          onTapNewGroup: _openCreateGroup,
+          requests: waiting,
+          showingRequests: _showRequests,
+          onTapRequests: _toggleRequests,
+          onTapNewGroup: _newGroup,
+          onTapNewRoom: _newRoom,
           onTapSettings: _openSettings,
-          onTapKeys: _openKeychain,
-          onTapInboxIds: _openInboxIds,
         ),
         Expanded(
-          child: _isLoading
+          child: _loading
               ? Center(
-                  child: CircularProgressIndicator(
-                    color: tokens.starkWhite,
-                    strokeWidth: 2,
-                  ),
+                  child: CircularProgressIndicator(color: tokens.starkWhite, strokeWidth: 2),
                 )
               : _buildList(tokens),
         ),
@@ -924,14 +652,51 @@ class _MessagesViewState extends State<MessagesView> {
     );
   }
 
+  /// What waits for an answer: the invitations to groups, then the people.
+  Widget _buildRequests(GlassTokens tokens) {
+    final l10n = context.l10n;
+    final asking = PublicOSMessages.requests.value;
+    return RefreshIndicator(
+      onRefresh: _onRefresh,
+      color: tokens.starkWhite,
+      backgroundColor: tokens.surfaceElevated,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(0, 4, 0, 8),
+        itemCount: _invitations.length + asking.length,
+        itemBuilder: (context, index) {
+          if (index < _invitations.length) {
+            final i = _invitations[index];
+            return AnswerRow(
+              key: ValueKey('invitation-${i.group}'),
+              contact: groupContact(i.group, i.look, unnamed: l10n.groupUnnamed),
+              line: l10n.groupInviteFrom(_nameOf(i.by)),
+              busy: _answering.contains(i.group),
+              onAccept: () => _answer(i, yes: true),
+              onIgnore: () => _answer(i, yes: false),
+              showBanner: _showBanner,
+            );
+          }
+          final account = asking[index - _invitations.length].account;
+          return AnswerRow(
+            key: ValueKey('request-$account'),
+            contact: _asking(account),
+            line: l10n.messagesRequestLine,
+            busy: _answering.contains(account),
+            onAccept: () => _answerPerson(account, yes: true),
+            onIgnore: () => _answerPerson(account, yes: false),
+            onTap: () => AppNav.toProfile(context, account),
+            showBanner: _showBanner,
+          );
+        },
+      ),
+    );
+  }
+
   Widget _buildList(GlassTokens tokens) {
-    final conversations = _filteredData;
-    if (conversations.isEmpty) {
-      // No key set loaded → the inbox can't exist yet. Show a "load your keys"
-      // screen instead of the generic "no conversations" copy. A live search
-      // still shows the normal empty state.
-      final noKeys = (PublicOS.currentXmtpKeyLabel ?? '').isEmpty &&
-          _query.trim().isEmpty;
+    if (_showRequests && _query.trim().isEmpty) return _buildRequests(tokens);
+    final rows = _rows;
+    if (rows.isEmpty) {
       return RefreshIndicator(
         onRefresh: _onRefresh,
         color: tokens.starkWhite,
@@ -939,14 +704,8 @@ class _MessagesViewState extends State<MessagesView> {
         child: ListView(
           children: [
             SizedBox(
-              height: MediaQuery.of(context).size.height * (noKeys ? 0.6 : 0.5),
-              child: noKeys
-                  ? _NoKeysEmptyState(tokens: tokens, onLoadKeys: _openKeychain)
-                  : _EmptyState(
-                      tokens: tokens,
-                      hasQuery: _query.trim().isNotEmpty,
-                      isRequests: _currentConsentFilter == 'unknown',
-                    ),
+              height: MediaQuery.of(context).size.height * 0.5,
+              child: _EmptyState(tokens: tokens, hasQuery: _query.trim().isNotEmpty),
             ),
           ],
         ),
@@ -959,22 +718,26 @@ class _MessagesViewState extends State<MessagesView> {
       backgroundColor: tokens.surfaceElevated,
       child: ListView.builder(
         padding: const EdgeInsets.fromLTRB(0, 4, 0, 8),
-        itemCount: conversations.length,
+        itemCount: rows.length,
         itemBuilder: (context, index) {
-          final conversationData = conversations[index];
+          final item = rows[index];
           return ConversationRow(
-            contact: conversationData.contact,
-            conversation: conversationData.conversation,
-            lastMessage: conversationData.lastMessage,
-            onTap: () => _handleConversationSelection(conversationData),
-            onSecondaryTap: _isSearchStub(conversationData)
+            key: ValueKey('chat-${item.peer}'),
+            contact: item.contact,
+            lastMessage: item.last,
+            preview: _previewOf(item),
+            showTime: !item.waiting,
+            onTap: () => _openChat(item),
+            room: item.isRoom,
+            // a group has only "Mark as read" in its menu for now
+            onSecondaryTap: item.found || item.waiting || (item.isGroup && !item.isRoom && item.unread == 0 && _linkOf(item) == null)
                 ? null
-                : (pos) => _showConversationMenu(conversationData, pos),
+                : (pos) => _showMenu(item, pos),
             iconSize: 56,
             isNew: false,
-            unreadCount: conversationData.unreadCount,
+            unreadCount: item.unread,
             showBanner: _showBanner,
-            selected: _isSelected(conversationData),
+            selected: widget.selectedInboxId == item.peer,
           );
         },
       ),
@@ -1078,12 +841,10 @@ class _SearchField extends StatelessWidget {
 class _EmptyState extends StatelessWidget {
   final GlassTokens tokens;
   final bool hasQuery;
-  final bool isRequests;
 
   const _EmptyState({
     required this.tokens,
     required this.hasQuery,
-    required this.isRequests,
   });
 
   @override
@@ -1095,10 +856,6 @@ class _EmptyState extends StatelessWidget {
       icon = Icons.search_off_rounded;
       title = context.l10n.messagesViewEmptyNoMatchesTitle;
       subtitle = context.l10n.messagesViewEmptyNoMatchesSubtitle;
-    } else if (isRequests) {
-      icon = Icons.mail_outline_rounded;
-      title = context.l10n.messagesViewEmptyNoRequestsTitle;
-      subtitle = context.l10n.messagesViewEmptyNoRequestsSubtitle;
     } else {
       icon = Icons.message_outlined;
       title = context.l10n.messagesViewEmptyNoConversationsTitle;
@@ -1134,79 +891,6 @@ class _EmptyState extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// No-keys empty state
-// ---------------------------------------------------------------------------
-
-/// Shown in the conversation area when no XMTP key set is loaded. Tapping it
-/// (or the Keys chip above) opens the keychain.
-class _NoKeysEmptyState extends StatelessWidget {
-  final GlassTokens tokens;
-  final VoidCallback onLoadKeys;
-
-  const _NoKeysEmptyState({required this.tokens, required this.onLoadKeys});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onLoadKeys,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 40),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const PhigitalLoadingWidget(
-                size: 72,
-                showShadows: false,
-                rotate: false,
-              ),
-              const SizedBox(height: 24),
-              Text(
-                context.l10n.messagesViewNoKeysTitle,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'SpaceGrotesk',
-                  color: tokens.starkWhite,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                        text: context.l10n.messagesViewNoKeysSubtitleBefore),
-                    WidgetSpan(
-                      alignment: PlaceholderAlignment.middle,
-                      child: Icon(
-                        Icons.sim_card_outlined,
-                        size: 15,
-                        color: tokens.starkWhite,
-                      ),
-                    ),
-                    TextSpan(
-                        text: context.l10n.messagesViewNoKeysSubtitleAfter),
-                  ],
-                ),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontFamily: 'SpaceGrotesk',
-                  color: tokens.textDim,
-                  fontSize: 13,
-                  height: 1.5,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

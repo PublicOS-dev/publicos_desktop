@@ -5,6 +5,8 @@ import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/utils/glass_sheet_dialog.dart';
 import 'package:publicos_desktop/widgets/phigital_loading_widget.dart';
+import 'package:publicos_desktop/widgets/org_management/vote_action_name.dart';
+import 'package:publicos_desktop/l10n/app_localizations.dart';
 
 /// Pattern A glass-dark sheet rendering an org's action history, a week at a
 /// time: it opens on the week the management tab already
@@ -212,7 +214,7 @@ class _Row extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  item.actionDisplayName,
+                  voteActionName(context.l10n, item),
                   style: TextStyle(
                     fontFamily: 'SpaceGrotesk',
                     color: tokens.starkWhite,
@@ -238,7 +240,7 @@ class _Row extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(
-            _ago(item.startTime),
+            _ago(context.l10n, item.startTime),
             style: TextStyle(
               fontFamily: 'monospace',
               color: tokens.textDim,
@@ -261,13 +263,13 @@ class _Row extends StatelessWidget {
     return parts.join(' · ');
   }
 
-  String _ago(DateTime t) {
+  String _ago(AppLocalizations l10n, DateTime t) {
     final d = DateTime.now().difference(t);
     if (d.inMinutes < 60) return '${d.inMinutes}m';
     if (d.inHours < 24) return '${d.inHours}h';
     if (d.inDays < 30) return '${d.inDays}d';
-    if (d.inDays < 365) return '${(d.inDays / 30).floor()}mo';
-    return '${(d.inDays / 365).floor()}y';
+    if (d.inDays < 365) return l10n.historySheetMonthsAgo((d.inDays / 30).floor());
+    return l10n.historySheetYearsAgo((d.inDays / 365).floor());
   }
 }
 
@@ -302,6 +304,7 @@ class _Empty extends StatelessWidget {
             const SizedBox(height: 14),
             Text(
               context.l10n.historySheetNoVotesWeeks(weeks),
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'SpaceGrotesk',
                 color: tokens.starkWhite,

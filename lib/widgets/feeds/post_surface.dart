@@ -18,6 +18,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:publicos_core/publicos_core.dart';
+import 'package:publicos_desktop/widgets/feeds/post_trim.dart';
 import 'package:publicos_desktop/widgets/feeds/feeds_settings_sheet.dart'
     show parsePostLayoutMode;
 import 'package:publicos_desktop/widgets/feeds/post_card.dart';
@@ -99,7 +100,7 @@ class PostSurface extends StatefulWidget {
 class _PostSurfaceState extends State<PostSurface> implements PostListHost {
   double _titleTextSize = 16.0;
   double _descriptionTextSize = 14.0;
-  int? _trimChars;
+  int _trimChars = kPostTrimMaxChars;
   PostLayoutMode _layoutMode = PostLayoutMode.compact;
 
   ScrollController? _ownedScrollController;
@@ -236,10 +237,7 @@ class _PostSurfaceState extends State<PostSurface> implements PostListHost {
           _descriptionTextSize =
               double.tryParse(d.value) ?? _descriptionTextSize;
         }
-        if (c != null) {
-          final parsed = int.tryParse(c.value);
-          _trimChars = (parsed != null && parsed > 0) ? parsed : null;
-        }
+        _trimChars = postTrimFrom(c?.value);
         if (l != null) {
           _layoutMode = parsePostLayoutMode(l.value);
         }
@@ -250,7 +248,7 @@ class _PostSurfaceState extends State<PostSurface> implements PostListHost {
   double get _effectiveTitleSize => widget.titleTextSize ?? _titleTextSize;
   double get _effectiveDescSize =>
       widget.descriptionTextSize ?? _descriptionTextSize;
-  int? get _effectiveTrim => widget.bodyMaxChars ?? _trimChars;
+  int get _effectiveTrim => widget.bodyMaxChars ?? _trimChars;
   PostLayoutMode get _effectiveLayout => widget.layoutMode ?? _layoutMode;
 
   // ── Bookmarks — a generic card verb on every surface ─────────────────────

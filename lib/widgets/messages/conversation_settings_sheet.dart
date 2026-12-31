@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'package:intl/intl.dart';
 import 'package:publicos_core/publicos_core.dart';
+import 'package:publicos_desktop/widgets/messages/bookmarks_list.dart';
+import 'package:publicos_desktop/widgets/messages/conversation_media.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 // DELTA(desktop): share sheet → native save dialog (utils/save_file.dart).
@@ -28,10 +30,27 @@ class ConversationSettingsSheet extends StatefulWidget {
   final String conversationTopic;
   final String? initialConsentState;
 
+  /// The chat's own bookmark Set and its store, so the media viewer opened
+  /// from a tile can bookmark a message. Null = no bookmark button there.
+  final Set<String>? bookmarkIds;
+  final VoidCallback? onBookmarksChanged;
+
+  /// Goes to a message of the chat, once this has closed.
+  final void Function(String id)? onGoToMessage;
+
+  /// Set when this is a page of a group's settings: the way back to them.
+  final VoidCallback? onBack;
+  final BuildContext? chatArea;
+
   const ConversationSettingsSheet({
     super.key,
     required this.conversationTopic,
     this.initialConsentState,
+    this.bookmarkIds,
+    this.onBookmarksChanged,
+    this.onGoToMessage,
+    this.onBack,
+    this.chatArea,
   });
 
   @override
@@ -71,7 +90,7 @@ class _ConversationSettingsSheetState extends State<ConversationSettingsSheet>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
     _consentState = widget.initialConsentState;
     if (_consentState == null) {
       _loadConsentState();
@@ -128,6 +147,25 @@ class _ConversationSettingsSheetState extends State<ConversationSettingsSheet>
     _shimmer.dispose();
     super.dispose();
   }
+
+  void _goTo(String id) {
+    Navigator.pop(context);
+    widget.onGoToMessage?.call(id);
+  }
+
+  /// A tile opens the conversation's media viewer at that file: the same
+  /// screen a tap on the picture in the chat opens.
+  Future<bool> _openInViewer(_MediaEntry e) => openConversationMedia(
+        context,
+        topic: widget.conversationTopic,
+        messageId: e.messageId,
+        heroKey: e.heroKey,
+        heroPrefix: 'conv_media_',
+        bytes: e.bytes,
+        bookmarkIds: widget.bookmarkIds,
+        onBookmarksChanged: widget.onBookmarksChanged,
+        area: widget.chatArea,
+      );
 
   Future<void> _loadMedia() async {
     try {
@@ -203,19 +241,21 @@ class _ConversationSettingsSheetState extends State<ConversationSettingsSheet>
     if (msg.content.type == MessageType.multiRemoteAttachment &&
         value is MultiRemoteAttachmentContent) {
       for (final rc in value.attachments) {
-        await _sortRemote(rc, msg, msgId, media, docs);
+        await _sortRemote(rc, msg, msgId, media, docs, inGallery: true);
       }
     }
   }
 
   Future<void> _sortRemote(RemoteAttachmentContent rc, Message msg,
-      String msgId, List<_MediaEntry> media, List<_DocEntry> docs) async {
+      String msgId, List<_MediaEntry> media, List<_DocEntry> docs,
+      {bool inGallery = false}) async {
     final filename = rc.filename;
     if (isImageFilename(filename) || isVideoFilename(filename)) {
       final cached =
           await PublicOSAttachmentCache.getCachedAttachment(rc.contentDigest);
       if (cached == null || cached.data.isEmpty) return;
-      final m = _mediaEntryFromAttachment(cached, msg);
+      final m = _mediaEntryFromAttachment(cached, msg,
+          heroKey: inGallery ? rc.contentDigest : rc.filename);
       if (m != null) media.add(m);
       return;
     }
@@ -236,7 +276,8 @@ class _ConversationSettingsSheetState extends State<ConversationSettingsSheet>
     return null;
   }
 
-  _MediaEntry? _mediaEntryFromAttachment(AttachmentContent ac, Message msg) {
+  _MediaEntry? _mediaEntryFromAttachment(AttachmentContent ac, Message msg,
+      {String? heroKey}) {
     final isImage = isImageMime(ac.mimeType) || isImageFilename(ac.filename);
     final isVideo = isVideoMime(ac.mimeType) || isVideoFilename(ac.filename);
     if (!isImage && !isVideo) return null;
@@ -246,6 +287,7 @@ class _ConversationSettingsSheetState extends State<ConversationSettingsSheet>
       isVideo: isVideo && !isImage,
       timestamp: msg.timestamp,
       messageId: (msg.idXmtp ?? msg.id).toString(),
+      heroKey: heroKey ?? ac.filename,
     );
   }
 
@@ -253,7 +295,7 @@ class _ConversationSettingsSheetState extends State<ConversationSettingsSheet>
     setState(() => _isLoading = true);
 
     try {
-      final state = await PublicOS.xmtpClient!.getConversationConsentState(widget.conversationTopic);
+      final state = await PublicOSConversations.getConversationConsent(widget.conversationTopic);
       if (mounted) {
         setState(() {
           _consentState = state;
@@ -312,7 +354,7 @@ class _ConversationSettingsSheetState extends State<ConversationSettingsSheet>
     final isAllowed = _consentState == 'allowed';
 
     return Container(
-      decoration: BoxDecoration(
+      decoration: widget.onBack != null ? null : BoxDecoration(
         color: tokens.surfaceDeep,
         // DELTA(desktop): full radius + no drag handle — centered dialog.
         borderRadius: BorderRadius.circular(18),
@@ -321,14 +363,16 @@ class _ConversationSettingsSheetState extends State<ConversationSettingsSheet>
       child: SafeArea(
         top: false,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
             _SheetHeader(
-              title: context.l10n.conversationSettingsSheetTitle,
+              title: widget.onBack == null ? context.l10n.conversationSettingsSheetTitle : context.l10n.groupMedia,
               tokens: tokens,
+              onBack: widget.onBack,
               onTitleTap: _onTitleTap,
               onClose: () => Navigator.pop(context),
             ),
+            if (!isGroupId(PublicOSMessages.peerOf(widget.conversationTopic)) &&
+                PublicOSMessages.peerOf(widget.conversationTopic) != PublicOSMessages.me)
             _ToggleRow(
               // Framed as "Block": the switch is ON when the conversation
               // is blocked (denied), OFF when allowed. The subtitle still
@@ -369,13 +413,13 @@ class _ConversationSettingsSheetState extends State<ConversationSettingsSheet>
               ),
             const SizedBox(height: 4),
             _MediaTabBar(tabController: _tabController, tokens: tokens),
-            SizedBox(
-              height: 320,
+            Expanded(
               child: TabBarView(
                 controller: _tabController,
                 children: [
                   _MediaGrid(
                     entries: _mediaEntries,
+                    onOpen: _openInViewer,
                     loading: _mediaLoading,
                     tokens: tokens,
                     shimmer: _shimmer,
@@ -385,6 +429,12 @@ class _ConversationSettingsSheetState extends State<ConversationSettingsSheet>
                     loading: _mediaLoading,
                     tokens: tokens,
                     shimmer: _shimmer,
+                  ),
+                  BookmarksList(
+                    ids: widget.bookmarkIds ?? const {},
+                    isGroup: isGroupId(PublicOSMessages.peerOf(widget.conversationTopic)),
+                    shimmer: _shimmer,
+                    onOpen: _goTo,
                   ),
                 ],
               ),
@@ -660,19 +710,26 @@ class _SheetHeader extends StatelessWidget {
   final GlassTokens tokens;
   final VoidCallback onTitleTap;
   final VoidCallback onClose;
+  final VoidCallback? onBack;
   const _SheetHeader({
     required this.title,
     required this.tokens,
     required this.onTitleTap,
     required this.onClose,
+    this.onBack,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
+      padding: EdgeInsets.fromLTRB(onBack == null ? 20 : 0, onBack == null ? 8 : 6, onBack == null ? 12 : 8, onBack == null ? 8 : 6),
       child: Row(
         children: [
+          if (onBack != null)
+            IconButton(
+              icon: Icon(Icons.chevron_left_rounded, size: 28, color: tokens.starkWhite),
+              onPressed: onBack,
+            ),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onTitleTap,
@@ -681,9 +738,9 @@ class _SheetHeader extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'SpaceGrotesk',
                 color: tokens.starkWhite,
-                fontSize: 16,
+                fontSize: onBack == null ? 16 : 18,
                 fontWeight: FontWeight.w800,
-                letterSpacing: 0.4,
+                letterSpacing: onBack == null ? 0.4 : null,
               ),
             ),
           ),
@@ -843,12 +900,17 @@ class _MediaEntry {
   final bool isVideo;
   final DateTime timestamp;
   final String messageId;
+
+  /// Tells this file apart inside its message: the filename, or the digest
+  /// for one of a gallery (as [ConversationMediaEntry.heroKey]).
+  final String heroKey;
   const _MediaEntry({
     required this.bytes,
     required this.filename,
     required this.isVideo,
     required this.timestamp,
     required this.messageId,
+    required this.heroKey,
   });
 }
 
@@ -892,6 +954,7 @@ class _MediaTabBar extends StatelessWidget {
         tabs: [
           Tab(text: context.l10n.conversationSettingsSheetMediaTab),
           Tab(text: context.l10n.conversationSettingsSheetDocsTab),
+          Tab(text: context.l10n.conversationSettingsSheetBookmarksTab),
         ],
       ),
     );
@@ -900,11 +963,13 @@ class _MediaTabBar extends StatelessWidget {
 
 class _MediaGrid extends StatelessWidget {
   final List<_MediaEntry>? entries;
+  final Future<bool> Function(_MediaEntry) onOpen;
   final bool loading;
   final GlassTokens tokens;
   final Animation<double> shimmer;
   const _MediaGrid({
     required this.entries,
+    required this.onOpen,
     required this.loading,
     required this.tokens,
     required this.shimmer,
@@ -959,7 +1024,11 @@ class _MediaGrid extends StatelessWidget {
         mainAxisSpacing: 4,
         childAspectRatio: 1.0,
       ),
-      itemBuilder: (context, i) => _MediaTile(entry: list[i], tokens: tokens),
+      itemBuilder: (context, i) => _MediaTile(
+        entry: list[i],
+        tokens: tokens,
+        onOpen: () => onOpen(list[i]),
+      ),
     );
   }
 }
@@ -1164,14 +1233,22 @@ class _DocsListState extends State<_DocsList> {
 class _MediaTile extends StatelessWidget {
   final _MediaEntry entry;
   final GlassTokens tokens;
-  const _MediaTile({required this.entry, required this.tokens});
+  final Future<bool> Function() onOpen;
+  const _MediaTile({
+    required this.entry,
+    required this.tokens,
+    required this.onOpen,
+  });
 
   @override
   Widget build(BuildContext context) {
     if (entry.isVideo) {
-      final heroTag = 'conv_media_${entry.messageId}_${entry.filename}';
+      final heroTag = 'conv_media_${entry.messageId}_${entry.heroKey}';
       return GestureDetector(
-        onTap: () => _openVideo(context),
+        onTap: () async {
+          if (await onOpen()) return;
+          if (context.mounted) _openVideo(context);
+        },
         child: Hero(
           tag: heroTag,
           child: ClipRRect(
@@ -1184,6 +1261,9 @@ class _MediaTile extends StatelessWidget {
                     entry.bytes,
                     cacheKey: 'msg_${entry.messageId}',
                   ),
+                  // a third of the screen wide, upright clips included
+                  maxWidth: 480,
+                  maxHeight: 1080,
                   fit: BoxFit.cover,
                   placeholder: (_) => Container(color: Colors.black.withValues(alpha: 0.45)),
                   errorBuilder: (_, __) => Container(color: Colors.black.withValues(alpha: 0.45)),
@@ -1204,14 +1284,15 @@ class _MediaTile extends StatelessWidget {
     }
     return TappableImage(
       imageData: entry.bytes,
-      heroTag: 'conv_media_${entry.messageId}_${entry.filename}',
+      heroTag: 'conv_media_${entry.messageId}_${entry.heroKey}',
+      onOpen: onOpen,
       borderRadius: BorderRadius.circular(4),
       fit: BoxFit.cover,
     );
   }
 
   void _openVideo(BuildContext context) {
-    final heroTag = 'conv_media_${entry.messageId}_${entry.filename}';
+    final heroTag = 'conv_media_${entry.messageId}_${entry.heroKey}';
     Navigator.of(context).push(
       PageRouteBuilder(
         opaque: false,

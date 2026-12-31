@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:publicos_core/publicos_core.dart';
@@ -280,17 +281,17 @@ class _CreateOrgPageState extends State<CreateOrgPage> {
   Future<void> _createOrg() async {
     final name = _nameController.text.trim();
     if (_nameValidation?.ok != true) {
-      _snack('Fix the organization name first');
+      _snack(context.l10n.createOrgFixName);
       return;
     }
     if (_selectedContacts.isEmpty) {
-      _snack('Select at least one member');
+      _snack(context.l10n.createOrgSelectMember);
       return;
     }
 
     final myAddress = AppStateNotifier.currentMyContact?.publicosAddress;
     if (myAddress == null) {
-      _snack('Your account address is unavailable — try again');
+      _snack(context.l10n.createOrgNoAddress);
       return;
     }
 
@@ -334,11 +335,9 @@ class _CreateOrgPageState extends State<CreateOrgPage> {
               'ok=$ok members=$memberCount org=${orgAddress.eip55With0x}');
           if (!mounted) return;
           if (!ok) {
-            _snack('Organization created. The Friends setting did not '
-                'apply: start a quorum vote from the org.');
+            _snack(context.l10n.createOrgFriendsNotApplied);
           } else if (memberCount > 3) {
-            _snack('Organization created. The Friends setting is a vote: '
-                'it applies once the members pass it.');
+            _snack(context.l10n.createOrgFriendsVote);
           }
         }
         if (!mounted) return;
@@ -359,7 +358,7 @@ class _CreateOrgPageState extends State<CreateOrgPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isCreating = false);
-      _snack('Error creating organization: $e');
+      _snack(context.l10n.createOrgError('$e'));
     }
   }
 
@@ -430,7 +429,9 @@ class _CreateOrgPageState extends State<CreateOrgPage> {
                   },
                 ),
           title: Text(
-            _currentPage == 0 ? 'Add members' : 'Organization details',
+            _currentPage == 0
+                ? context.l10n.createOrgTitleMembers
+                : context.l10n.createOrgTitleDetails,
             style: TextStyle(
               fontFamily: 'SpaceGrotesk',
               color: tokens.starkWhite,
@@ -528,7 +529,7 @@ class _CreatingOverlay extends StatelessWidget {
                 const PhigitalLoadingWidget(size: 56),
                 const SizedBox(height: 24),
                 Text(
-                  'Creating your organization',
+                  context.l10n.createOrgCreating,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'SpaceGrotesk',
@@ -540,8 +541,7 @@ class _CreatingOverlay extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Writing to the chain and waiting for confirmation. '
-                  'This can take up to a minute — keep the app open.',
+                  context.l10n.createOrgCreatingBody,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontFamily: 'SpaceGrotesk',
@@ -596,7 +596,7 @@ class _MembersPage extends StatelessWidget {
         _SearchField(
           controller: searchController,
           tokens: tokens,
-          hint: 'Search contacts by name or address',
+          hint: context.l10n.createOrgSearchHint,
         ),
         _PublicOrgToggle(
           tokens: tokens,
@@ -644,28 +644,20 @@ class _OrgCooldownBanner extends StatelessWidget {
     return '${minutes}m';
   }
 
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-
-  /// Local-time "May 16, 2:35 PM".
-  static String _formatWhen(DateTime dt) {
+  /// Local time in the app's language: "Sat, May 16, 2:35 PM".
+  static String _formatWhen(BuildContext context, DateTime dt) {
     final local = dt.toLocal();
-    final h24 = local.hour;
-    final h12 = h24 % 12 == 0 ? 12 : h24 % 12;
-    final ampm = h24 < 12 ? 'AM' : 'PM';
-    final mins = local.minute.toString().padLeft(2, '0');
-    return '${_months[local.month - 1]} ${local.day}, $h12:$mins $ampm';
+    final m = MaterialLocalizations.of(context);
+    return '${m.formatMediumDate(local)}, '
+        '${m.formatTimeOfDay(TimeOfDay.fromDateTime(local))}';
   }
 
   /// "2 days" / "7 days" / "36 hours" — the applicable tier cadence.
-  static String _formatCooldown(Duration d) {
+  static String _formatCooldown(BuildContext context, Duration d) {
     if (d.inDays > 0 && d.inHours % 24 == 0) {
-      return d.inDays == 1 ? '1 day' : '${d.inDays} days';
+      return context.l10n.createOrgDays(d.inDays);
     }
-    final hours = d.inHours;
-    return hours == 1 ? '1 hour' : '$hours hours';
+    return context.l10n.createOrgHours(d.inHours);
   }
 
   @override
@@ -693,7 +685,7 @@ class _OrgCooldownBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Organization cooldown active',
+                    context.l10n.createOrgCooldownTitle,
                     style: TextStyle(
                       fontFamily: 'SpaceGrotesk',
                       color: tokens.starkWhite,
@@ -703,9 +695,9 @@ class _OrgCooldownBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'You created an organization recently. You can create '
-                    'another in ${_formatRemaining(cooldown.remaining)} — '
-                    'on ${_formatWhen(next)}.',
+                    context.l10n.createOrgCooldownBody(
+                        _formatRemaining(cooldown.remaining),
+                        _formatWhen(context, next)),
                     style: TextStyle(
                       fontFamily: 'SpaceGrotesk',
                       color: tokens.starkWhite,
@@ -715,9 +707,11 @@ class _OrgCooldownBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '${cooldown.isCitizen ? "Citizen" : "Standard"} accounts '
-                    'can create one organization every '
-                    '${_formatCooldown(cooldown.cooldown)}.',
+                    cooldown.isCitizen
+                        ? context.l10n.createOrgCooldownCitizen(
+                            _formatCooldown(context, cooldown.cooldown))
+                        : context.l10n.createOrgCooldownPrivate(
+                            _formatCooldown(context, cooldown.cooldown)),
                     style: TextStyle(
                       fontFamily: 'SpaceGrotesk',
                       color: tokens.textDim,
@@ -820,7 +814,7 @@ class _PublicOrgToggle extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Public organization',
+                    context.l10n.createOrgPublicTitle,
                     style: TextStyle(
                       fontFamily: 'SpaceGrotesk',
                       color: tokens.starkWhite,
@@ -831,9 +825,8 @@ class _PublicOrgToggle extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     isPublic
-                        ? 'Citizens only — can register providers, nodes, '
-                            'and receive grants'
-                        : 'Any individual account can be a member',
+                        ? context.l10n.createOrgPublicOn
+                        : context.l10n.createOrgPublicOff,
                     style: TextStyle(
                       fontFamily: 'SpaceGrotesk',
                       color: tokens.textDim,
@@ -869,10 +862,11 @@ class _SelectedMembersStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Grows with the reader's text size so the name under the icon is not cut.
+    final nameHeight = MediaQuery.textScalerOf(context).scale(11) * 1.4;
     return SizedBox(
-      height: 80,
-      // DESKTOP DELTA: mouse-draggable horizontal strip
-      // (`explorer_chip.dart:177` precedent).
+      height: math.max(80, 56 + nameHeight),
+      // Mouse-draggable horizontal strip
       child: ScrollConfiguration(
         behavior: ScrollConfiguration.of(context).copyWith(
           dragDevices: {
@@ -967,7 +961,7 @@ class _ContactGrid extends StatelessWidget {
 
     if (contacts.isEmpty) {
       return Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 40),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -977,8 +971,8 @@ class _ContactGrid extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 hasQuery
-                    ? 'No contacts match'
-                    : 'No PublicOS contacts available',
+                    ? context.l10n.createOrgNoMatch
+                    : context.l10n.createOrgNoContacts,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'SpaceGrotesk',
@@ -989,7 +983,7 @@ class _ContactGrid extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Add PublicOS contacts first, then create an org.',
+                context.l10n.createOrgNoContactsBody,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'SpaceGrotesk',
@@ -1009,6 +1003,10 @@ class _ContactGrid extends StatelessWidget {
     // would pin 6 columns even when this grid is inside a narrow dialog column.
     return LayoutBuilder(builder: (context, constraints) {
     final columns = constraints.maxWidth >= 600 ? 6 : 4;
+    // Never shorter than the icon plus the name at the reader's text size.
+    final tileWidth = (constraints.maxWidth - 32 - 12 * (columns - 1)) / columns;
+    final minTileHeight =
+        76 + MediaQuery.textScalerOf(context).scale(12) * 1.4;
 
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
@@ -1016,7 +1014,7 @@ class _ContactGrid extends StatelessWidget {
         crossAxisCount: columns,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
-        childAspectRatio: 0.82,
+        mainAxisExtent: math.max(tileWidth / 0.82, minTileHeight),
       ),
       itemCount: contacts.length,
       itemBuilder: (_, i) {
@@ -1123,7 +1121,7 @@ class _DetailsPage extends StatelessWidget {
   /// Live, actionable error text for the name field — mirrors
   /// new_account_dialog's `_usernameErrorText`. Returns null when the field
   /// is valid or simply empty (don't nag an untouched field).
-  String? _nameErrorText() {
+  String? _nameErrorText(BuildContext context) {
     final v = nameValidation;
     if (v == null || v.ok) return null;
     switch (v.reason!) {
@@ -1131,20 +1129,21 @@ class _DetailsPage extends StatelessWidget {
         return null;
       case NameValidationError.tooShort:
         final deficit = nameMinLength - v.byteLength;
-        return '${isPublic ? "Public" : "Private"} org needs '
-            '$nameMinLength+ characters (need $deficit more)';
+        return isPublic
+            ? context.l10n.createOrgNameShortPublic(nameMinLength, deficit)
+            : context.l10n.createOrgNameShortPrivate(nameMinLength, deficit);
       case NameValidationError.tooLong:
-        return 'Max $nameMaxLength characters';
+        return context.l10n.createOrgNameMax(nameMaxLength);
       case NameValidationError.leadingNonAlpha:
-        return 'Must start with a letter';
+        return context.l10n.createOrgNameLetter;
       case NameValidationError.trailingNonAlphanumeric:
-        return 'Cannot end with - or _';
+        return context.l10n.createOrgNameEnd;
       case NameValidationError.illegalChar:
-        return 'Allowed: a-z  A-Z  0-9  -  _';
+        return context.l10n.createOrgNameAllowed;
       case NameValidationError.consecutiveDash:
-        return 'No consecutive --';
+        return context.l10n.createOrgNameNoDouble('--');
       case NameValidationError.consecutiveUnderscore:
-        return 'No consecutive __';
+        return context.l10n.createOrgNameNoDouble('__');
     }
   }
 
@@ -1159,7 +1158,7 @@ class _DetailsPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _FieldLabel(text: 'ORGANIZATION NAME', tokens: tokens),
+          _FieldLabel(text: context.l10n.createOrgNameLabel, tokens: tokens),
           const SizedBox(height: 6),
           TextField(
             controller: nameController,
@@ -1169,7 +1168,8 @@ class _DetailsPage extends StatelessWidget {
               hintText: isPublic ? 'publicos-dao' : 'my_org_team',
               hintStyle: TextStyle(
                   fontFamily: 'SpaceGrotesk', color: tokens.textDim),
-              errorText: _nameErrorText(),
+              errorText: _nameErrorText(context),
+              errorMaxLines: 3,
               errorStyle: TextStyle(
                   fontFamily: 'SpaceGrotesk',
                   color: tokens.fallbackAccent,
@@ -1210,15 +1210,14 @@ class _DetailsPage extends StatelessWidget {
           ),
           const SizedBox(height: 22),
 
-          _FieldLabel(text: 'KIND', tokens: tokens),
+          _FieldLabel(text: context.l10n.createOrgKindLabel, tokens: tokens),
           const SizedBox(height: 6),
           _KindOption(
             tokens: tokens,
             selected: friendsKind,
             icon: Icons.groups_rounded,
-            title: 'Friends',
-            body: 'No quorum: a member\'s proposal runs as soon as they '
-                'start it. For a small group that trusts each other.',
+            title: context.l10n.createOrgKindFriends,
+            body: context.l10n.createOrgKindFriendsBody,
             onTap: () => onKindChanged(true),
           ),
           const SizedBox(height: 8),
@@ -1226,16 +1225,14 @@ class _DetailsPage extends StatelessWidget {
             tokens: tokens,
             selected: !friendsKind,
             icon: Icons.account_balance_rounded,
-            title: 'Organization',
-            body: 'Half the members must take part in a vote. A vote stays '
-                'open up to 3 days.',
+            title: context.l10n.createOrgKindOrg,
+            body: context.l10n.createOrgKindOrgBody,
             onTap: () => onKindChanged(false),
           ),
           if (friendsKind && memberCount > 3) ...[
             const SizedBox(height: 6),
             Text(
-              'With $memberCount members, Friends is set by a first vote '
-              'the others must pass.',
+              context.l10n.createOrgFriendsFirstVote(memberCount),
               style: TextStyle(
                 fontFamily: 'SpaceGrotesk',
                 color: tokens.textDim,
@@ -1246,11 +1243,10 @@ class _DetailsPage extends StatelessWidget {
           ],
           const SizedBox(height: 22),
 
-          _FieldLabel(text: 'VOTING THRESHOLD', tokens: tokens),
+          _FieldLabel(text: context.l10n.createOrgThresholdLabel, tokens: tokens),
           const SizedBox(height: 6),
           Text(
-            '$threshold of $memberCount member'
-            '${memberCount == 1 ? '' : 's'} must approve actions',
+            context.l10n.createOrgThresholdBody(threshold, memberCount),
             style: TextStyle(
               fontFamily: 'SpaceGrotesk',
               color: tokens.starkWhite,
@@ -1271,7 +1267,7 @@ class _DetailsPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
 
-          _FieldLabel(text: 'MEMBERS ($memberCount)', tokens: tokens),
+          _FieldLabel(text: context.l10n.createOrgMembersLabel(memberCount), tokens: tokens),
           const SizedBox(height: 10),
           if (myContact != null)
             _MemberRow(
@@ -1311,8 +1307,7 @@ class _DetailsPage extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Public org — citizens only, can register providers '
-                      'and receive grants.',
+                      context.l10n.createOrgPublicNote,
                       style: TextStyle(
                         fontFamily: 'SpaceGrotesk',
                         color: tokens.starkWhite,
@@ -1452,33 +1447,34 @@ class _OrgNameRules extends StatelessWidget {
                 color: tokens.connectedAccent,
               ),
               const SizedBox(width: 6),
-              Text(
-                isPublic ? 'PUBLIC ORG NAME' : 'PRIVATE ORG NAME',
-                style: TextStyle(
-                  fontFamily: 'SpaceGrotesk',
-                  color: tokens.connectedAccent,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
+              Expanded(
+                child: Text(
+                  isPublic
+                      ? context.l10n.createOrgNamePublicHead
+                      : context.l10n.createOrgNamePrivateHead,
+                  style: TextStyle(
+                    fontFamily: 'SpaceGrotesk',
+                    color: tokens.connectedAccent,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.2,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          _OrgRuleLine(tokens: tokens, text: '$minLength–$maxLength characters'),
+          _OrgRuleLine(tokens: tokens, text: context.l10n.createOrgRuleLength(minLength, maxLength)),
           _OrgRuleLine(
-              tokens: tokens, text: 'Letters, digits, "-" and "_" only'),
-          _OrgRuleLine(tokens: tokens, text: 'Must start with a letter'),
+              tokens: tokens, text: context.l10n.createOrgRuleChars),
+          _OrgRuleLine(tokens: tokens, text: context.l10n.createOrgNameLetter),
           _OrgRuleLine(
-              tokens: tokens, text: 'No spaces, no "--" or "__" runs'),
+              tokens: tokens, text: context.l10n.createOrgRuleRuns),
           const SizedBox(height: 6),
           Text(
             isPublic
-                ? 'Public org names can be shorter ($minLength+). The name is '
-                    'permanent — orgs cannot be renamed after creation.'
-                : 'Private orgs need $minLength+ characters; make it public for '
-                    'a shorter name. The name is permanent — orgs cannot be '
-                    'renamed after creation.',
+                ? context.l10n.createOrgNameNotePublic(minLength)
+                : context.l10n.createOrgNameNotePrivate(minLength),
             style: TextStyle(
               fontFamily: 'SpaceGrotesk',
               color: tokens.textDim,
@@ -1562,65 +1558,69 @@ class _MemberRow extends StatelessWidget {
         children: [
           GlassContactIcon(contact: contact, size: 32),
           const SizedBox(width: 10),
-          Flexible(
-            child: Text(
-              contact.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: 'SpaceGrotesk',
-                color: tokens.starkWhite,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
+          // The label drops under the name when the two don't fit on one line.
+          Expanded(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  contact.displayName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'SpaceGrotesk',
+                    color: tokens.starkWhite,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (isCreator)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: tokens.connectedAccent.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Text(
+                      context.l10n.createOrgYou,
+                      style: TextStyle(
+                        fontFamily: 'SpaceGrotesk',
+                        color: tokens.connectedAccent,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                if (flagged)
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: tokens.fallbackAccent.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(
+                        color: tokens.fallbackAccent.withValues(alpha: 0.4),
+                      ),
+                    ),
+                    child: Text(
+                      isCreator
+                          ? context.l10n.createOrgCantMake
+                          : context.l10n.createOrgCantJoin,
+                      style: TextStyle(
+                        fontFamily: 'SpaceGrotesk',
+                        color: tokens.fallbackAccent,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-          if (isCreator) ...[
-            const SizedBox(width: 8),
-            Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                color: tokens.connectedAccent.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(5),
-              ),
-              child: Text(
-                'You',
-                style: TextStyle(
-                  fontFamily: 'SpaceGrotesk',
-                  color: tokens.connectedAccent,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ],
-          if (flagged) ...[
-            const SizedBox(width: 8),
-            Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                color: tokens.fallbackAccent.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(5),
-                border: Border.all(
-                  color: tokens.fallbackAccent.withValues(alpha: 0.4),
-                ),
-              ),
-              child: Text(
-                isCreator
-                    ? "Private — can't make a public org"
-                    : "Private — can't join public org",
-                style: TextStyle(
-                  fontFamily: 'SpaceGrotesk',
-                  color: tokens.fallbackAccent,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.3,
-                ),
-              ),
-            ),
-          ],
           if (onRemove != null) ...[
             const SizedBox(width: 4),
             GestureDetector(
@@ -1688,7 +1688,9 @@ class _BottomActionBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final isPageOne = currentPage == 0;
     final enabled = isPageOne ? canGoNext : canCreate;
-    final label = isPageOne ? 'NEXT' : 'CREATE ORGANIZATION';
+    final label = isPageOne
+        ? context.l10n.createOrgNext
+        : context.l10n.createOrgCreate;
 
     return SafeArea(
       top: false,
@@ -1713,13 +1715,17 @@ class _BottomActionBar extends StatelessWidget {
                 enabled ? (isPageOne ? onNext : onCreate) : null,
             child: isCreating
                 ? const PhigitalLoadingWidget(size: 18, showShadows: false)
-                : Text(
-                    label,
-                    style: const TextStyle(
-                      fontFamily: 'SpaceGrotesk',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.5,
+                // One line always: very large text shrinks to the button.
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      style: const TextStyle(
+                        fontFamily: 'SpaceGrotesk',
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.5,
+                      ),
                     ),
                   ),
           ),

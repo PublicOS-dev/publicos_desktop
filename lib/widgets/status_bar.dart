@@ -14,7 +14,7 @@ import 'sidebar.dart' show ProviderStatus;
 /// reorder driven by `ShellPrefs.statusBarTop`.
 ///
 /// Layout rule: identity-left (what am I signing with — keychain launcher,
-/// active web3 key, XMTP state), environment-right (what am I connected to —
+/// active web3 key), environment-right (what am I connected to —
 /// chain RPC, SSP). The center is deliberately empty: reserved for the future
 /// quick-glance incoming-messages surface, so it lands without reshuffling.
 /// Deferred until they have real data sources: network node count, the
@@ -25,23 +25,6 @@ import 'sidebar.dart' show ProviderStatus;
 /// presentation: all state lives in [AppShell].
 class StatusBar extends StatelessWidget {
   final String? myAddress;
-
-  /// The XMTP chip: `[sim] <emoji> <key> · <who>`.
-  /// [xmtpKeyLabel] is `PublicOS.currentXmtpKeyLabel` (null = nothing signed
-  /// in); [xmtpKeyEmoji] its keychain emoji. [inboxRegisteredLabel] is the
-  /// label the active inbox is bound to in the account's on-chain inbox
-  /// directory (null = not registered), rendered as `displayName/label` —
-  /// the browser's `domain/tab` shape. For an
-  /// org key, [displayName] is the ORG's name, since the label lives in the
-  /// org's directory. [inboxLookupDone] is false
-  /// while the directory read is in flight (chip shows `…`). [xmtpInboxId]
-  /// only feeds the tooltip.
-  final String? xmtpKeyLabel;
-  final String? xmtpKeyEmoji;
-  final String? xmtpInboxId;
-  final String? inboxRegisteredLabel;
-  final bool inboxLookupDone;
-  final String? displayName;
 
   final ProviderStatus chain;
   final ProviderStatus ssp;
@@ -59,12 +42,6 @@ class StatusBar extends StatelessWidget {
   const StatusBar({
     super.key,
     required this.myAddress,
-    required this.xmtpKeyLabel,
-    required this.xmtpKeyEmoji,
-    required this.xmtpInboxId,
-    required this.inboxRegisteredLabel,
-    required this.inboxLookupDone,
-    required this.displayName,
     required this.chain,
     required this.ssp,
     required this.onOpenKeychain,
@@ -115,7 +92,6 @@ class StatusBar extends StatelessWidget {
               ],
             ],
           ),
-          _xmtpChip(context, tokens),
 
           // ── Center: reserved for quick-glance incoming messages ──────────
           const Spacer(),
@@ -198,7 +174,7 @@ class StatusBar extends StatelessWidget {
             tokens,
             status: ssp,
             prefix: 'SSP',
-            connectedSources: const {'ssp', 'custom', 'override'},
+            connectedSources: const {'ssp', 'override'},
             fallbackName: context.l10n.desktopStatusBarPublicServer,
             tooltipPrefix: context.l10n.desktopStatusBarFeedServer,
             onTap: onOpenSsp,
@@ -247,69 +223,6 @@ class StatusBar extends StatelessWidget {
 }
 
 /// One clickable status-bar chip — hover fill, tight padding.
-extension on StatusBar {
-  /// `[sim] 🔑 main · jmsl.main` / `[sim] 🔑 main · unregistered` /
-  /// `[sim] no key`. The sim glyph is the keychain's own "sign this key in
-  /// for messaging" icon, teal while a key is loaded (it replaces the old
-  /// dot); the `·` is the bar's separator idiom (`BSP · name`).
-  Widget _xmtpChip(BuildContext context, GlassTokens tokens) {
-    final l10n = context.l10n;
-    final key = xmtpKeyLabel;
-    final loaded = key != null && key.isNotEmpty;
-    final dim = TextStyle(fontSize: 11.5, color: tokens.textDim);
-
-    String? who;
-    if (loaded) {
-      final reg = inboxRegisteredLabel;
-      if (reg != null) {
-        final name = displayName;
-        who = (name == null || name.isEmpty) ? reg : '$name/$reg';
-      } else {
-        who = inboxLookupDone ? l10n.statusBarInboxUnregistered : '…';
-      }
-    }
-
-    final tooltip = !loaded
-        ? l10n.statusBarNoKey
-        : [
-            if (xmtpInboxId != null) xmtpInboxId!,
-            if (inboxRegisteredLabel != null && who != null)
-              l10n.statusBarInboxRegisteredAs(who)
-            else if (inboxLookupDone)
-              l10n.statusBarInboxUnregistered,
-          ].join('\n');
-
-    return _BarItem(
-      tooltip: tooltip,
-      onTap: onOpenKeychain,
-      children: [
-        Icon(
-          Icons.sim_card_outlined,
-          size: 13,
-          color: loaded ? tokens.connectedAccent : tokens.textDim,
-        ),
-        const SizedBox(width: 6),
-        if (!loaded)
-          Text(l10n.statusBarNoKey, style: dim)
-        else ...[
-          Text(xmtpKeyEmoji ?? '🔑', style: const TextStyle(fontSize: 11)),
-          const SizedBox(width: 4),
-          Text(key, style: dim),
-          Text('  ·  ', style: dim),
-          Text(
-            who!,
-            style: TextStyle(
-              fontSize: 11,
-              fontFamily: 'monospace',
-              color: tokens.textDim,
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
 class _BarItem extends StatelessWidget {
   final String tooltip;
   final VoidCallback onTap;

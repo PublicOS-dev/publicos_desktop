@@ -501,8 +501,9 @@ class RequestCheque extends StatelessWidget {
           Row(
             children: [
               Expanded(
+                // without a button it may be a sentence: why there is none
                 child: Text(accountLine,
-                    maxLines: 1,
+                    maxLines: onPay == null ? 4 : 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                         color: skin.inkDim,

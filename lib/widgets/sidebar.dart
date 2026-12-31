@@ -194,7 +194,7 @@ class ProviderStatus {
   final bool? reachable;
 
   /// Core's source classification — chain: 'bsp' | 'custom' | 'public';
-  /// ssp: 'ssp' | 'custom' | 'override' | 'default'.
+  /// ssp: 'ssp' | 'override' | 'default'.
   final String source;
 
   /// Connected server's display name (provider title / custom label /

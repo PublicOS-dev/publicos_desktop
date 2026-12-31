@@ -19,7 +19,23 @@ import 'package:publicos_desktop/theme/glass_tokens.dart';
 Future<bool> confirmClearAllRecords(BuildContext context) async {
   final first = await showDialog<bool>(
     context: context,
-    builder: (_) => const _ClearCostDialog(),
+    builder: (context) {
+      final l10n = context.l10n;
+      return _CostDialog(
+        seconds: 15,
+        title: l10n.clearRecordsDlg1Title,
+        lead: l10n.clearRecordsDlg1Lead,
+        costs: [
+          l10n.clearRecordsCostIdentity,
+          l10n.clearRecordsCostBio,
+          l10n.clearRecordsCostLinks,
+          l10n.clearRecordsCostCards,
+          l10n.clearRecordsCostForever,
+        ],
+        stays: l10n.clearRecordsDlg1Stays,
+        keep: l10n.clearRecordsKeep,
+      );
+    },
   );
   if (first != true || !context.mounted) return false;
   final second = await showDialog<bool>(
@@ -29,17 +45,52 @@ Future<bool> confirmClearAllRecords(BuildContext context) async {
   return second == true;
 }
 
-const int _kClearWaitSeconds = 15;
+/// The dialog in front of `PublicOSSsp.deleteAllMyData`: what the server
+/// erases, what stays, and a wait of 10 s.
+Future<bool> confirmDeleteAllMyData(BuildContext context) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final l10n = context.l10n;
+        return _CostDialog(
+          seconds: 10,
+          title: l10n.deleteDataTitle,
+          lead: l10n.deleteDataLead,
+          costs: [
+            l10n.deleteDataCostPosts,
+            l10n.deleteDataCostFiles,
+            l10n.deleteDataCostMessages,
+            l10n.deleteDataCostGroups,
+            l10n.deleteDataCostSettings,
+            l10n.deleteDataCostForever,
+          ],
+          stays: l10n.deleteDataStays,
+          keep: l10n.deleteDataKeep,
+        );
+      },
+    ) ==
+    true;
 
-class _ClearCostDialog extends StatefulWidget {
-  const _ClearCostDialog();
+/// What goes, what stays, and a delete button that waits [seconds].
+class _CostDialog extends StatefulWidget {
+  const _CostDialog({
+    required this.seconds,
+    required this.title,
+    required this.lead,
+    required this.costs,
+    required this.stays,
+    required this.keep,
+  });
+  final int seconds;
+  final String title, lead, stays, keep;
+  final List<String> costs;
 
   @override
-  State<_ClearCostDialog> createState() => _ClearCostDialogState();
+  State<_CostDialog> createState() => _CostDialogState();
 }
 
-class _ClearCostDialogState extends State<_ClearCostDialog> {
-  int _left = _kClearWaitSeconds;
+class _CostDialogState extends State<_CostDialog> {
+  late int _left = widget.seconds;
   Timer? _timer;
 
   @override
@@ -47,7 +98,7 @@ class _ClearCostDialogState extends State<_ClearCostDialog> {
     super.initState();
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
       if (!mounted) return;
-      setState(() => _left = (_left - 1).clamp(0, _kClearWaitSeconds));
+      setState(() => _left = (_left - 1).clamp(0, widget.seconds));
       if (_left == 0) t.cancel();
     });
   }
@@ -64,20 +115,13 @@ class _ClearCostDialogState extends State<_ClearCostDialog> {
     final l10n = context.l10n;
     final ready = _left == 0;
     final accent = tokens.fallbackAccent;
-    final costs = <String>[
-      l10n.clearRecordsCostIdentity,
-      l10n.clearRecordsCostBio,
-      l10n.clearRecordsCostLinks,
-      l10n.clearRecordsCostCards,
-      l10n.clearRecordsCostForever,
-    ];
 
     return AlertDialog(
       backgroundColor: tokens.surfaceDeep,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       constraints: const BoxConstraints(minWidth: DialogWidth.min, maxWidth: DialogWidth.s),
       title: Text(
-        l10n.clearRecordsDlg1Title,
+        widget.title,
         style: TextStyle(
           fontFamily: 'SpaceGrotesk',
           color: accent,
@@ -90,7 +134,7 @@ class _ClearCostDialogState extends State<_ClearCostDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              l10n.clearRecordsDlg1Lead,
+              widget.lead,
               style: TextStyle(
                 fontFamily: 'SpaceGrotesk',
                 color: tokens.textDim,
@@ -107,7 +151,7 @@ class _ClearCostDialogState extends State<_ClearCostDialog> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final c in costs)
+                  for (final c in widget.costs)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Row(
@@ -144,7 +188,7 @@ class _ClearCostDialogState extends State<_ClearCostDialog> {
             ),
             const SizedBox(height: 12),
             Text(
-              l10n.clearRecordsDlg1Stays,
+              widget.stays,
               style: TextStyle(
                 fontFamily: 'SpaceGrotesk',
                 color: tokens.textDim,
@@ -171,7 +215,7 @@ class _ClearCostDialogState extends State<_ClearCostDialog> {
         TextButton(
           onPressed: () => Navigator.pop(context, false),
           child: Text(
-            l10n.clearRecordsKeep,
+            widget.keep,
             style: TextStyle(
               fontFamily: 'SpaceGrotesk',
               color: tokens.starkWhite,

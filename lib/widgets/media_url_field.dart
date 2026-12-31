@@ -36,8 +36,10 @@ class MediaUrlField extends StatefulWidget {
   final bool enabled;
 
   /// Fired after a successful upload, with the server-assigned file id.
-  /// Parent should remember it so it can DELETE on cancel/dispose.
-  final void Function(int fileId)? onUploaded;
+  /// Parent should remember it so it can DELETE on cancel/dispose. Null when
+  /// the server already had the file: something else may use it, so there is
+  /// nothing to delete.
+  final void Function(int? fileId)? onUploaded;
 
   /// Fired after the X clears an uploaded URL (after the widget already
   /// fires the DELETE). Parent should clear its tracked id.
@@ -200,6 +202,7 @@ class MediaUrlFieldState extends State<MediaUrlField> {
         bytes,
         filename,
         mimeType: mime,
+        reuseExisting: true,
       );
       if (!mounted) return;
       if (!resp.success || resp.data == null) {
@@ -210,13 +213,14 @@ class MediaUrlFieldState extends State<MediaUrlField> {
         return;
       }
       final media = resp.data!;
+      final newFileId = media.reused ? null : media.id;
       setState(() {
-        _uploadedFileId = media.id;
+        _uploadedFileId = newFileId;
         widget.controller.text = media.url;
         _staged = null;
         _hdMode = false;
       });
-      widget.onUploaded?.call(media.id);
+      widget.onUploaded?.call(newFileId);
       // Refresh quota so the next upload (or just the next time the
       // user looks) shows the freshly-eaten bytes.
       _refreshQuota();

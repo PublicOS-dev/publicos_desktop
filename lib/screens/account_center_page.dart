@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:publicos_desktop/widgets/horizontal_wheel.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +17,9 @@ import 'package:publicos_desktop/utils/glass_sheet_dialog.dart';
 import 'package:publicos_desktop/widgets/domain_store_sheet.dart';
 import 'package:publicos_desktop/widgets/citizenship_claim_sheet.dart';
 import 'package:publicos_desktop/widgets/system_app_action_button.dart';
+import 'package:publicos_desktop/widgets/growing_list.dart';
+import 'package:publicos_desktop/widgets/recovery_minimum.dart';
+import 'package:publicos_desktop/widgets/recovery_vote.dart';
 import 'package:publicos_desktop/widgets/renounce_citizenship_dialogs.dart';
 import 'package:publicos_desktop/widgets/clear_records_dialogs.dart';
 import 'package:publicos_desktop/widgets/network_access_sheets.dart'
@@ -81,6 +86,7 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
   List<Contact> _myRecoveryContacts = [];
   int _myRecoveryThreshold = 0;
   bool _isAddingRecoveryContact = false;
+  bool _isSavingRecoveryMinimum = false;
 
   // Accent colour, persisted as an on-chain `color` settings record.
   // `_accentColor` is what's on chain; `_stagedAccent` is the unsaved pick.
@@ -110,10 +116,14 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
   Contact? _recoveryTargetContact;
   bool _isCheckingRecovery = false;
   bool _isRecoveryContactForTarget = false;
-  int _recoveryThreshold = 0;
-  Map<String, dynamic>? _activeRecoverySession;
-  bool _isStartingRecovery = false;
-  bool _isCastingVote = false;
+  RecoveryStatus? _recoveryStatus;
+
+  /// Open votes of people who have me as a contact; found by the chain, nobody
+  /// has to look for them.
+  List<({RecoveryStatus status, Contact contact})> _openRecoveries = const [];
+
+  /// The selected friend's vote is over, and the chain was asked again since.
+  bool _recoveryVoteEnded = false;
   String? _recoveryError;
 
   // Collapsible groups (the Services / Settings grammar): one open
@@ -171,6 +181,7 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
       return;
     }
     final myAddress = EthereumAddress.fromHex(myAddrHex);
+    unawaited(_loadOpenRecoveries());
 
     try {
       final results = await Future.wait([
@@ -246,6 +257,40 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
       }
     } catch (_) {
       if (mounted && !silent) setState(() => _isLoading = false);
+    }
+  }
+
+  /// The vote on screen ended with my answer. The label stays until the chain
+  /// is asked again: another friend may have a vote open.
+  Future<void> _recheckVotes(EthereumAddress ended) async {
+    var read = await _loadOpenRecoveries();
+    if (mounted && read && _openRecoveries.any((r) => r.status.account == ended)) {
+      // the node that answered had not seen my vote yet
+      await Future.delayed(const Duration(seconds: 3));
+      if (mounted) read = await _loadOpenRecoveries();
+    }
+    if (mounted && read && _recoveryStatus?.account == ended) {
+      setState(() => _recoveryVoteEnded = true);
+    }
+  }
+
+  /// False when the chain could not be read: the list stays as it was.
+  Future<bool> _loadOpenRecoveries() async {
+    try {
+      final open = await PublicOSRecovery.getOpenRecoveriesForMe();
+      final rows = await Future.wait(open.map((r) async {
+        Contact contact;
+        try {
+          contact = await PublicOSContacts.fetchContact(r.account);
+        } catch (_) {
+          contact = recoveryStandIn(r.account);
+        }
+        return (status: r, contact: contact);
+      }));
+      if (mounted) setState(() => _openRecoveries = rows);
+      return true;
+    } catch (_) {
+      return false; // the search by hand is still there
     }
   }
 
@@ -559,7 +604,8 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
       _isCheckingRecovery = true;
       _recoveryError = null;
       _isRecoveryContactForTarget = false;
-      _activeRecoverySession = null;
+      _recoveryStatus = null;
+      _recoveryVoteEnded = false;
     });
 
     try {
@@ -575,25 +621,12 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
       }
       final myAddress = EthereumAddress.fromHex(myAddrHex);
 
-      final results = await Future.wait([
-        PublicOSRecovery.getAccountRecoveryContacts(targetAddress),
-        PublicOSRecovery.getActiveRecoverySession(targetAddress),
-      ]);
-
-      final recoveryInfo =
-          results[0] as ({List<EthereumAddress> contacts, int threshold});
-      final session = results[1] as Map<String, dynamic>?;
-
-      final isContact = recoveryInfo.contacts.any(
-        (c) =>
-            c.eip55With0x.toLowerCase() == myAddress.eip55With0x.toLowerCase(),
-      );
+      final status = await PublicOSRecovery.getRecoveryStatus(targetAddress);
 
       if (mounted) {
         setState(() {
-          _isRecoveryContactForTarget = isContact;
-          _recoveryThreshold = recoveryInfo.threshold;
-          _activeRecoverySession = session;
+          _isRecoveryContactForTarget = status.contacts.contains(myAddress);
+          _recoveryStatus = status;
           _isCheckingRecovery = false;
         });
       }
@@ -649,98 +682,12 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
     );
   }
 
-  // ignore: unused_element
-  Future<void> _startRecovery(
-    EthereumAddress proposedSession, {
-    required BigInt deadline,
-    required Uint8List sig,
-  }) async {
-    final targetAddress = _recoveryTargetContact?.publicosAddress;
-    if (targetAddress == null || _isStartingRecovery) return;
-    final l10n = context.l10n;
-    setState(() => _isStartingRecovery = true);
-    try {
-      await HapticFeedback.lightImpact();
-      final success = await PublicOSRecovery.startRecoveryVote(
-        targetAccountAddress: targetAddress,
-        proposedSessionAddress: proposedSession,
-        deadline: deadline,
-        sig: sig,
-      );
-      if (success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(l10n.accountCenterRecoveryVoteStarted)),
-        );
-        await Future.delayed(const Duration(seconds: 3));
-        await _checkRecoveryStatus(_recoveryTargetContact!);
-      } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(localizedError(context.l10n, PublicOS.lastError,
-                fallback: context.l10n.revertRecoveryFailed)),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(localizedError(context.l10n, e))),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isStartingRecovery = false);
-    }
-  }
-
-  Future<void> _castVote(bool voteToAdd) async {
-    final targetAddress = _recoveryTargetContact?.publicosAddress;
-    if (targetAddress == null || _isCastingVote) return;
-    final l10n = context.l10n;
-    setState(() => _isCastingVote = true);
-    try {
-      await HapticFeedback.lightImpact();
-      final success = await PublicOSRecovery.castRecoveryVote(
-        targetAccountAddress: targetAddress,
-        voteToAdd: voteToAdd,
-      );
-      if (success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              voteToAdd
-                  ? l10n.accountCenterVotedApprove
-                  : l10n.accountCenterVotedReject,
-            ),
-          ),
-        );
-        await Future.delayed(const Duration(seconds: 3));
-        await _checkRecoveryStatus(_recoveryTargetContact!);
-      } else if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(localizedError(context.l10n, PublicOS.lastError,
-                fallback: context.l10n.errCastVoteFailed)),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(localizedError(context.l10n, e))),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isCastingVote = false);
-    }
-  }
-
   void _clearRecoverySelection() {
     setState(() {
       _recoveryTargetContact = null;
       _isCheckingRecovery = false;
       _isRecoveryContactForTarget = false;
-      _recoveryThreshold = 0;
-      _activeRecoverySession = null;
+      _recoveryStatus = null;
       _recoveryError = null;
     });
   }
@@ -795,8 +742,46 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
     }
   }
 
+  /// How many of my recovery contacts must agree; one tx, then a full reload.
+  Future<void> _saveRecoveryMinimum(int minimum) async {
+    if (_isSavingRecoveryMinimum) return;
+    final l10n = context.l10n;
+    setState(() {
+      _isSavingRecoveryMinimum = true;
+      _actionStatus = l10n.recoveryMinSaving;
+    });
+    try {
+      final success = await PublicOSRecovery.setRecoveryThreshold(minimum);
+      if (!mounted) return;
+      if (success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.recoveryMinSaved(minimum, _myRecoveryContacts.length))),
+        );
+        await _loadData(silent: true);
+      } else {
+        _errorSnack(PublicOS.lastError, (l) => l.errRecoveryMinimumFailed);
+      }
+    } catch (e) {
+      _errorSnack(e, (l) => l.errRecoveryMinimumFailed);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSavingRecoveryMinimum = false;
+          _actionStatus = null;
+        });
+      }
+    }
+  }
+
   Future<void> _removeRecoveryContact(EthereumAddress contactAddress) async {
     final l10n = context.l10n;
+    // the contract keeps at least as many contacts as must agree
+    if (_myRecoveryThreshold > 0 && _myRecoveryContacts.length <= _myRecoveryThreshold) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(_myRecoveryContacts.length == 1 ? l10n.recoveryMinRemoveLast : l10n.recoveryMinRemoveLower),
+      ));
+      return;
+    }
     final tokens = GlassTokens.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
@@ -1159,21 +1144,6 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
     return '${address.substring(0, 8)}...${address.substring(address.length - 6)}';
   }
 
-  String _formatExpiration(int timestamp) {
-    final l10n = context.l10n;
-    final expiration = DateTime.fromMillisecondsSinceEpoch(timestamp * 1000);
-    final now = DateTime.now();
-    if (expiration.isBefore(now)) return l10n.accountCenterExpired;
-    final diff = expiration.difference(now);
-    if (diff.inDays > 0) {
-      return l10n.accountCenterRemainingDays(diff.inDays, diff.inHours % 24);
-    }
-    if (diff.inHours > 0) {
-      return l10n.accountCenterRemainingHours(diff.inHours, diff.inMinutes % 60);
-    }
-    return l10n.accountCenterRemainingMinutes(diff.inMinutes);
-  }
-
   // ──────────────────────────────────────────────────────────────────────
   // Build
   // ──────────────────────────────────────────────────────────────────────
@@ -1415,6 +1385,17 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: section,
             ),
+        // What the social provider keeps, apart from the records on chain below.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: _group(
+            tokens,
+            id: 'deleteData',
+            icon: Icons.delete_forever_rounded,
+            title: l10n.accountCenterDeleteDataSection,
+            children: [_buildDeleteDataCard(tokens)],
+          ),
+        ),
         // Delete all records: the very bottom, every individual.
         // Orange, two dialogs and a wait.
         Padding(
@@ -1752,15 +1733,17 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
   /// Header pill for the friend-recovery group, by the card's branch.
   Widget? _helpRecoverPill(GlassTokens tokens) {
     final l10n = context.l10n;
+    // any friend's open vote, whoever is selected
+    if (_openRecoveries.isNotEmpty ||
+        (_recoveryStatus?.vote != null && !_recoveryVoteEnded)) {
+      return _pillBadge(
+          tokens, l10n.accountCenterActiveVote, tokens.fallbackAccent);
+    }
     if (_recoveryTargetContact == null ||
         _isCheckingRecovery ||
         _recoveryError != null ||
         !_isRecoveryContactForTarget) {
       return null;
-    }
-    if (_activeRecoverySession != null) {
-      return _pillBadge(
-          tokens, l10n.accountCenterActiveVote, tokens.fallbackAccent);
     }
     return _pillBadge(tokens, l10n.accountCenterTrusted, tokens.connectedAccent);
   }
@@ -1909,6 +1892,52 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
         ),
       ],
     );
+  }
+
+  /// Everything the social provider keeps of this account, deleted in one go.
+  Widget _buildDeleteDataCard(GlassTokens tokens) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.accountCenterDeleteDataBody,
+          style: TextStyle(
+            fontFamily: 'SpaceGrotesk',
+            color: tokens.textDim,
+            fontSize: 13,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 14),
+        SystemAppActionButton(
+          label: l10n.accountCenterDeleteDataButton,
+          icon: Icons.delete_forever_rounded,
+          onTap: _actionStatus == null ? _deleteAllMyData : null,
+          accent: tokens.fallbackAccent,
+        ),
+      ],
+    );
+  }
+
+  Future<void> _deleteAllMyData() async {
+    final l10n = context.l10n;
+    if (!await confirmDeleteAllMyData(context) || !mounted) return;
+    setState(() => _actionStatus = l10n.deleteDataWorking);
+    var done = false;
+    try {
+      await PublicOSSsp.deleteAllMyData();
+      done = true;
+    } catch (e) {
+      debugPrint('[account center] delete all my data: $e');
+    } finally {
+      if (mounted) setState(() => _actionStatus = null);
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(done ? l10n.deleteDataDone : l10n.deleteDataFailed)),
+    );
+    if (done) await _loadData();
   }
 
   /// Erase every record of this account. Two dialogs in
@@ -2357,22 +2386,21 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
             l10n.acctSettingsAddTrustedContactsHint,
           ),
         ] else ...[
-          if (_myRecoveryThreshold > 0)
-            _infoChip(
-              tokens,
-              Icons.info_outline_rounded,
-              l10n.acctSettingsRecoveryThreshold(
-                _myRecoveryThreshold,
-                _myRecoveryContacts.length,
-              ),
-            ),
-          const SizedBox(height: 12),
           ..._myRecoveryContacts.map(
             (contact) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: _myRecoveryContactTile(tokens, contact),
             ),
           ),
+          if (_myRecoveryThreshold > 0) ...[
+            const SizedBox(height: 4),
+            RecoveryMinimumCard(
+              contacts: _myRecoveryContacts,
+              minimum: _myRecoveryThreshold,
+              busy: _isSavingRecoveryMinimum,
+              onSave: _saveRecoveryMinimum,
+            ),
+          ],
         ],
         const SizedBox(height: 6),
         SystemAppActionButton(
@@ -2650,6 +2678,29 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
     );
   }
 
+  /// The votes waiting for me, the one that ends first on top.
+  Widget _openRecoveriesList(GlassTokens tokens) {
+    final me = PublicOS.myPublicosAddress;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _miniLabel(tokens, context.l10n.recoveryVoteOpenOnes),
+          for (final row in _openRecoveries) ...[
+            const SizedBox(height: 8),
+            OpenRecoveryRow(
+              status: row.status,
+              contact: row.contact,
+              me: me == null ? null : EthereumAddress.fromHex(me),
+              onTap: () => _checkRecoveryStatus(row.contact),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildRecoveryCard(GlassTokens tokens) {
     final l10n = context.l10n;
     final target = _recoveryTargetContact;
@@ -2657,8 +2708,9 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
     // No contact selected
     if (target == null) {
       return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          GrowIn(child: _openRecoveries.isEmpty ? null : _openRecoveriesList(tokens)),
           _infoChip(
             tokens,
             Icons.info_outline_rounded,
@@ -2810,97 +2862,31 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
       );
     }
 
-    // Active recovery session
-    if (_activeRecoverySession != null) {
-      final session = _activeRecoverySession!;
-      final addVotes = session['addVotesCount'] as int? ?? 0;
-      final cancelVotes = session['cancelVotesCount'] as int? ?? 0;
-      final threshold =
-          session['requiredThreshold'] as int? ?? _recoveryThreshold;
-      final expirationTs = session['expirationTimestamp'] as int? ?? 0;
-      final proposedSession =
-          session['proposedSessionAddress'] as String? ?? '';
-      final isExpired = expirationTs > 0 &&
-          DateTime.fromMillisecondsSinceEpoch(expirationTs * 1000)
-              .isBefore(DateTime.now());
-
+    // An open vote
+    final status = _recoveryStatus;
+    if (status?.vote != null) {
+      final me = PublicOS.myPublicosAddress;
       return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _recoveryContactRow(tokens, target),
           const SizedBox(height: 12),
-          _kvRow(tokens, l10n.accountCenterProposed,
-              _truncateAddress(proposedSession)),
-          const SizedBox(height: 6),
-          _kvRow(
-            tokens,
-            l10n.accountCenterVotes,
-            l10n.accountCenterVotesValue(addVotes, cancelVotes, threshold),
+          RecoveryVotePanel(
+            key: ValueKey((status!.account, status.vote!.newSession)),
+            status: status,
+            name: target.displayName,
+            me: me == null ? null : EthereumAddress.fromHex(me),
+            onEnded: (_) => _recheckVotes(status.account),
           ),
-          if (expirationTs > 0) ...[
-            const SizedBox(height: 6),
-            _kvRow(tokens, l10n.accountCenterExpires,
-                _formatExpiration(expirationTs)),
-          ],
-          if (isExpired) ...[
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: tokens.fallbackAccent.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.timer_off_rounded,
-                    color: tokens.fallbackAccent,
-                    size: 16,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    l10n.accountCenterSessionExpired,
-                    style: TextStyle(
-                      fontFamily: 'SpaceGrotesk',
-                      fontSize: 12,
-                      color: tokens.fallbackAccent,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
           const SizedBox(height: 14),
-          if (isExpired)
-            SystemAppActionButton(
-              label: l10n.accountCenterChangeFriend,
-              icon: Icons.swap_horiz_rounded,
-              onTap: _showRecoveryContactSearchSheet,
-            )
-          else
-            Row(
-              children: [
-                Expanded(
-                  child: SystemAppActionButton(
-                    label: _isCastingVote
-                        ? l10n.accountCenterVoting
-                        : l10n.accountCenterApprove,
-                    icon: Icons.check_circle_rounded,
-                    onTap: _isCastingVote ? null : () => _castVote(true),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: SystemAppActionButton(
-                    label: _isCastingVote
-                        ? l10n.accountCenterVoting
-                        : l10n.accountCenterReject,
-                    icon: Icons.cancel_rounded,
-                    onTap: _isCastingVote ? null : () => _castVote(false),
-                  ),
-                ),
-              ],
-            ),
+          SystemAppActionButton(
+            label: l10n.accountCenterChange,
+            icon: Icons.swap_horiz_rounded,
+            onTap: () {
+              _clearRecoverySelection();
+              _loadOpenRecoveries();
+            },
+          ),
         ],
       );
     }
@@ -2912,7 +2898,7 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
         _recoveryContactRow(tokens, target),
         const SizedBox(height: 12),
         _kvRow(tokens, l10n.accountCenterThreshold,
-            l10n.accountCenterThresholdValue(_recoveryThreshold)),
+            l10n.accountCenterThresholdValue(_recoveryStatus?.minimum ?? 0)),
         const SizedBox(height: 10),
         _infoChip(
           tokens,
@@ -2920,28 +2906,17 @@ class _AccountCenterPageState extends State<AccountCenterPage> {
           l10n.accountCenterNoActiveSession,
         ),
         const SizedBox(height: 14),
-        Row(
-          children: [
-            Expanded(
-              child: SystemAppActionButton(
-                label: _isStartingRecovery
-                    ? l10n.accountCenterStarting
-                    : l10n.accountCenterStartRecoveryAction,
-                icon: _isStartingRecovery
-                    ? Icons.hourglass_top_rounded
-                    : Icons.restore_rounded,
-                onTap: _isStartingRecovery ? null : _showStartRecoverySheet,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: SystemAppActionButton(
-                label: l10n.accountCenterChange,
-                icon: Icons.swap_horiz_rounded,
-                onTap: _showRecoveryContactSearchSheet,
-              ),
-            ),
-          ],
+        // one over the other: side by side the first broke into two lines
+        SystemAppActionButton(
+          label: l10n.accountCenterStartRecoveryAction,
+          icon: Icons.restore_rounded,
+          onTap: _showStartRecoverySheet,
+        ),
+        const SizedBox(height: 10),
+        SystemAppActionButton(
+          label: l10n.accountCenterChange,
+          icon: Icons.swap_horiz_rounded,
+          onTap: _showRecoveryContactSearchSheet,
         ),
       ],
     );

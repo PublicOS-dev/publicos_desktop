@@ -287,6 +287,10 @@ class _DraftMedia {
   /// The door the file is behind today.
   bool isPrivate;
 
+  /// The server already had this file (`MediaFile.reused`), so another post
+  /// or a profile may show it: it is copied to the other door, never moved.
+  bool reused = false;
+
   /// 0..1 while uploading, 1 once done.
   double progress = 0;
 
@@ -849,12 +853,7 @@ class _ComposePostPageState extends State<ComposePostPage> {
           (_isEdit
               ? context.l10n.composePostPageFailedUpdate
               : context.l10n.composePostPageFailedPublish);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(msg),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      handleWriteError(context, response.error ?? msg, fallbackMessage: msg);
       return;
     }
     if (!_isChannelLocked && _channel != null) {
@@ -953,6 +952,7 @@ class _ComposePostPageState extends State<ComposePostPage> {
     }
 
     PostMedia? uploaded;
+    var reused = false;
     Map<String, dynamic>? error;
     try {
       // The pixels (and a video's frame 0) first: they travel in the signed
@@ -983,8 +983,10 @@ class _ComposePostPageState extends State<ComposePostPage> {
           serverAddress: server,
           mimeType: mimeType,
           onProgress: onProgress,
+          reuseExisting: true,
         );
         if (resp.success && resp.data != null) {
+          reused = resp.data!.reused;
           uploaded = resp.data!.toPostMedia(width: m.width, height: m.height);
         } else {
           error = resp.error;
@@ -1004,9 +1006,10 @@ class _ComposePostPageState extends State<ComposePostPage> {
       if (error?['code'] == 'QUOTA_EXCEEDED') {
         _showQuotaExceeded(error, server);
       } else {
-        _showError(error?['message'] as String? ??
+        final msg = error?['message'] as String? ??
             error?['code'] as String? ??
-            context.l10n.composePostPageUploadFailed);
+            context.l10n.composePostPageUploadFailed;
+        handleWriteError(context, error ?? msg, fallbackMessage: msg);
       }
       return false;
     }
@@ -1014,6 +1017,7 @@ class _ComposePostPageState extends State<ComposePostPage> {
       m.url = up.url;
       m.media = up;
       m.isPrivate = toPrivate;
+      m.reused = reused;
       m.server = server;
       if (up.mimeType.isNotEmpty) m.mimeType = up.mimeType;
       m.progress = 1;
@@ -1089,7 +1093,9 @@ class _ComposePostPageState extends State<ComposePostPage> {
     for (final m in stale) {
       if (!mounted) return false;
       setState(() => _saveStatus = context.l10n.composePostPageStatusMoving);
-      var reupload = (m.server ?? '') != (target.server ?? '');
+      // A reused file stays where it is: its post gets its own private copy.
+      var reupload =
+          m.reused || (m.server ?? '') != (target.server ?? '');
       if (!reupload) {
         FeedServerApiResponse<MovedMedia> r;
         try {
@@ -1133,9 +1139,10 @@ class _ComposePostPageState extends State<ComposePostPage> {
           continue;
         }
         if (r.error?['code'] != 'ROUTE_MISSING') {
-          _showError(r.error?['message'] as String? ??
+          final msg = r.error?['message'] as String? ??
               r.error?['code'] as String? ??
-              context.l10n.composePostPageMoveFailed);
+              context.l10n.composePostPageMoveFailed;
+          handleWriteError(context, r.error ?? msg, fallbackMessage: msg);
           return false;
         }
         reupload = true; // an older SSP without the move route
@@ -2136,39 +2143,51 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = GlassTokens.of(context);
+    // The pills in their own row so a long feed name ellipsizes
+    // against the Post button instead of pushing it off the bar.
+    final pills = Row(
+      children: [
+        Flexible(child: channelPill),
+        const SizedBox(width: 6),
+        languagePill,
+        if (mediaPostToggle != null) ...[
+          const SizedBox(width: 8),
+          mediaPostToggle!,
+        ],
+      ],
+    );
+    // With large text they take a second line: beside the button the feed's
+    // name had no room left, and it says where the post goes.
+    final twoLines = MediaQuery.textScalerOf(context).scale(10) > 13;
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 6, 12, 8),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          IconButton(
-            icon: Icon(Icons.close_rounded, color: tokens.starkWhite),
-            onPressed: isSaving ? null : onClose,
+          Row(
+            children: [
+              IconButton(
+                icon: Icon(Icons.close_rounded, color: tokens.starkWhite),
+                onPressed: isSaving ? null : onClose,
+              ),
+              Expanded(child: twoLines ? const SizedBox.shrink() : pills),
+              const SizedBox(width: 8),
+              _PostButton(
+                enabled: canPost,
+                label: isEdit
+                    ? context.l10n.composePostPageSave
+                    : context.l10n.composePostPagePost,
+                isSaving: isSaving,
+                status: status,
+                onPressed: onPost,
+              ),
+            ],
           ),
-          // The pills in their own row so a long feed name ellipsizes
-          // against the Post button instead of pushing it off the bar.
-          Expanded(
-            child: Row(
-              children: [
-                Flexible(child: channelPill),
-                const SizedBox(width: 6),
-                languagePill,
-                if (mediaPostToggle != null) ...[
-                  const SizedBox(width: 8),
-                  mediaPostToggle!,
-                ],
-              ],
+          if (twoLines)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 0, 0),
+              child: pills,
             ),
-          ),
-          const SizedBox(width: 8),
-          _PostButton(
-            enabled: canPost,
-            label: isEdit
-                ? context.l10n.composePostPageSave
-                : context.l10n.composePostPagePost,
-            isSaving: isSaving,
-            status: status,
-            onPressed: onPost,
-          ),
         ],
       ),
     );
@@ -3098,37 +3117,41 @@ class _CommentPolicyBar extends StatelessWidget {
           children: [
             Icon(policy.icon, size: 16, color: accent),
             const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (requireVerified) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: accent.withValues(alpha: 0.4)),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        l10n.composePostPageBadgeCitizen,
+                        style: TextStyle(
+                          color: accent,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            if (requireVerified) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  border: Border.all(color: accent.withValues(alpha: 0.4)),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  l10n.composePostPageBadgeCitizen,
-                  style: TextStyle(
-                    color: accent,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
-                  ),
-                ),
-              ),
-            ],
-            const Spacer(),
             Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: accent),
           ],
         ),
@@ -3186,37 +3209,41 @@ class _ReactionPolicyBar extends StatelessWidget {
           children: [
             Icon(_icon, size: 16, color: accent),
             const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: accent,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
+            Expanded(
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  if (requireVerified) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: accent.withValues(alpha: 0.4)),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        l10n.composePostPageBadgeCitizen,
+                        style: TextStyle(
+                          color: accent,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            if (requireVerified) ...[
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(
-                  border: Border.all(color: accent.withValues(alpha: 0.4)),
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  l10n.composePostPageBadgeCitizen,
-                  style: TextStyle(
-                    color: accent,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1,
-                  ),
-                ),
-              ),
-            ],
-            const Spacer(),
             Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: accent),
           ],
         ),
@@ -3265,16 +3292,17 @@ class _CommentPolicySheetState extends State<_CommentPolicySheet> {
               padding: const EdgeInsets.fromLTRB(20, 16, 16, 8),
               child: Row(
                 children: [
-                  Text(
-                    context.l10n.composePostPageWhoCanReply,
-                    style: TextStyle(
-                      color: tokens.starkWhite,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.3,
+                  Expanded(
+                    child: Text(
+                      context.l10n.composePostPageWhoCanReply,
+                      style: TextStyle(
+                        color: tokens.starkWhite,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.3,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   IconButton(
                     icon: Icon(Icons.close_rounded, color: tokens.starkWhite),
                     onPressed: () => Navigator.pop(context),
@@ -3415,16 +3443,17 @@ class _ReactionPolicySheetState extends State<_ReactionPolicySheet> {
               padding: const EdgeInsets.fromLTRB(20, 16, 16, 8),
               child: Row(
                 children: [
-                  Text(
-                    context.l10n.composePostPageWhoCanReact,
-                    style: TextStyle(
-                      color: tokens.starkWhite,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.3,
+                  Expanded(
+                    child: Text(
+                      context.l10n.composePostPageWhoCanReact,
+                      style: TextStyle(
+                        color: tokens.starkWhite,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.3,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   IconButton(
                     icon: Icon(Icons.close_rounded, color: tokens.starkWhite),
                     onPressed: () => Navigator.pop(context),

@@ -194,18 +194,19 @@ class _BookmarkListsSheetState extends State<_BookmarkListsSheet> {
               padding: const EdgeInsets.fromLTRB(20, 8, 12, 4),
               child: Row(
                 children: [
-                  Text(
-                    widget.saveMode
-                        ? l10n.bookmarkListsTitleSave
-                        : l10n.bookmarkListsTitleBrowse,
-                    style: TextStyle(
-                      color: tokens.starkWhite,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.4,
+                  Expanded(
+                    child: Text(
+                      widget.saveMode
+                          ? l10n.bookmarkListsTitleSave
+                          : l10n.bookmarkListsTitleBrowse,
+                      style: TextStyle(
+                        color: tokens.starkWhite,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.4,
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   IconButton(
                     icon: Icon(Icons.close_rounded, color: tokens.starkWhite),
                     onPressed: () => Navigator.pop(context),

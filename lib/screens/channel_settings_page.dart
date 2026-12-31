@@ -60,6 +60,7 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
   List<WhitelistEntry> _friends = const []; // account-wide whitelist
   List<WhitelistEntry> _channelList = const []; // this channel's whitelist
   List<WhitelistEntry> _customList = const []; // the interaction list
+  bool _customLoaded = false; // an unread list is not an empty one
   List<PostPermissionEntry> _posters = const [];
   List<BanEntry> _bans = const [];
   List<FollowRequest> _requests = const [];
@@ -72,8 +73,9 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
   final Set<String> _bansBusy = {};
   final Set<String> _requestsBusy = {};
 
-  /// Which drawer is open (1..6, 0 = none). One at a time.
-  int _openDrawer = 1;
+  /// Which drawer is open (1..7, 0 = none). One at a time; all start closed,
+  /// except when the page is opened to answer read requests.
+  late int _openDrawer = widget.openRequests ? 1 : 0;
 
   /// Which list editors are expanded. Selecting an option turns the source
   /// on; the chevron is what opens the editor.
@@ -155,7 +157,10 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
       _listsLoading = false;
       if (results[0] != null) _friends = results[0] as List<WhitelistEntry>;
       if (results[1] != null) _channelList = results[1] as List<WhitelistEntry>;
-      if (results[2] != null) _customList = results[2] as List<WhitelistEntry>;
+      if (results[2] != null) {
+        _customList = results[2] as List<WhitelistEntry>;
+        _customLoaded = true;
+      }
       if (results[3] != null) {
         _posters = results[3] as List<PostPermissionEntry>;
       }
@@ -236,6 +241,16 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
           ? 'friends'
           : 'all';
 
+  /// Nobody but the owner gets through: the commenters list is on and empty.
+  /// The server has no setting of its own for this.
+  bool get _talkNobody =>
+      _talkAudience == 'own' && _customLoaded && _customList.isEmpty;
+
+  /// The radio that shows as picked. With the list's editor open an empty
+  /// list still reads as Custom: the owner is about to add someone.
+  String get _talkChoice =>
+      _talkNobody && !_openEditors.contains('custom') ? 'none' : _talkAudience;
+
   int get _pendingRequests => _requests.where((r) => r.isPending).length;
 
   // ---------------------------------------------------------------------------
@@ -299,6 +314,8 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
   /// exclusive here even though the switches stay independent for API
   /// callers. Custom's tick-your-readers panel subsumes any union.
   void _setTalkAudience(String v) {
+    // Custom opens its list, so an empty one can be filled right away.
+    if (v == 'own') setState(() => _openEditors.add('custom'));
     if (v == _talkAudience) return;
     _apply(() => PublicOSChannels.updateChannel(
           slug: _slug,
@@ -307,6 +324,89 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
           interactUseChannelList: false,
           serverAddress: _server,
         ));
+  }
+
+  /// "No one" = the commenters list on with nobody in it. People already on
+  /// it come off first, after asking, so nobody is let in halfway.
+  Future<void> _setTalkNobody() async {
+    if (_talkChoice == 'none' || _saving) return;
+    if (!_customLoaded) await _reloadCustomList();
+    if (!mounted) return;
+    if (!_customLoaded) {
+      handleWriteError(context, context.l10n.manageChannelPageUnknownError,
+          fallbackMessage: context.l10n.manageChannelPageUnknownError);
+      return;
+    }
+    if (_customList.isNotEmpty) {
+      if (await _confirmEmptyCustomList() != true || !mounted) return;
+      setState(() => _saving = true);
+      for (final e in List.of(_customList)) {
+        await _listRemove(
+          _customBusy,
+          e.address,
+          () => PublicOSChannels.removeFromInteractionList(
+              slug: _slug, address: e.address, serverAddress: _server),
+          () async {},
+        );
+        if (!mounted) return;
+      }
+      await _reloadCustomList();
+      if (!mounted) return;
+      setState(() => _saving = false);
+      // A removal that failed has said so; the audience stays as it was.
+      if (_customList.isNotEmpty) return;
+    }
+    setState(() => _openEditors.remove('custom'));
+    if (_talkAudience == 'own') return;
+    await _apply(() => PublicOSChannels.updateChannel(
+          slug: _slug,
+          interactUseFriends: false,
+          interactUseInteractionList: true,
+          interactUseChannelList: false,
+          serverAddress: _server,
+        ));
+  }
+
+  Future<bool?> _confirmEmptyCustomList() {
+    final tokens = GlassTokens.of(context);
+    final l10n = context.l10n;
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        constraints: const BoxConstraints(
+            minWidth: DialogWidth.min, maxWidth: DialogWidth.s),
+        backgroundColor: tokens.surfaceDeep,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: tokens.borderSubtle),
+        ),
+        title: Text(
+          l10n.chsTalkNoneTitle,
+          style: TextStyle(color: tokens.starkWhite),
+        ),
+        content: Text(
+          l10n.chsTalkNoneBody(_customList.length),
+          style: TextStyle(color: tokens.textDim, fontSize: 13, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child:
+                Text(l10n.dlgCancel, style: TextStyle(color: tokens.textDim)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              l10n.chsTalkNoneConfirm,
+              style: TextStyle(
+                color: tokens.starkWhite,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void _setTalkFilter(String tier) {
@@ -529,7 +629,12 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
   Future<void> _reloadCustomList() async {
     final r = await PublicOSChannels.listInteractionList(
         slug: _slug, serverAddress: _server);
-    if (mounted && r.success) setState(() => _customList = r.data ?? const []);
+    if (mounted && r.success) {
+      setState(() {
+        _customList = r.data ?? const [];
+        _customLoaded = true;
+      });
+    }
   }
 
   Future<void> _reloadPosters() async {
@@ -785,6 +890,7 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
   }
 
   String _hint3(AppLocalizations l10n) {
+    if (_talkNobody) return l10n.chsTalkNone;
     final String h;
     switch (_talkAudience) {
       case 'own':
@@ -1137,19 +1243,18 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
             ],
           ),
           const SizedBox(height: 4),
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 2,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _FieldLabel(text: l10n.chsFieldServer),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  host.isEmpty ? '—' : host,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: tokens.starkWhite, fontSize: 12.5),
-                ),
+              Text(
+                host.isEmpty ? '—' : host,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: tokens.starkWhite, fontSize: 12.5),
               ),
-              const SizedBox(width: 8),
               Text(
                 l10n.chsServerLocked,
                 style: TextStyle(color: tokens.textDim, fontSize: 10.5),
@@ -1173,6 +1278,18 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
   }) {
     final tokens = GlassTokens.of(context);
     final open = _openDrawer == n;
+    // With large text the answer goes under the title: side by side, a long
+    // word of the title broke in two.
+    final hintBelow = MediaQuery.textScalerOf(context).scale(10) > 13;
+    final hintText = Text(
+      hint,
+      textAlign: hintBelow ? TextAlign.left : TextAlign.right,
+      style: TextStyle(
+        color: tokens.textDim,
+        fontSize: 11.5,
+        height: 1.3,
+      ),
+    );
     return Container(
       decoration: BoxDecoration(
         border: Border(
@@ -1200,30 +1317,29 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
                     ),
                   ),
                   Expanded(
-                    child: Text(
-                      title,
-                      style: TextStyle(
-                        color: tokens.starkWhite,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                        fontFamily: 'SpaceGrotesk',
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            color: tokens.starkWhite,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            fontFamily: 'SpaceGrotesk',
+                          ),
+                        ),
+                        if (hintBelow) hintText,
+                      ],
                     ),
                   ),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.of(context).size.width * 0.42,
-                    ),
-                    child: Text(
-                      hint,
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                        color: tokens.textDim,
-                        fontSize: 11.5,
-                        height: 1.3,
+                  if (!hintBelow)
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.of(context).size.width * 0.42,
                       ),
+                      child: hintText,
                     ),
-                  ),
                   const SizedBox(width: 8),
                   AnimatedRotation(
                     turns: open ? 0.25 : 0,
@@ -1540,7 +1656,7 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
   // ---------------------------------------------------------------------------
 
   List<Widget> _buildTalkPanel(GlassTokens tokens, AppLocalizations l10n) {
-    final aud = _talkAudience;
+    final aud = _talkChoice;
     // The Custom panel has TWO MODES, decided by drawer 1's audience:
     // public read → search-and-add on the interaction list itself; gated
     // read → the whole live read audience enlisted with a tick per row.
@@ -1655,42 +1771,52 @@ class _ChannelSettingsPageState extends State<ChannelSettingsPage> {
             ],
           ),
         ),
-      _PanelSubHead(text: l10n.chsSubFilter),
-      _PanelNote(text: l10n.chsTalkFilterGrp),
       _OptionRow(
         kind: _OptionKind.radio,
-        on: _talkFilter == GateTier.standing,
-        label: l10n.chsFilterStanding,
-        sub: l10n.chsFilterStandingDefaultSub,
-        onTap: () => _setTalkFilter(GateTier.standing),
+        on: aud == 'none',
+        label: l10n.chsTalkNone,
+        sub: l10n.chsTalkNoneSub,
+        onTap: _setTalkNobody,
       ),
-      _OptionRow(
-        kind: _OptionKind.radio,
-        on: _talkFilter == GateTier.citizen,
-        label: l10n.chsFilterCitizen,
-        onTap: () => _setTalkFilter(GateTier.citizen),
-      ),
-      _OptionRow(
-        kind: _OptionKind.checkbox,
-        on: _splitReact,
-        label: l10n.chsTalkSplit,
-        sub: l10n.chsTalkSplitSub,
-        onTap: _toggleSplitReact,
-      ),
-      if (_splitReact) ...[
-        _PanelSubHead(text: l10n.chsSubReactions),
+      // With nobody let in there is no one left to filter.
+      if (aud != 'none') ...[
+        _PanelSubHead(text: l10n.chsSubFilter),
+        _PanelNote(text: l10n.chsTalkFilterGrp),
         _OptionRow(
           kind: _OptionKind.radio,
-          on: _reactFilter == GateTier.standing,
+          on: _talkFilter == GateTier.standing,
           label: l10n.chsFilterStanding,
-          onTap: () => _setReactFilter(GateTier.standing),
+          sub: l10n.chsFilterStandingDefaultSub,
+          onTap: () => _setTalkFilter(GateTier.standing),
         ),
         _OptionRow(
           kind: _OptionKind.radio,
-          on: _reactFilter == GateTier.citizen,
+          on: _talkFilter == GateTier.citizen,
           label: l10n.chsFilterCitizen,
-          onTap: () => _setReactFilter(GateTier.citizen),
+          onTap: () => _setTalkFilter(GateTier.citizen),
         ),
+        _OptionRow(
+          kind: _OptionKind.checkbox,
+          on: _splitReact,
+          label: l10n.chsTalkSplit,
+          sub: l10n.chsTalkSplitSub,
+          onTap: _toggleSplitReact,
+        ),
+        if (_splitReact) ...[
+          _PanelSubHead(text: l10n.chsSubReactions),
+          _OptionRow(
+            kind: _OptionKind.radio,
+            on: _reactFilter == GateTier.standing,
+            label: l10n.chsFilterStanding,
+            onTap: () => _setReactFilter(GateTier.standing),
+          ),
+          _OptionRow(
+            kind: _OptionKind.radio,
+            on: _reactFilter == GateTier.citizen,
+            label: l10n.chsFilterCitizen,
+            onTap: () => _setReactFilter(GateTier.citizen),
+          ),
+        ],
       ],
       // PublicOS Feed v1 interaction settings: what other
       // channels may do with these posts. On = `open`;

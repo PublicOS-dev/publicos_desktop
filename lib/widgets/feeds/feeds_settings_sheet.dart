@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:publicos_core/publicos_core.dart';
 
 import 'package:publicos_desktop/widgets/feeds/post_card.dart' show PostLayoutMode;
+import 'package:publicos_desktop/widgets/feeds/post_trim.dart';
 import 'package:publicos_desktop/widgets/feeds/feed_favicon.dart';
 import 'package:publicos_desktop/widgets/feeds/feeds_navigation_drawer.dart'
     show FeedsNavPrefs, FeedsView, exploreIcon, exploreViews;
@@ -22,7 +23,8 @@ import 'package:publicos_desktop/theme/glass_tokens.dart';
 /// `RssFeedsSettingsSheet` so saved values round-trip for existing users.
 const String _titleKey = 'rss_feeds_title_text_size';
 const String _bodyKey = 'rss_feeds_description_text_size';
-/// Combined summary+body character budget for feed cards. 0 = show full.
+/// Combined summary+body character budget for feed cards. 0 = show full;
+/// never set = [kPostTrimMaxChars].
 const String _trimKey = 'rss_feeds_trim_chars';
 /// `PostLayoutMode.name` (`compact` | `wide`). Missing or unrecognised → compact.
 const String _layoutKey = 'rss_feeds_layout_mode';
@@ -39,7 +41,7 @@ const String _layoutKey = 'rss_feeds_layout_mode';
 /// only one number to be right. Worth fixing upstream in the client too.
 const double kTitleDefault = 16;
 const double kBodyDefault = 15;
-const int kTrimDefault = 400;
+const int kTrimDefault = kPostTrimMaxChars;
 const PostLayoutMode kLayoutDefault = PostLayoutMode.compact;
 
 // Internal aliases so the rest of this file stays byte-identical to the client.
@@ -137,7 +139,8 @@ const double _trimMax = 1000;
 class FeedsSettingsView extends StatefulWidget {
   final double titleSize;
   final double bodySize;
-  final int? trimChars;
+  /// 0 = off.
+  final int trimChars;
   final PostLayoutMode layoutMode;
 
   /// The Landing group's rows: the reader's lists in drawer order, and each
@@ -146,7 +149,7 @@ class FeedsSettingsView extends StatefulWidget {
   final Map<int, ListFeed> singleFeedByListId;
   final ValueChanged<double> onTitleChanged;
   final ValueChanged<double> onBodyChanged;
-  final ValueChanged<int?> onTrimChanged;
+  final ValueChanged<int> onTrimChanged;
   final ValueChanged<PostLayoutMode> onLayoutChanged;
 
   /// Reader-wide auto-sign-in flipped (D4).
@@ -195,10 +198,10 @@ class _FeedsSettingsViewState extends State<FeedsSettingsView> {
 
   late double _title = widget.titleSize;
   late double _body = widget.bodySize;
-  late bool _trimEnabled = widget.trimChars != null && widget.trimChars! > 0;
+  late bool _trimEnabled = widget.trimChars > 0;
   late double _trimLength =
-      (widget.trimChars != null && widget.trimChars! > 0)
-          ? widget.trimChars!.toDouble().clamp(_trimMin, _trimMax)
+      widget.trimChars > 0
+          ? widget.trimChars.toDouble().clamp(_trimMin, _trimMax)
           : _trimDefault.toDouble();
   late PostLayoutMode _layout = widget.layoutMode;
   late double _readingWidth = widget.readingWidth;
@@ -214,7 +217,7 @@ class _FeedsSettingsViewState extends State<FeedsSettingsView> {
   double _myTip = TipPrefs.defaultAmount;
 
   /// The Settings page's accordion: one group open at a time, session-only.
-  String? _openGroup = 'layout';
+  String? _openGroup; // all start closed
 
   /// Where the Feeds tab lands, as stored ([FeedsNavPrefs.landing]).
   String? _landingRaw;
@@ -461,7 +464,7 @@ class _FeedsSettingsViewState extends State<FeedsSettingsView> {
   void _emitTrim() {
     final effective = _trimEnabled ? _trimLength.round() : 0;
     _saveTrim(effective);
-    widget.onTrimChanged(effective > 0 ? effective : null);
+    widget.onTrimChanged(effective);
   }
 
   @override
@@ -479,7 +482,7 @@ class _FeedsSettingsViewState extends State<FeedsSettingsView> {
       color: tokens.surfaceDeep,
       child: SafeArea(
         top: false,
-        child: Column(
+        child: LayoutBuilder(builder: (context, sheet) => Column(
           mainAxisSize: MainAxisSize.max,
           children: [
             Padding(
@@ -505,10 +508,17 @@ class _FeedsSettingsViewState extends State<FeedsSettingsView> {
               ),
             ),
             // ---- Pinned header: preview always visible ----
-            _PreviewCard(
-              titleSize: _title,
-              bodySize: _body,
-              layoutMode: _layout,
+            // At most half the sheet: with large text the rest of it scrolls
+            // inside, so the controls below always have room.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: sheet.maxHeight * 0.5),
+              child: SingleChildScrollView(
+                child: _PreviewCard(
+                  titleSize: _title,
+                  bodySize: _body,
+                  layoutMode: _layout,
+                ),
+              ),
             ),
             // ---- Scrollable controls (everything below the preview) ----
             // Expanded fills the remaining sheet height; the controller is
@@ -732,7 +742,7 @@ class _FeedsSettingsViewState extends State<FeedsSettingsView> {
                           setState(() {
                             _title = _titleDefault;
                             _body = _bodyDefault;
-                            _trimEnabled = false;
+                            _trimEnabled = true;
                             _trimLength = _trimDefault.toDouble();
                             _layout = _layoutDefault;
                             _readingWidth = kReadingWidthDefault;
@@ -745,7 +755,7 @@ class _FeedsSettingsViewState extends State<FeedsSettingsView> {
                           _setVideoAutoplay(true);
                           _saveTitle(_titleDefault);
                           _saveBody(_bodyDefault);
-                          _saveTrim(0);
+                          _saveTrim(_trimDefault);
                           _saveLayout(_layoutDefault);
                           _saveReadingWidth(kReadingWidthDefault);
                           widget.onReadingWidthChanged(kReadingWidthDefault);
@@ -754,7 +764,7 @@ class _FeedsSettingsViewState extends State<FeedsSettingsView> {
                           }
                           widget.onTitleChanged(_titleDefault);
                           widget.onBodyChanged(_bodyDefault);
-                          widget.onTrimChanged(null);
+                          widget.onTrimChanged(_trimDefault);
                           widget.onLayoutChanged(_layoutDefault);
                         },
                       ),
@@ -764,7 +774,7 @@ class _FeedsSettingsViewState extends State<FeedsSettingsView> {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }
@@ -888,7 +898,7 @@ class _PreviewCardState extends State<_PreviewCard> {
         ),
         const SizedBox(height: 3),
         _PreviewFeedContextSubtitle(
-          feedName: 'Zocalo',
+          feedName: 'Newsletter',
           foundAtContact: contact,
           foundAtDisplayName: displayName,
           tokens: tokens,

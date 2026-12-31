@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:publicos_desktop/widgets/feeds/channel_tab_dialog.dart';
+import 'package:publicos_desktop/widgets/feeds/post_trim.dart';
 import 'package:publicos_core/publicos_core.dart';
 import 'package:flutter/material.dart';
 import 'package:publicos_desktop/widgets/feeds/header_slot.dart';
@@ -345,9 +346,9 @@ class FeedsPaneState extends State<FeedsPane> {
   // drift.
   double _titleTextSize = kTitleDefault;
   double _descriptionTextSize = kBodyDefault;
-  // Trim-long-posts setting. null = show full; positive int = char budget
+  // Trim-long-posts setting. 0 = show full; positive int = char budget
   // applied across summary + body in PostCard.
-  int? _trimChars;
+  int _trimChars = kPostTrimMaxChars;
   // Reading layout — compact (default microblog) or wide (flat-padded body).
   // Lives next to font sizes so the settings sheet edits a single bag.
   PostLayoutMode _layoutMode = kLayoutDefault;
@@ -719,10 +720,7 @@ class FeedsPaneState extends State<FeedsPane> {
           if (descSizeRecord != null) {
             _descriptionTextSize = double.parse(descSizeRecord.value);
           }
-          if (trimRecord != null) {
-            final parsed = int.tryParse(trimRecord.value);
-            _trimChars = (parsed != null && parsed > 0) ? parsed : null;
-          }
+          _trimChars = postTrimFrom(trimRecord?.value);
           if (layoutRecord != null) {
             _layoutMode = parsePostLayoutMode(layoutRecord.value);
           }
@@ -1009,7 +1007,7 @@ class FeedsPaneState extends State<FeedsPane> {
   Future<List<FeedList>> _ensureDefaultList(List<FeedList> fetched) async {
     if (fetched.isNotEmpty) return fetched;
     try {
-      final created = await PublicOSFeedLists.createList(
+      final created = await PublicOSFeedLists.ensureList(
         _defaultListName,
         icon: _defaultListIcon,
       );

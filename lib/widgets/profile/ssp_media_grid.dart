@@ -356,13 +356,20 @@ class SspMediaGridActionTile extends StatelessWidget {
             children: [
               Icon(icon, size: 22, color: tokens.textDim),
               const SizedBox(height: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: 'SpaceGrotesk',
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: tokens.textDim,
+              // the tile keeps its size: a word too wide for it gets smaller
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontFamily: 'SpaceGrotesk',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: tokens.textDim,
+                    ),
+                  ),
                 ),
               ),
             ],

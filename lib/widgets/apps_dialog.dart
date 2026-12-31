@@ -73,16 +73,17 @@ class _AppsDialog extends StatelessWidget {
         children: [
           Icon(Icons.apps_rounded, color: tokens.connectedAccent, size: 20),
           const SizedBox(width: 10),
-          Text(
-            'APPS',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 2,
-              color: tokens.starkWhite,
+          Expanded(
+            child: Text(
+              'APPS',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 2,
+                color: tokens.starkWhite,
+              ),
             ),
           ),
-          const Spacer(),
           IconButton(
             tooltip: 'Close',
             icon: Icon(Icons.close_rounded, size: 19, color: tokens.textDim),

@@ -8,7 +8,7 @@ import 'package:zero_cached_video/zero_cached_video.dart';
 ///
 /// No settings consultation — bytes are already in memory, so the
 /// auto-load gate that `PublicOSVideo` enforces for URL-based videos
-/// doesn't apply (we already paid the data cost). Use this for XMTP
+/// doesn't apply (we already paid the data cost). Use this for message
 /// attachments and any other in-memory video payload.
 ///
 /// Discipline: never construct `ZeroBytesVideo` or `VideoPlayerController`

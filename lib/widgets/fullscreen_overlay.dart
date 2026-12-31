@@ -71,14 +71,18 @@ class FullscreenOverlay extends StatelessWidget {
   }
 
   /// Blocking overlay variant for operations with unknown timing/behavior:
-  /// rain widget tucked bottom-right, status legend dead-center. Used by
-  /// the XMTP backup/restore flow where we don't want the user touching the
-  /// UI while the local DB is being written.
+  /// rain widget tucked bottom-right, status legend dead-center. For a flow
+  /// where we don't want the user touching the UI while the local DB is
+  /// being written. [onCancel] adds a button under
+  /// the text; the controller's `hideCancel` takes it away.
   static TransactionOverlayController showBlocking(
     BuildContext context,
-    String initialMessage,
-  ) {
+    String initialMessage, {
+    VoidCallback? onCancel,
+    String cancelLabel = '',
+  }) {
     final messageNotifier = ValueNotifier<String>(initialMessage);
+    final canCancel = ValueNotifier<bool>(onCancel != null);
     final navigator = Navigator.of(context);
 
     navigator.push(PageRouteBuilder(
@@ -88,24 +92,51 @@ class FullscreenOverlay extends StatelessWidget {
       reverseTransitionDuration: const Duration(milliseconds: 300),
       pageBuilder: (context, animation, secondaryAnimation) => FullscreenOverlay(
         dismissible: false,
-        opacity: 0.7,
+        opacity: 0.96,
         child: Stack(
           children: [
             Center(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 32),
-                child: ValueListenableBuilder<String>(
-                  valueListenable: messageNotifier,
-                  builder: (context, message, _) => Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      height: 1.4,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ValueListenableBuilder<String>(
+                      valueListenable: messageNotifier,
+                      builder: (context, message, _) => Text(
+                        message,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          height: 1.4,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (onCancel != null)
+                      ValueListenableBuilder<bool>(
+                        valueListenable: canCancel,
+                        // Keeps its place when hidden, so the text stays put.
+                        builder: (context, shown, _) => Visibility(
+                          visible: shown,
+                          maintainSize: true,
+                          maintainAnimation: true,
+                          maintainState: true,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 24),
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                side: const BorderSide(color: Colors.white54),
+                              ),
+                              onPressed: onCancel,
+                              child: Text(cancelLabel),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -128,8 +159,10 @@ class FullscreenOverlay extends StatelessWidget {
           navigator.pop();
         }
         messageNotifier.dispose();
+        canCancel.dispose();
       },
       updateMessage: (msg) => messageNotifier.value = msg,
+      hideCancel: () => canCancel.value = false,
     );
   }
 
@@ -149,8 +182,14 @@ class TransactionOverlayController {
   final VoidCallback dismiss;
   final void Function(String) updateMessage;
 
+  /// Takes the cancel button away; nothing on an overlay without one.
+  final VoidCallback hideCancel;
+
   TransactionOverlayController._({
     required this.dismiss,
     required this.updateMessage,
+    this.hideCancel = _nothing,
   });
+
+  static void _nothing() {}
 }

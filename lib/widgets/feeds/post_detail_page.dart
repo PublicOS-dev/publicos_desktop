@@ -325,7 +325,16 @@ class _PostDetailPageState extends State<PostDetailPage> {
       );
       if (!mounted) return;
       final deleted =
-          comment.copyWith(content: '[deleted]', isDeleted: true);
+          // As the server now holds it: no text and no author.
+          comment.copyWith(
+        content: '[deleted]',
+        isDeleted: true,
+        accountAddress: '',
+        username: '',
+        signerAddress: '',
+        signedObject: '',
+        contentSignature: '',
+      );
       setState(() {
         _comments = _updateCommentInList(_comments, deleted);
       });

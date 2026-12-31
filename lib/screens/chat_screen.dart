@@ -3,14 +3,19 @@ import 'dart:convert';
 import 'package:publicos_core/publicos_core.dart';
 import 'package:publicos_desktop/widgets/messages/a2ui_chat_surfaces.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:publicos_desktop/widgets/message_input.dart';
 import 'package:publicos_desktop/widgets/messages/date_separator.dart';
+import 'package:publicos_desktop/widgets/messages/end_anchored_scroll.dart';
 import 'package:publicos_desktop/widgets/messages/message_widget.dart';
 import 'package:publicos_desktop/widgets/messages/message_arrival.dart';
+import 'package:publicos_desktop/widgets/messages/message_spots.dart';
+import 'package:publicos_desktop/widgets/messages/write_gate.dart';
 import 'package:publicos_desktop/widgets/messages/group_event_line.dart';
 import 'package:publicos_desktop/widgets/messages/debug_chat_view.dart';
 import 'package:publicos_desktop/widgets/chat_appearance.dart';
 import 'package:publicos_desktop/widgets/messages/conversation_settings_sheet.dart';
+import 'package:publicos_desktop/screens/contact_settings/group_chat_settings.dart';
 import 'package:publicos_desktop/widgets/phigital_loading_widget.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/widgets/error/error_l10n.dart';
@@ -19,15 +24,7 @@ import 'package:publicos_desktop/theme/glass_tokens.dart';
 
 class SimpleChatScreen extends StatefulWidget {
   final Contact? contact; // New input for the contact
-  final String? inboxId; // Peer inbox ID for DMs
-  final String? topic;   // Defensive fallback for DM-via-notification taps
-                         // when [inboxId] resolution didn't populate (e.g.
-                         // browser failed Phase-1/Phase-2 propagation).
-                         // Group chats carry their topic on the Contact;
-                         // this field is for the DM case only.
-  final VoidCallback? onActiveKeyChanged; // Bubbled from the input bar when the
-                         // user switches the active XMTP key — lets the host
-                         // (Browser) re-check self-chat and redirect to profile.
+  final String? inboxId; // The peer: an account address (lower case)
   final ValueChanged<VoidCallback?>? onChatSettingsAvailable; // Hands the host
                          // (Browser) an opener for the conversation-settings
                          // sheet once a topic resolves (null = no topic yet),
@@ -35,14 +32,42 @@ class SimpleChatScreen extends StatefulWidget {
                          // on the address bar, not the input bar.
   final String? messageDraft; // Pre-fills the composer once on mount (deep-link ?message=).
 
+  /// In a group: why this account can not write in it. Shown where the input
+  /// bar goes. Null = it can.
+  final String? cannotWrite;
+
+  /// Shown where the input bar goes, before [cannotWrite]: the answers to an
+  /// invitation.
+  final Widget? inPlaceOfInput;
+
+  /// False in a group that lets this account ask for no money.
+  final bool canMoney;
+
+  /// An open chat room: only text, stickers and GIFs are sent.
+  final bool room;
+
+  /// A line over the input bar.
+  final String? aboveInput;
+
+  /// Over the messages: the status of a chat room that is off.
+  final String? topNote;
+
+  /// Over the messages: something asked about this chat.
+  final Widget? topAsk;
+
   const SimpleChatScreen({
     super.key,
     this.contact, // Make it optional
     this.inboxId,
-    this.topic,
-    this.onActiveKeyChanged,
     this.onChatSettingsAvailable,
     this.messageDraft,
+    this.cannotWrite,
+    this.inPlaceOfInput,
+    this.canMoney = true,
+    this.room = false,
+    this.aboveInput,
+    this.topNote,
+    this.topAsk,
   });
 
   @override
@@ -51,8 +76,10 @@ class SimpleChatScreen extends StatefulWidget {
 
 class _SimpleChatScreenState extends State<SimpleChatScreen>
     with WidgetsBindingObserver {
-  final ScrollController _scrollController = ScrollController();
+  final EndAnchoredScrollController _scrollController =
+      EndAnchoredScrollController();
   final GlobalKey<MessageInputState> _inputKey = GlobalKey<MessageInputState>();
+  final GlobalKey<WriteGateState> _gateKey = GlobalKey<WriteGateState>();
   final List<Message> _messages = []; // Only non-reaction messages for display
   final List<Message> _reactions = []; // Reaction messages stored separately
   // A2UI surfaces of this chat (publicos.dev/a2ui): which message draws which
@@ -78,6 +105,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
   // the list to the bottom of a transiently-resized viewport → a one-frame flash).
   double _lastKeyboardInset = 0.0;
   StreamSubscription<Message>? _messageSubscription;
+  StreamSubscription<List<Message>>? _togetherSubscription;
   String? _currentTopic;
 
   // Contact cache to avoid repeated lookups
@@ -151,9 +179,20 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
   // sync, reactions) never snaps back to just the newest 300.
   static const int _initialWindowSize = 300;
   static const int _olderPageSize = 100;
+
+  // The open builds the newest messages only, enough to fill the screen, so it
+  // costs the page's slide nothing. Once the page has settled the rest of the
+  // window comes in above, a few per frame; the scroll position keeps what is
+  // on screen in its place. null = every loaded message is in the list.
+  static const int _tailFirst = 20;
+  static const int _tailStep = 12;
+  int? _tail = _tailFirst;
   int _loadedWindowSize = _initialWindowSize;
   bool _loadingOlder = false;
   bool _hasMoreOlder = true;
+
+  /// Who "me" is among the senders of this chat: the signed-in account.
+  String? get _myId => PublicOSMessages.me;
 
   @override
   void initState() {
@@ -174,8 +213,6 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     _selectedChatContact = widget.contact;
 
     // Seed cache so the first _buildMessageList has the peer's color immediately.
-    // Prefer the inbox ID we were opened with (widget.inboxId), since a Contact
-    // can have multiple inboxes — the chat is bound to one.
     if (widget.contact != null && widget.inboxId != null) {
       _contactCache[widget.inboxId!] = widget.contact!;
     }
@@ -188,7 +225,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
   Future<Contact> _getContactWithCache(String inboxId) async {
     print("Chat Screen: Getting contact for $inboxId");
     // If this is my address, use my contact
-    if (inboxId == PublicOS.clientXmtpInboxId) {
+    if (inboxId == _myId) {
       _contactCache[inboxId] = AppStateNotifier.currentMyContact!;
       return AppStateNotifier.currentMyContact!;
     }
@@ -207,18 +244,16 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       return localContact;
     }
 
-    // Contact not found in local DB - create a stub via findContactInfoOnly (saved to DB)
-    print("Chat Screen: No local contact for $inboxId, creating stub via findContactInfoOnly()");
-    final stub = await PublicOSContacts.findContactInfoOnly(inboxId);
-    if (stub != null) {
-      _contactCache[inboxId] = stub;
-      print("Chat Screen: Stub created and cached for $inboxId: ${stub.displayName}");
-      return stub;
+    // Not found by search: the id is an account, read it.
+    final byAddress = PublicOSMessages.isAccount(inboxId)
+        ? await PublicOSContacts.resolveByIdentifier(inboxId)
+        : null;
+    if (byAddress != null) {
+      _contactCache[inboxId] = byAddress;
+      return byAddress;
     }
 
-    // Absolute fallback - in-memory only if findContactInfoOnly fails
-    print("Chat Screen: ⚠️ findContactInfoOnly() returned null for $inboxId, using in-memory fallback");
-    print("Chat Screen: ⚠️ This contact will have NO sessions, NO records — browser will show old Manage Contact screen");
+    // Absolute fallback - in-memory only
     final fallbackContact = Contact.stub(
       displayName: '${inboxId.substring(0, 6)}...${inboxId.substring(inboxId.length - 4)}',
     );
@@ -243,12 +278,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
   Future<void> _sendTextMessage(dynamic content, String authorityId, String typeId) async {
     if (_currentTopic == null) return;
     try {
-      final isGroup = _selectedChatContact?.isGroupChat ?? false;
-      if (isGroup) {
-        await PublicOSConversations.sendGroupMessage(
-          _currentTopic!, content, authorityId, typeId,
-        );
-      } else if (widget.inboxId != null && widget.inboxId!.isNotEmpty) {
+      if (widget.inboxId != null && widget.inboxId!.isNotEmpty) {
         final sent = await PublicOSConversations.sendMessageByInboxId(
           widget.inboxId!, _currentTopic!, content, authorityId, typeId,
         );
@@ -322,19 +352,37 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     if (topic == null) return;
     // DELTA(desktop): centered glass dialog instead of a bottom sheet; the
     // client's post-sheet handling below is verbatim.
-    final result = await showDialog<String>(
+    final group = PublicOSMessages.peerOf(topic);
+    final result = await (isGroupId(group)
+        ? showGroupSettings(
+            context,
+            group: group!,
+            media: (back) => ConversationSettingsSheet(
+                conversationTopic: topic,
+                bookmarkIds: _bookmarkIds,
+                onBookmarksChanged: _persistBookmarks,
+                onGoToMessage: _goToMessage,
+                chatArea: this.context,
+                onBack: back,
+              ),
+          )
+        : showDialog<String>(
       context: context,
       builder: (dialogCtx) => Dialog(
         backgroundColor: Colors.transparent,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: DialogWidth.l,
-            maxHeight: MediaQuery.of(dialogCtx).size.height * 0.85,
+        child: SizedBox(
+          width: DialogWidth.l,
+          height: MediaQuery.of(dialogCtx).size.height * 0.9,
+          child: ConversationSettingsSheet(
+            conversationTopic: topic,
+            bookmarkIds: _bookmarkIds,
+            onBookmarksChanged: _persistBookmarks,
+            onGoToMessage: _goToMessage,
+            chatArea: this.context,
           ),
-          child: ConversationSettingsSheet(conversationTopic: topic),
         ),
       ),
-    );
+    ));
     if (result == 'debug' && mounted) {
       setState(() => _debugMode = true);
       return;
@@ -419,6 +467,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     final keyboardInset = view.viewInsets.bottom; // physical px
     if (keyboardInset == _lastKeyboardInset) return; // not a keyboard change
     _lastKeyboardInset = keyboardInset;
+    if (_goingTo != null) return;
     if (_showScrollToBottom) return; // scrolled into history → leave it alone
     _instantScrollToBottom(); // jumps to maxScrollExtent post-frame
   }
@@ -430,20 +479,13 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       });
       // Resolve the conversation topic:
       //   - Group chat: topic is carried on the stub Contact directly.
-      //   - DM: look up topic from the peer inbox ID. If no DM exists yet,
-      //     _currentTopic stays null and gets created on first send (see
-      //     MessageInput.onConversationCreated).
+      //   - DM: the topic of the peer account's conversation (it always has
+      //     one; nothing is created on a first send).
       try {
         if (_selectedChatContact?.isGroupChat == true) {
           _currentTopic = _selectedChatContact!.xmtpConversationTopic;
         } else if (widget.inboxId != null && widget.inboxId!.isNotEmpty) {
           final conv = await PublicOSConversations.getConversationByPeerInboxId(widget.inboxId!);
-          _currentTopic = conv?.topic;
-        } else if (widget.topic != null && widget.topic!.isNotEmpty) {
-          // Defensive: caller passed a topic directly (notification tap on
-          // a DM where the browser couldn't resolve _selectedChatInboxId).
-          // Look up the conversation by topic as a last resort.
-          final conv = await PublicOSConversations.getConversation(widget.topic!);
           _currentTopic = conv?.topic;
         }
       } catch (e) {
@@ -459,8 +501,6 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       if (_currentTopic != null && _currentTopic!.isNotEmpty) {
         unawaited(PublicOSConversations.clearNotifHistory(_currentTopic!));
       }
-      await PublicOSConversations.initializeMessages();
-
       // Read before any list build — the budget is baked into each bubble.
       await _loadTrimSetting();
       await _loadBookmarks();
@@ -473,11 +513,11 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
 
       // Local-first paint: everything here reads the local DB (messages,
       // contacts, consent, settings), so the conversation renders immediately.
-      // The XMTP network sync for this topic runs AFTER, unawaited — it used
-      // to be awaited here, which kept the loading spinner up for the whole
-      // network round-trip while the already-built local list sat hidden.
+      // The catch-up for this topic runs AFTER, unawaited, so the spinner
+      // never waits on it.
       if (_currentTopic != null) {
         await _loadMessages();
+        await preparePictures(_messages.reversed.take(12));
         await _loadContactsAndUpdateMessages();
 
         // Check consent state for this conversation
@@ -499,21 +539,23 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
         });
       }
 
-      // Auto scroll to bottom on initial load
+      // The list opens at its end by itself (EndAnchoredScrollController).
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _instantScrollToBottom();
+        if (!mounted) return;
+        _growTailAfterSlide();
         _setupMessageStream();
         // Post-frame (past build) so notifying the host is a safe setState —
         // the group path resolves its topic synchronously inside initState.
         _publishSettingsAvailability();
       });
 
-      // Background XMTP sync — fetch network history, then reload + rebuild.
+      // Background catch-up, then reload + rebuild.
       if (_currentTopic != null) {
         unawaited(_syncMessagesInBackground(_currentTopic!));
       }
     } catch (e) {
       print('Chat init error: $e');
+      _tail = null; // an error path never grows the tail: show it all
       if (mounted) {
         _showError(context.l10n.chatScreenFailedToInit);
       }
@@ -526,24 +568,38 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     }
   }
 
-  /// Background XMTP sync after the local-first paint: pull network history
-  /// for [topic], reload from the DB, rebuild, and only then send the opening
-  /// read receipt so it covers the just-fetched messages too. Bails if the
+  /// What the built list depends on: the messages and reactions (by id, in
+  /// order) and the seen mark. Equal before and after a
+  /// reload = nothing to rebuild.
+  String _listSignature() => [
+        for (final m in _messages) m.idXmtp ?? m.id,
+        '|',
+        for (final r in _reactions) r.idXmtp ?? r.id,
+        '|$_seenMessageId',
+      ].join(',');
+
+  /// Background catch-up after the local-first paint: take in what was stored
+  /// for [topic] while the app was away, reload from the DB, rebuild, and only
+  /// then send the opening read receipt so it covers those too. Bails if the
   /// topic changed mid-sync (a first-send heal repoints the chat — that path
-  /// does its own reload). Re-pins to the bottom only when the user hasn't
-  /// scrolled into history — same gate as the keyboard-follow.
+  /// does its own reload). At the end the list stays at the
+  /// end; scrolled up, it stays where it is.
   Future<void> _syncMessagesInBackground(String topic) async {
     try {
       await PublicOSConversations.syncMessagesByTopic(topic);
       if (!mounted || topic != _currentTopic) return;
+      final before = _listSignature();
       await _loadMessages();
+      if (_listSignature() == before) {
+        // The sync brought nothing new: keep the built list.
+        await _checkConsentState();
+        _maybeSendReadReceipt();
+        return;
+      }
       await _buildMessageList();
       // Sync may have pulled the peer's consent-state change (e.g. they
       // allowed us) — refresh so a stale banner clears.
       await _checkConsentState();
-      if (!_showScrollToBottom) {
-        _instantScrollToBottom();
-      }
       _maybeSendReadReceipt();
     } catch (e) {
       print('Chat Screen: background message sync error: $e');
@@ -554,7 +610,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     if (_currentTopic == null) return;
 
     try {
-      final state = await PublicOS.xmtpClient!.getConversationConsentState(_currentTopic!);
+      final state = await PublicOSConversations.getConversationConsent(_currentTopic!);
       if (mounted) {
         setState(() {
           _consentState = state;
@@ -667,6 +723,76 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     );
   }
 
+  // ---- going to a message ------------------------------------------------------
+
+  final MessageSpots _spots = MessageSpots();
+
+  /// The message being gone to: until it is there, nothing takes the list to
+  /// its end.
+  String? _goingTo;
+
+  /// Scrolls to the message [id] and lights it up. An older one that is not
+  /// loaded yet is brought in first, with all that came after it.
+  Future<void> _goToMessage(String id) async {
+    if (!mounted || _goingTo != null) return;
+    _goingTo = id;
+    try {
+      // the composer takes the focus back when a sheet closes, and the
+      // keyboard with it
+      FocusManager.instance.primaryFocus?.unfocus();
+      if (_tail != null) {
+        _scrollController.holdPlace();
+        setState(() => _tail = null);
+      }
+      bool here() => _messages.any((m) => m.idXmtp == id);
+      while (_loadingOlder) {
+        await Future<void>.delayed(const Duration(milliseconds: 40));
+        if (!mounted) return;
+      }
+      if (!here()) await _maybeLoadOlderMessages(until: id);
+      if (!mounted) return;
+      final at = _messages.indexWhere((m) => m.idXmtp == id);
+      if (at < 0) return;
+      await preparePictures(_messages.skip(at > 3 ? at - 3 : 0).take(8));
+      WidgetsBinding.instance.scheduleFrame();
+      await WidgetsBinding.instance.endOfFrame;
+      // A picture above that finishes loading, or a page coming in, moves the
+      // place: looked at again once there.
+      for (var i = 0; i < 4; i++) {
+        final to = _placeOf(id);
+        if (to == null) return;
+        final p = _scrollController.position, far = to - p.pixels;
+        if (far.abs() < 1) {
+          if (i > 0 && !_loadingOlder) break;
+        } else {
+          // a long way is not flown over: only its last part
+          final near = p.viewportDimension * 0.7;
+          if (far.abs() > near) {
+            p.jumpTo((to - near * far.sign).clamp(p.minScrollExtent, p.maxScrollExtent));
+          }
+          await p.animateTo(to, duration: Duration(milliseconds: i == 0 ? 380 : 180), curve: Curves.easeOutCubic);
+        }
+        if (i == 0) _spots.pointAt(id);
+        await Future<void>.delayed(const Duration(milliseconds: 60));
+        if (!mounted) return;
+      }
+    } finally {
+      _goingTo = null;
+    }
+  }
+
+  /// Where the list is when the message is in the middle of it; a tall one
+  /// shows its top.
+  double? _placeOf(String id) {
+    final box = _spots.contextOf(id)?.findRenderObject();
+    if (box is! RenderBox || !box.attached || !_scrollController.hasClients) return null;
+    final p = _scrollController.position;
+    final top = RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset;
+    final space = p.viewportDimension - box.size.height;
+    final above = space > p.viewportDimension * 0.4 ? space / 2 : 120.0;
+    return (top - above).clamp(p.minScrollExtent, p.maxScrollExtent);
+  }
+
   void _setupScrollListener() {
     _scrollController.addListener(() {
       if (!mounted) return;
@@ -689,13 +815,57 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     });
   }
 
+  /// The day groups to draw: all of them, or only the newest [_tail] messages
+  /// while the chat is opening.
+  List<_DayGroup> get _shownGroups {
+    int? left = _tail;
+    if (left == null) return _dayGroups;
+    final shown = <_DayGroup>[];
+    for (final g in _dayGroups.reversed) {
+      if (left! <= 0) break;
+      final skip = g.children.length - left;
+      shown.insert(
+          0,
+          skip <= 0
+              ? g
+              : (_DayGroup(g.day)..children.addAll(g.children.skip(skip))));
+      left -= g.children.length;
+    }
+    return shown;
+  }
+
+  /// Brings in the rest of the loaded window once the page's slide is over.
+  void _growTailAfterSlide() {
+    final slide = ModalRoute.of(context)?.animation;
+    if (slide == null || slide.isCompleted) return _growTail();
+    void onStatus(AnimationStatus status) {
+      if (status != AnimationStatus.completed) return;
+      slide.removeStatusListener(onStatus);
+      _growTail();
+    }
+
+    slide.addStatusListener(onStatus);
+  }
+
+  void _growTail() {
+    final tail = _tail;
+    if (!mounted || tail == null) return;
+    final total = _dayGroups.fold<int>(0, (n, g) => n + g.children.length);
+    _scrollController.holdPlace();
+    setState(() => _tail = tail + _tailStep < total ? tail + _tailStep : null);
+    if (_tail != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _growTail());
+    }
+  }
+
+  /// With [until], as many pages as it takes to have that message.
   /// Scroll-up pagination: fetch the page of local rows older than the oldest
-  /// loaded one and prepend it. The viewport is re-anchored by the
-  /// content-height delta post-frame so the user keeps reading the same
-  /// message — the delta is exact because day groups are eager Columns
+  /// loaded one and prepend it. The scroll position keeps its
+  /// distance to the end in the same layout (holdPlace), so the user keeps
+  /// reading the same message — exact because day groups are eager Columns
   /// (extents are never estimated).
-  Future<void> _maybeLoadOlderMessages() async {
-    if (_loadingOlder || !_hasMoreOlder || _isLoading) return;
+  Future<void> _maybeLoadOlderMessages({String? until}) async {
+    if (_loadingOlder || !_hasMoreOlder || _isLoading || _tail != null) return;
     if (_currentTopic == null || _messages.isEmpty) return;
     setState(() => _loadingOlder = true);
     try {
@@ -706,14 +876,20 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       for (final r in _reactions) {
         if (r.timestamp.isBefore(oldest)) oldest = r.timestamp;
       }
-      final older = await PublicOSConversations.getLocalMessagesByTopic(
-        _currentTopic!,
-        _olderPageSize,
-        true, // desc — walks backward from the cursor
-        before: oldest,
-      );
-      if (!mounted) return;
-      if (older.length < _olderPageSize) _hasMoreOlder = false;
+      final older = <Message>[];
+      do {
+        final page = await PublicOSConversations.getLocalMessagesByTopic(
+          _currentTopic!,
+          _olderPageSize,
+          true, // desc — walks backward from the cursor
+          before: oldest,
+        );
+        if (!mounted) return;
+        if (page.length < _olderPageSize) _hasMoreOlder = false;
+        if (page.isEmpty) break;
+        older.addAll(page);
+        oldest = page.last.timestamp;
+      } while (until != null && _hasMoreOlder && !older.any((m) => m.idXmtp == until));
       if (older.isEmpty) return;
       _loadedWindowSize += older.length;
 
@@ -723,18 +899,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       for (final m in older) {
         final sender = m.senderInboxId;
         if (sender != null && sender.isNotEmpty) unresolved.add(sender);
-        final gu = m.content.value;
-        if (gu is GroupUpdated) {
-          if (gu.initiatedByInboxId.isNotEmpty) {
-            unresolved.add(gu.initiatedByInboxId);
-          }
-          for (final a in gu.addedInboxes) {
-            if (a.inboxId.isNotEmpty) unresolved.add(a.inboxId);
-          }
-          for (final r in gu.removedInboxes) {
-            if (r.inboxId.isNotEmpty) unresolved.add(r.inboxId);
-          }
-        }
+        unresolved.addAll(_noticeAccounts(m));
       }
       unresolved.removeWhere(_contactCache.containsKey);
       if (unresolved.isNotEmpty) {
@@ -752,18 +917,8 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       }
       _messages.sort((a, b) => a.timestamp.compareTo(b.timestamp));
       _reactions.sort((a, b) => a.timestamp.compareTo(b.timestamp));
-      final bool hadClients = _scrollController.hasClients;
-      final double oldMax =
-          hadClients ? _scrollController.position.maxScrollExtent : 0.0;
-      final double oldOffset = hadClients ? _scrollController.offset : 0.0;
+      _scrollController.holdPlace();
       await _buildMessageList();
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_scrollController.hasClients || !hadClients) return;
-        final delta = _scrollController.position.maxScrollExtent - oldMax;
-        if (delta > 0) {
-          _scrollController.jumpTo(oldOffset + delta);
-        }
-      });
     } catch (e) {
       print('Chat Screen: load-older error: $e');
     } finally {
@@ -776,7 +931,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
 
     final peerInboxId = widget
         .inboxId; // This is the targetInboxId for 1-on-1 from widget initialization
-    final currentUserInboxId = PublicOS.clientXmtpInboxId;
+    final currentUserInboxId = _myId;
 
     if (_currentTopic == null) {
       print('ChatScreen: Current topic is null, cannot load messages.');
@@ -794,7 +949,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     // Ensure currentUserInboxId is available for direct chat query logic
     // For group chats or topic-only chats, currentUserInboxId is not strictly needed by getLocalMessagesByTopic itself
     // but good to check if we are in a state where it should be available.
-    if (PublicOS.clientXmtpInboxId == null) {
+    if (_myId == null) {
         print('ChatScreen: Current user inbox ID is null. This might affect message operations.');
         // Potentially show an error or prevent loading if critical
     }
@@ -836,7 +991,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
         } else if (message.content.type == MessageType.readReceipt) {
           // Filtered out — tracked below by position
         } else {
-          // group_updated falls through here → kept for the timeline.
+          // a group's notice falls through here → kept for the timeline.
           displayableMessages.add(message);
         }
       }
@@ -844,31 +999,16 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       // Sort displayable messages by timestamp
       displayableMessages.sort((a, b) => a.timestamp.compareTo(b.timestamp));
 
-      // Find the latest read receipt from peer
-      final myInboxId = PublicOS.clientXmtpInboxId;
-      DateTime? latestReceiptTime;
-      for (final m in messages) {
-        if (m.content.type == MessageType.readReceipt &&
-            m.senderInboxId == peerInboxId) {
-          if (latestReceiptTime == null || m.timestamp.isAfter(latestReceiptTime)) {
-            latestReceiptTime = m.timestamp;
-          }
-        }
-      }
-
-      // Find my last confirmed message before that receipt
-      String? seenMsgId;
-      if (latestReceiptTime != null && myInboxId != null) {
-        for (int i = displayableMessages.length - 1; i >= 0; i--) {
-          final msg = displayableMessages[i];
-          if (msg.senderInboxId == myInboxId &&
-              msg.idXmtp != null &&
-              !msg.timestamp.isAfter(latestReceiptTime)) {
-            seenMsgId = msg.idXmtp;
-            break;
-          }
-        }
-      }
+      // My newest message the peer has read
+      final myInboxId = _myId;
+      final seenMsgId = myInboxId == null
+          ? null
+          : PublicOSConversations.seenMessageId(
+              displayableMessages,
+              messages.where((m) =>
+                  m.content.type == MessageType.readReceipt &&
+                  m.senderInboxId == peerInboxId),
+              myInboxId);
 
       setState(() {
         _messages.clear();
@@ -897,25 +1037,12 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
   // Then load contacts and update UI
   Future<void> _loadContactsAndUpdateMessages() async {
     // Pre-fetch contacts for all messages in batch for efficiency. Beyond
-    // message senders, group_updated events reference participants (added /
-    // removed / initiator) that the centered system line needs a name+avatar
-    // for, so resolve those too.
+    // message senders, a group's notices name people too.
     final uniqueInboxIds = <String>{};
     for (final message in _messages) {
       final sender = message.senderInboxId;
       if (sender != null && sender.isNotEmpty) uniqueInboxIds.add(sender);
-      final gu = message.content.value;
-      if (gu is GroupUpdated) {
-        if (gu.initiatedByInboxId.isNotEmpty) {
-          uniqueInboxIds.add(gu.initiatedByInboxId);
-        }
-        for (final a in gu.addedInboxes) {
-          if (a.inboxId.isNotEmpty) uniqueInboxIds.add(a.inboxId);
-        }
-        for (final r in gu.removedInboxes) {
-          if (r.inboxId.isNotEmpty) uniqueInboxIds.add(r.inboxId);
-        }
-      }
+      uniqueInboxIds.addAll(_noticeAccounts(message));
     }
     if (uniqueInboxIds.isEmpty) return;
 
@@ -935,12 +1062,61 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     await _buildMessageList(); // Rebuild the list with contact info and message context
   }
 
+  /// The people the line of a group's notice names; none for a message.
+  Iterable<String> _noticeAccounts(Message m) {
+    final n = m.content.value;
+    if (n is! GroupNotice) return const [];
+    return {n.by, if (n.accounts.isNotEmpty) n.accounts.first}.where((a) => a.isNotEmpty);
+  }
+
+  /// What a bubble's name and spacing look at: the message above it, unless
+  /// that is a group's notice.
+  Message? _bubbleBefore(List<Message> all, int i) =>
+      i == 0 || all[i - 1].content.type == MessageType.group_updated ? null : all[i - 1];
+
   Future<void> _setupMessageStream() async {
     _messageSubscription?.cancel();
     _messageSubscription = PublicOS.messageStream.listen(
       _handleNewMessage,
       onError: (e) => print('Message stream error: $e'),
     );
+    _togetherSubscription?.cancel();
+    _togetherSubscription = PublicOSMessages.together.listen(_handleTogether);
+  }
+
+  bool _takingTogether = false;
+  final List<Message> _moreTogether = [];
+
+  /// Messages that came in at once: the page is read again one time, instead
+  /// of drawing the chat anew for each of them.
+  Future<void> _handleTogether(List<Message> all) async {
+    _moreTogether.addAll([
+      for (final m in all)
+        if (m.xmtpConversationTopic == _currentTopic) m
+    ]);
+    if (_takingTogether) return;
+    _takingTogether = true;
+    try {
+      while (mounted && _moreTogether.isNotEmpty) {
+        final came = [..._moreTogether];
+        _moreTogether.clear();
+        // they are drawn in place, not grown in one by one
+        _arrivalSeen.addAll(came.map(_generateMessageKey));
+        final p = _scrollController.hasClients ? _scrollController.position : null;
+        final atEnd = p == null || p.maxScrollExtent - p.pixels <= p.maxScrollExtent * 0.05;
+        // Someone reading further up keeps all that is on the screen.
+        _loadedWindowSize = atEnd ? _initialWindowSize : _loadedWindowSize + came.length;
+        await _loadMessages();
+        await _loadContactsAndUpdateMessages();
+        if (!mounted) return;
+        if (came.any((m) => m.senderInboxId == widget.inboxId && m.content.type != MessageType.readReceipt)) {
+          _maybeSendReadReceipt();
+        }
+        if (atEnd) _scrollToBottom();
+      }
+    } finally {
+      _takingTogether = false;
+    }
   }
 
   String _generateMessageKey(Message message) {
@@ -950,10 +1126,14 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     return 'local-${message.id}-${message.timestamp.millisecondsSinceEpoch}';
   }
 
+  bool _quotesDeleted(Message m) =>
+      m.referenceMessageId != null && _messages.any((x) => x.idXmtp == m.referenceMessageId && PublicOSMessages.isDeleted(x));
+
   Future<void> _buildMessageList() async {
     if (!mounted) return;
 
     final newGroups = <_DayGroup>[];
+    final spotColor = GlassTokens.of(context).connectedAccent;
     DateTime? lastDate;
     // Widgets for the current calendar day land in the open group's children.
     List<Widget> dayChildren() => newGroups.last.children;
@@ -963,7 +1143,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
 
     // A surface is drawn once, where the message that created it sits; later
     // messages for it and the presses sent back draw nothing (A2uiChatSurfaces).
-    final String a2uiMe = PublicOS.clientXmtpInboxId ?? '';
+    final String a2uiMe = _myId ?? '';
     // The newest message from the other side, of any kind: when it changes,
     // a surface waiting on a press takes presses again.
     String? a2uiLatestOther;
@@ -1005,15 +1185,14 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
         lastDate = messageDate;
       }
 
-      // group_updated (membership + metadata) renders as a centered system
-      // line, not a chat bubble — no sender, reactions, or seen indicator.
+      // A group's notice (who joined, what changed) is a centered line, not a
+      // bubble: no sender, reactions, or seen indicator.
       final groupEvent = message.content.value;
-      if (groupEvent is GroupUpdated) {
+      if (groupEvent is GroupNotice) {
         dayChildren().add(
           GroupEventLine(
             key: ValueKey(_generateMessageKey(message)),
             event: groupEvent,
-            myInboxId: PublicOS.clientXmtpInboxId ?? '',
             contactLookup: (inboxId) => _contactCache[inboxId],
           ),
         );
@@ -1036,34 +1215,43 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
           if (!_sameMinute(next.timestamp, message.timestamp)) break;
           runEnd++;
         }
-        final bool isMeRun = PublicOS.clientXmtpInboxId != null &&
-            message.senderInboxId == PublicOS.clientXmtpInboxId;
+        final bool isMeRun = _myId != null &&
+            message.senderInboxId == _myId;
         final stack = <Widget>[];
         for (int k = i; k <= runEnd; k++) {
           final m = messagesWithReactions[k];
-          stack.add(MessageWidget(
+          // Keyed here, so a sticker added to the run leaves the others as they are.
+          stack.add(MessageSpot(
             key: ValueKey(_generateMessageKey(m)),
-            message: m,
-            previousMessage: k > 0 ? messagesWithReactions[k - 1] : null,
-            nextMessage: k < messagesWithReactions.length - 1
-                ? messagesWithReactions[k + 1]
-                : null,
-            myInboxId: PublicOS.clientXmtpInboxId ?? '',
-            senderContact: _contactCache[m.senderInboxId],
-            isGroupChat: isGroupChat,
-            peerInboxId: widget.inboxId,
-            onReplySelected: _handleReplyToMessage,
-            contactLookup: (inboxId) => _contactCache[inboxId],
-            onSendTextMessage: _sendTextMessage,
-            a2uiSurfaces: _a2ui,
-            a2uiKey: _generateMessageKey(m),
-            videoAspectCache: _videoAspectCache,
-            bookmarkIds: _bookmarkIds,
-            onBookmarksChanged: _persistBookmarks,
-            inStack: true,
-            showTimestamp: true, // every sticker shows its own time
-            trimMaxChars: _messageTrimChars,
-          ));
+            spots: _spots,
+            id: m.idXmtp,
+            color: spotColor,
+            child: MessageArrival(
+            animate: _isArrival(m, _generateMessageKey(m)),
+            isMe: isMeRun,
+            child: MessageWidget(
+              message: m,
+              previousMessage: _bubbleBefore(messagesWithReactions, k),
+              nextMessage: k < messagesWithReactions.length - 1
+                  ? messagesWithReactions[k + 1]
+                  : null,
+              myInboxId: _myId ?? '',
+              senderContact: _contactCache[m.senderInboxId],
+              isGroupChat: isGroupChat,
+              peerInboxId: widget.inboxId,
+              onReplySelected: _handleReplyToMessage,
+              contactLookup: (inboxId) => _contactCache[inboxId],
+              onSendTextMessage: _sendTextMessage,
+              a2uiSurfaces: _a2ui,
+              a2uiKey: _generateMessageKey(m),
+              videoAspectCache: _videoAspectCache,
+              bookmarkIds: _bookmarkIds,
+              onBookmarksChanged: _persistBookmarks,
+              inStack: true,
+              showTimestamp: true, // every sticker shows its own time
+              trimMaxChars: _messageTrimChars,
+            ),
+          )));
         }
         dayChildren().add(
           Padding(
@@ -1088,7 +1276,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       }
 
       final senderContact = _contactCache[message.senderInboxId];
-      final Message? prevMessage = i > 0 ? messagesWithReactions[i - 1] : null;
+      final Message? prevMessage = _bubbleBefore(messagesWithReactions, i);
       final Message? nxtMessage = i < messagesWithReactions.length - 1 ? messagesWithReactions[i + 1] : null;
 
       // Timestamp: a (non-sticker) message shows its time only when it's the last
@@ -1109,18 +1297,26 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
 
       dayChildren().add(
         Container(
+          // Keyed: the Column matches unkeyed children by POSITION, so messages
+          // coming in above would rebuild every bubble below them from scratch.
+          key: ValueKey('box-${_generateMessageKey(message)}'),
           child: Padding(
             key: ValueKey(_generateMessageKey(message)),
             padding: const EdgeInsets.symmetric(horizontal: 0),
-            child: MessageArrival(
+            child: MessageSpot(
+              spots: _spots,
+              id: message.idXmtp,
+              color: spotColor,
+              child: MessageArrival(
               animate: _isArrival(message, _generateMessageKey(message)),
-              isMe: message.senderInboxId == PublicOS.clientXmtpInboxId,
+              isMe: message.senderInboxId == _myId,
               child: MessageWidget(
-                key: ValueKey(_generateMessageKey(message)),
+                // a reply reads what it quotes once: again when that was deleted
+                key: ValueKey('${_generateMessageKey(message)}${_quotesDeleted(message) ? '-quote-deleted' : ''}'),
                 message: message,
                 previousMessage: prevMessage,
                 nextMessage: nxtMessage,
-                myInboxId: PublicOS.clientXmtpInboxId ?? '',
+                myInboxId: _myId ?? '',
                 senderContact: senderContact,
                 isGroupChat: isGroupChat,
                 peerInboxId: widget.inboxId,
@@ -1137,6 +1333,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
                 showTimestamp: showTs,
                 trimMaxChars: _messageTrimChars,
               ),
+            ),
             ),
           ),
         ),
@@ -1214,7 +1411,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       final Map<String, int> reactionCounts = {};
       final Map<String, bool> hasMyReaction = {};
       final Map<String, List<String>> sendersByEmoji = {};
-      final myInboxId = PublicOS.clientXmtpInboxId;
+      final myInboxId = _myId;
 
       for (final reactionMessage in reactions) {
         if (reactionMessage.content.value is Reaction) {
@@ -1266,26 +1463,25 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
 
     if (message.xmtpConversationTopic != _currentTopic) return;
 
+    // They stopped taking this account's messages while the chat was open.
+    if (message.failure == SendFailure.notAccepted) unawaited(_gateKey.currentState?.check());
+
     final distanceToBottom = _scrollController.hasClients ? _scrollController.position.maxScrollExtent - _scrollController.offset : 0;
 
     // Handle read receipt messages - update tracking but don't display
     if (message.content.type == MessageType.readReceipt) {
       if (message.senderInboxId == widget.inboxId) {
-        // Peer sent a read receipt — find my last CONFIRMED message before this receipt.
-        // Only messages with idXmtp are confirmed on the XMTP network; pending messages
-        // have local-clock timestamps that can't be compared to network timestamps.
-        final myInboxId = PublicOS.clientXmtpInboxId;
-        for (int i = _messages.length - 1; i >= 0; i--) {
-          final msg = _messages[i];
-          if (msg.senderInboxId == myInboxId &&
-              msg.idXmtp != null &&
-              !msg.timestamp.isAfter(message.timestamp)) {
-            if (_seenMessageId != msg.idXmtp) {
-              setState(() { _seenMessageId = msg.idXmtp; });
-              await _buildMessageList();
-            }
-            break;
-          }
+        final myInboxId = _myId;
+        final seen = myInboxId == null
+            ? null
+            : PublicOSConversations.seenMessageId(_messages, [message], myInboxId);
+        // a late receipt never moves the mark back
+        if (seen != null &&
+            seen != _seenMessageId &&
+            _messages.indexWhere((m) => m.idXmtp == seen) >
+                _messages.indexWhere((m) => m.idXmtp == _seenMessageId)) {
+          setState(() => _seenMessageId = seen);
+          await _buildMessageList();
         }
       }
       return;
@@ -1320,23 +1516,9 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       await _getContactWithCache(message.senderInboxId!);
     }
 
-    // For a live group_updated, also resolve the inboxIds it references
-    // (added / removed / initiator) so the centered system line renders names +
-    // avatars immediately instead of short ids until the next reload.
-    final liveGroupEvent = message.content.value;
-    if (liveGroupEvent is GroupUpdated) {
-      final ids = <String>{
-        if (liveGroupEvent.initiatedByInboxId.isNotEmpty)
-          liveGroupEvent.initiatedByInboxId,
-        for (final a in liveGroupEvent.addedInboxes)
-          if (a.inboxId.isNotEmpty) a.inboxId,
-        for (final r in liveGroupEvent.removedInboxes)
-          if (r.inboxId.isNotEmpty) r.inboxId,
-      }..removeWhere(_contactCache.containsKey);
-      if (ids.isNotEmpty) {
-        await Future.wait(ids.map(_getContactWithCache));
-      }
-    }
+    // The people a group's notice names, before its line is drawn.
+    final named = _noticeAccounts(message).where((a) => !_contactCache.containsKey(a)).toList();
+    if (named.isNotEmpty) await Future.wait(named.map(_getContactWithCache));
 
     // Handle regular messages
     int? messageIndex;
@@ -1369,6 +1551,9 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
 
     // Use synchronized way to update state
     if (!mounted) return;
+
+    // An older one that was deleted: it is read with its page.
+    if (messageIndex == null && PublicOSMessages.isDeleted(message)) return;
 
     // Adding new message
     if (messageIndex == null) {
@@ -1536,7 +1721,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
       return Scaffold(
         body: DebugChatView(
           topic: _currentTopic!,
-          myInboxId: PublicOS.clientXmtpInboxId ?? '',
+          myInboxId: _myId ?? '',
           onClose: () => setState(() => _debugMode = false),
         ),
       );
@@ -1559,6 +1744,8 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
                     // Consent banner (shown when conversation is not allowed)
                     if (_consentState != null && _consentState != 'allowed')
                       _buildConsentBanner(theme),
+                    if (widget.topNote != null) _TopNote(widget.topNote!),
+                    if (widget.topAsk != null) widget.topAsk!,
                     // Messages area with floating chips overlay
                     Expanded(
                       child: Stack(
@@ -1584,7 +1771,10 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
                                       ),
                                       const SizedBox(height: 8),
                                       Text(
-                                        context.l10n.chatScreenStartConversation,
+                                        widget.inboxId == _myId
+                                            ? context.l10n.chatScreenToMyself
+                                            : context.l10n.chatScreenStartConversation,
+                                        textAlign: TextAlign.center,
                                         style: theme.textTheme.bodyMedium?.copyWith(
                                           color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
                                         ),
@@ -1603,7 +1793,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
                               : CustomScrollView(
                                   controller: _scrollController,
                                   slivers: [
-                                    for (final group in _dayGroups)
+                                    for (final group in _shownGroups)
                                       SliverMainAxisGroup(
                                         key: ValueKey(
                                             'day-${group.day.millisecondsSinceEpoch}'),
@@ -1672,14 +1862,31 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
                     // fires every frame the input's height changes, so the
                     // AnimatedSize reveal is tracked smoothly. Gated on
                     // !_showScrollToBottom: scrolled into history → left alone.
+                    if (widget.aboveInput != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 2),
+                        child: Text(
+                          widget.aboveInput!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontFamily: 'SpaceGrotesk', color: GlassTokens.of(context).textDim, fontSize: 12),
+                        ),
+                      ),
                     NotificationListener<SizeChangedLayoutNotification>(
                       onNotification: (_) {
-                        if (!_showScrollToBottom) {
+                        if (!_showScrollToBottom && _goingTo == null) {
                           _instantScrollToBottom(); // jumps post-frame
                         }
                         return false;
                       },
                       child: SizeChangedLayoutNotifier(
+                        child: widget.inPlaceOfInput != null
+                          ? widget.inPlaceOfInput!
+                          : widget.cannotWrite != null
+                            ? _CannotWrite(widget.cannotWrite!)
+                            : WriteGate(
+                        key: _gateKey,
+                        account: widget.inboxId,
+                        name: _selectedChatContact?.displayName ?? '',
                         child: MessageInput(
                           key: _inputKey,
                           contact: _selectedChatContact,
@@ -1688,9 +1895,11 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
                           replyToMessage: _replyToMessage,
                           onClearReply: _clearReply,
                           onConversationCreated: _handleConversationCreated,
-                          onActiveKeyChanged: widget.onActiveKeyChanged,
                           initialDraft: widget.messageDraft,
+                          canMoney: widget.canMoney,
+                        room: widget.room,
                         ),
+                      ),
                       ),
                     ),
                   ],
@@ -1707,6 +1916,7 @@ class _SimpleChatScreenState extends State<SimpleChatScreen>
     ChatAppearance.instance.removeListener(_onAppearanceChanged);
     PublicOSConversations.activeConversationTopic = null;
     _messageSubscription?.cancel();
+    _togetherSubscription?.cancel();
     _a2ui.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -1724,4 +1934,57 @@ class _DayGroup {
   final DateTime day;
   final List<Widget> children = [];
   _DayGroup(this.day);
+}
+
+/// Takes the input bar's place in a group this account can not write in.
+/// The status of a chat room that is off, over its messages.
+class _TopNote extends StatelessWidget {
+  final String text;
+  const _TopNote(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = GlassTokens.of(context);
+    final row = Row(
+      children: [
+        Icon(Icons.power_settings_new_rounded, size: 16, color: tokens.fallbackAccent),
+        const SizedBox(width: 10),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                fontFamily: 'SpaceGrotesk', color: tokens.starkWhite, fontSize: 13, height: 1.35, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
+    );
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      decoration: BoxDecoration(color: tokens.surfaceElevated, border: Border(bottom: BorderSide(color: tokens.borderSubtle))),
+      child: row,
+    );
+  }
+}
+
+class _CannotWrite extends StatelessWidget {
+  final String why;
+  const _CannotWrite(this.why);
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = GlassTokens.of(context);
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: tokens.borderSubtle))),
+      child: Text(
+        why,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontFamily: 'SpaceGrotesk', color: tokens.textDim, fontSize: 13),
+      ),
+    );
+  }
 }

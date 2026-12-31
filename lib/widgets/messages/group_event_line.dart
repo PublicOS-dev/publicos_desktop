@@ -2,49 +2,31 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:publicos_core/publicos_core.dart';
 import 'package:publicos_desktop/widgets/glass_contact_icon.dart';
+import 'package:publicos_desktop/widgets/messages/group_words.dart';
+import 'package:publicos_desktop/l10n/l10n_ext.dart';
 
-/// Centered, muted "system line" for group membership + metadata events
-/// (`xmtp.org/group_updated`). Rendered in the chat timeline *in place of* a
-/// message bubble — no bubble chrome, no reactions, no long-press, no seen
-/// indicator. One line per affected inbox / metadata change.
-///
-/// Each referenced person renders as an inline `[mini-icon] name` pair, so a
-/// two-party event ("X added Y") shows both avatars next to their own names
-/// rather than a single leading icon that mismatches the leading name.
-///
-/// `leave_request` (a member's self-removal request) is deliberately NOT
-/// surfaced — libxmtp's `PendingSelfRemoveWorker` auto-honors it into a
-/// `group_updated` removal within ~2s, and that removal is what we render here.
+/// Centered, muted line for something that happened in a group (who joined,
+/// what changed), drawn in the chat in place of a bubble: no reactions, no
+/// long-press, no seen mark. Each person in it is `[mini-icon] name`, and
+/// opens their account.
 class GroupEventLine extends StatefulWidget {
-  /// The decoded `group_updated` payload (membership + metadata deltas).
-  final GroupUpdated event;
+  final GroupNotice event;
 
-  /// The active user's inbox id, so we can say "you" instead of a name.
-  final String myInboxId;
+  /// An account's cached [Contact]; null = its short address, with no icon.
+  final Contact? Function(String account) contactLookup;
 
-  /// Resolve an inbox id to a cached [Contact] (name + avatar). Returns null
-  /// when the contact isn't cached; the inline piece then drops the mini-icon
-  /// and falls back to a short id.
-  final Contact? Function(String inboxId) contactLookup;
-
-  const GroupEventLine({
-    super.key,
-    required this.event,
-    required this.myInboxId,
-    required this.contactLookup,
-  });
+  const GroupEventLine({super.key, required this.event, required this.contactLookup});
 
   @override
   State<GroupEventLine> createState() => _GroupEventLineState();
 }
 
 class _GroupEventLineState extends State<GroupEventLine> {
-  GroupUpdated get event => widget.event;
-  String get myInboxId => widget.myInboxId;
-  Contact? Function(String inboxId) get contactLookup => widget.contactLookup;
-
   /// One per tappable name; rebuilt with the spans, disposed with the line.
   final _nameTaps = <TapGestureRecognizer>[];
+
+  /// Where a person goes in the translated line.
+  static final _person = RegExp('\u0002([^\u0003]*)\u0003');
 
   void _clearNameTaps() {
     for (final r in _nameTaps) {
@@ -62,52 +44,34 @@ class _GroupEventLineState extends State<GroupEventLine> {
   @override
   Widget build(BuildContext context) {
     _clearNameTaps();
-    final initiator = event.initiatedByInboxId;
-    final rows = <Widget>[];
-
-    for (final added in event.addedInboxes) {
-      final who = added.inboxId;
-      final spans = (initiator.isNotEmpty && initiator != who)
-          ? [
-              ..._person(initiator),
-              const TextSpan(text: ' added '),
-              ..._person(who),
-            ]
-          : [
-              ..._person(who),
-              const TextSpan(text: ' joined the conversation'),
-            ];
-      rows.add(_row(context, spans));
-    }
-
-    for (final removed in event.removedInboxes) {
-      rows.add(_row(context, [
-        ..._person(removed.inboxId),
-        const TextSpan(text: ' left the conversation'),
-      ]));
-    }
-
-    for (final change in event.metadataFieldChanges) {
-      rows.add(_row(context, [
-        ..._person(initiator),
-        TextSpan(text: ' ${_metadataAction(change.fieldName, change.newValue)}'),
-      ]));
-    }
-
-    if (rows.isEmpty) return const SizedBox.shrink();
-
+    final line = groupNoticeLine(context.l10n, widget.event, (a) => '\u0002$a\u0003');
+    final spans = <InlineSpan>[];
+    line.splitMapJoin(_person, onMatch: (m) {
+      spans.addAll(_personSpans(m[1]!));
+      return '';
+    }, onNonMatch: (t) {
+      if (t.isNotEmpty) spans.add(TextSpan(text: t));
+      return '';
+    });
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
-      child: Column(mainAxisSize: MainAxisSize.min, children: rows),
+      padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 16),
+      child: Text.rich(
+        TextSpan(children: spans),
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          fontSize: 12,
+          color: Theme.of(context).textTheme.bodySmall?.color?.withValues(alpha: 0.6),
+          fontWeight: FontWeight.w400,
+        ),
+      ),
     );
   }
 
-  /// Inline spans for one referenced person: `[mini-icon] name`. The icon is
-  /// dropped when the contact isn't cached (name-only fallback).
-  List<InlineSpan> _person(String inboxId) {
-    final contact = inboxId.isNotEmpty ? contactLookup(inboxId) : null;
+  List<InlineSpan> _personSpans(String account) {
+    final contact = widget.contactLookup(account);
+    final name = contact?.displayName ?? '';
     // The name opens the same account as its mini-icon; same text, same style.
-    final open = GlassContactIcon.profileTap(context, contact: contact);
+    final open = GlassContactIcon.profileTap(context, contact: contact, address: account);
     TapGestureRecognizer? tap;
     if (open != null) {
       tap = TapGestureRecognizer()..onTap = open;
@@ -123,57 +87,10 @@ class _GroupEventLineState extends State<GroupEventLine> {
           ),
         ),
       TextSpan(
-        text: _name(inboxId),
+        text: name.isNotEmpty ? name : shortAccount(account),
         style: const TextStyle(fontWeight: FontWeight.w600),
         recognizer: tap,
       ),
     ];
-  }
-
-  /// Display name for an inbox id: "you" for self, the contact's display name
-  /// if cached, otherwise a short `0x1234…abcd`-style id.
-  String _name(String inboxId) {
-    if (inboxId.isEmpty) return 'Someone';
-    if (inboxId == myInboxId) return 'you';
-    final name = contactLookup(inboxId)?.displayName;
-    if (name != null && name.isNotEmpty) return name;
-    if (inboxId.length >= 10) {
-      return '${inboxId.substring(0, 6)}…${inboxId.substring(inboxId.length - 4)}';
-    }
-    return inboxId;
-  }
-
-  /// The verb phrase for a metadata change (no leading name — the caller
-  /// prepends the initiator's `[icon] name`).
-  String _metadataAction(String field, String newValue) {
-    switch (field) {
-      case 'group_name':
-        return newValue.isNotEmpty
-            ? 'named the conversation "$newValue"'
-            : 'changed the conversation name';
-      case 'group_image_url_square':
-        return 'changed the conversation photo';
-      case 'description':
-        return 'changed the description';
-      default:
-        return 'updated the conversation';
-    }
-  }
-
-  Widget _row(BuildContext context, List<InlineSpan> spans) {
-    final theme = Theme.of(context);
-    final color = theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Text.rich(
-        TextSpan(children: spans),
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          fontSize: 12,
-          color: color,
-          fontWeight: FontWeight.w400,
-        ),
-      ),
-    );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:publicos_core/publicos_core.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:zero_mentions/zero_mentions.dart';
 
 import 'package:publicos_desktop/router_helpers.dart';
@@ -109,7 +110,12 @@ class MentionText extends StatefulWidget {
     this.maxLines,
     this.overflow,
     this.textAlign,
+    this.linkify = false,
   });
+
+  /// Post text: web addresses (`http://`, `https://`) in the
+  /// text become taps that open them. The text itself is unchanged.
+  final bool linkify;
 
   /// Wire-form text (raw `@[0xAddr]` tokens allowed).
   final String text;
@@ -173,8 +179,9 @@ class _MentionTextState extends State<MentionText> {
   @override
   Widget build(BuildContext context) {
     final segments = parseMentions(widget.text);
+    final hasLinks = widget.linkify && _webAddress.hasMatch(widget.text);
     // Fast path: no tokens → plain Text, zero overhead.
-    if (segments.length == 1 && segments.single is TextSegment) {
+    if (!hasLinks && segments.length == 1 && segments.single is TextSegment) {
       return Text(
         widget.text,
         style: widget.style,
@@ -194,16 +201,18 @@ class _MentionTextState extends State<MentionText> {
         segments.whereType<MentionRef>().map((segment) => segment.address));
 
     _disposeRecognizers();
+    final linkStyle = mentionStyle.copyWith(
+      fontWeight: widget.style?.fontWeight,
+      decoration: TextDecoration.underline,
+      decorationColor: tokens.connectedAccent,
+    );
     final spans = <InlineSpan>[
       for (final seg in segments)
-        switch (seg) {
-          TextSegment(:final text) => TextSpan(text: text),
-          MentionRef(:final address) => TextSpan(
-              text:
-                  '@${_resolver.nameOf(address) ?? truncatedAddress(address)}',
-              style: mentionStyle,
-              recognizer: _recognizer(address),
-            ),
+        ...switch (seg) {
+          TextSegment(:final text) => hasLinks
+              ? _linkSpans(text, linkStyle)
+              : [TextSpan(text: text)],
+          MentionRef() => [_mentionSpan(seg, mentionStyle)],
         },
     ];
     return Text.rich(
@@ -211,6 +220,49 @@ class _MentionTextState extends State<MentionText> {
       maxLines: widget.maxLines,
       overflow: widget.overflow,
       textAlign: widget.textAlign,
+    );
+  }
+
+  /// Web addresses in post text. Punctuation that ends a sentence is left
+  /// out of the address (`see https://x.dev.` opens `https://x.dev`).
+  static final RegExp _webAddress =
+      RegExp(r'https?://[^\s<>"]+', caseSensitive: false);
+
+  List<InlineSpan> _linkSpans(String text, TextStyle linkStyle) {
+    final out = <InlineSpan>[];
+    var at = 0;
+    for (final m in _webAddress.allMatches(text)) {
+      var url = m.group(0)!;
+      while (url.isNotEmpty &&
+          ('.,;:!?\'"]'.contains(url[url.length - 1]) ||
+              (url.endsWith(')') && !url.contains('(')))) {
+        url = url.substring(0, url.length - 1);
+      }
+      if (m.start > at) out.add(TextSpan(text: text.substring(at, m.start)));
+      final r = TapGestureRecognizer()..onTap = () => _openWebAddress(url);
+      _recognizers.add(r);
+      out.add(TextSpan(text: url, style: linkStyle, recognizer: r));
+      at = m.start + url.length;
+    }
+    if (at < text.length) out.add(TextSpan(text: text.substring(at)));
+    return out;
+  }
+
+  /// Same as the card's link button: opens in the browser.
+  Future<void> _openWebAddress(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+    } catch (_) {}
+  }
+
+  InlineSpan _mentionSpan(MentionRef seg, TextStyle mentionStyle) {
+    final address = seg.address;
+    return TextSpan(
+      text: '@${_resolver.nameOf(address) ?? truncatedAddress(address)}',
+      style: mentionStyle,
+      recognizer: _recognizer(address),
     );
   }
 

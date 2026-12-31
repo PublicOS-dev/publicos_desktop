@@ -181,107 +181,130 @@ class _CommentRulesSheetState extends State<_CommentRulesSheet> {
             child: Column(
               children: [
                 const SizedBox(height: 8),
-                const _Header(),
-                _AddBar(
-                  controller: _addrCtrl,
-                  type: _newRuleType,
-                  canAdd: _canAdd,
-                  isSubmitting: _isSubmitting,
-                  onTypeChanged: (t) => setState(() => _newRuleType = t),
-                  expiresAt: _newExpiresAt,
-                  onExpiresChanged: (v) =>
-                      setState(() => _newExpiresAt = v),
-                  onSubmit: _add,
-                ),
-                if (_inlineError != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .error
-                            .withValues(alpha: 0.10),
-                        border: Border.all(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .error
-                              .withValues(alpha: 0.4),
-                          width: 1,
-                        ),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.error_outline_rounded,
-                            size: 16,
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              _inlineError!,
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
-                                fontSize: 12,
-                                height: 1.35,
-                              ),
-                            ),
-                          ),
-                          InkResponse(
-                            onTap: () =>
-                                setState(() => _inlineError = null),
-                            radius: 16,
-                            child: Padding(
-                              padding: const EdgeInsets.all(2),
-                              child: Icon(
-                                Icons.close_rounded,
-                                size: 14,
-                                color: Theme.of(context).colorScheme.error,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Divider(color: tokens.borderSubtle, height: 1),
-                ),
+                // One scroll for everything: with large text the form alone is
+                // taller than the sheet, and it could not be reached.
                 Expanded(
-                  child: _isLoading && _rules.isEmpty
-                      ? Center(
-                          child: SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor:
-                                  AlwaysStoppedAnimation(tokens.textDim),
+                  child: CustomScrollView(
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: Column(
+                          children: [
+                            const _Header(),
+                            _AddBar(
+                              controller: _addrCtrl,
+                              type: _newRuleType,
+                              canAdd: _canAdd,
+                              isSubmitting: _isSubmitting,
+                              onTypeChanged: (t) => setState(() => _newRuleType = t),
+                              expiresAt: _newExpiresAt,
+                              onExpiresChanged: (v) =>
+                                  setState(() => _newExpiresAt = v),
+                              onSubmit: _add,
+                            ),
+                            if (_inlineError != null)
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 10,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .error
+                                        .withValues(alpha: 0.10),
+                                    border: Border.all(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error
+                                          .withValues(alpha: 0.4),
+                                      width: 1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Icon(
+                                        Icons.error_outline_rounded,
+                                        size: 16,
+                                        color: Theme.of(context).colorScheme.error,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: Text(
+                                          _inlineError!,
+                                          style: TextStyle(
+                                            color: Theme.of(context).colorScheme.error,
+                                            fontSize: 12,
+                                            height: 1.35,
+                                          ),
+                                        ),
+                                      ),
+                                      InkResponse(
+                                        onTap: () =>
+                                            setState(() => _inlineError = null),
+                                        radius: 16,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(2),
+                                          child: Icon(
+                                            Icons.close_rounded,
+                                            size: 14,
+                                            color: Theme.of(context).colorScheme.error,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Divider(color: tokens.borderSubtle, height: 1),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (_isLoading && _rules.isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(
+                            child: SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor:
+                                    AlwaysStoppedAnimation(tokens.textDim),
+                              ),
                             ),
                           ),
                         )
-                      : _rules.isEmpty
-                          ? _Empty(tokens: tokens)
-                          : ListView.builder(
-                              padding:
-                                  const EdgeInsets.symmetric(vertical: 4),
-                              itemCount: _rules.length,
-                              itemBuilder: (context, index) {
-                                final rule = _rules[index];
-                                return _RuleRow(
-                                  rule: rule,
-                                  onRemove: () => _remove(rule),
-                                );
-                              },
-                            ),
+                      else if (_rules.isEmpty)
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            child: _Empty(tokens: tokens),
+                          ),
+                        )
+                      else
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          sliver: SliverList.builder(
+                            itemCount: _rules.length,
+                            itemBuilder: (context, index) {
+                              final rule = _rules[index];
+                              return _RuleRow(
+                                rule: rule,
+                                onRemove: () => _remove(rule),
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ],
             ),

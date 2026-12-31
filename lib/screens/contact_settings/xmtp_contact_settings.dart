@@ -23,12 +23,11 @@ class XmtpContactSettings extends StatefulWidget {
 class _XmtpContactSettingsState extends State<XmtpContactSettings> {
   late Contact _contact;
   Color? selectedColor;
-  bool _isUpdatingDetails = false;
   final TextEditingController _displayNameController = TextEditingController();
   final List<Color> availableColors = PhigitalStyle.colorPresets;
 
   /// True for any non-PublicOS contact (with or without a DM conversation topic).
-  /// Covers: XMTP-only contacts, group member stubs, unresolved contacts.
+  /// A contact with no PublicOS account: kept on this device only.
   bool get isXmtpOnlyContact => _contact.publicosAddress == null;
 
   void _copyToClipboard(String text, String label) {
@@ -163,42 +162,6 @@ class _XmtpContactSettingsState extends State<XmtpContactSettings> {
     }
   }
 
-  /// Re-resolve contact details from ENS/Farcaster/Base
-  Future<void> _updateContactDetails() async {
-    if (!isXmtpOnlyContact) return;
-
-    setState(() {
-      _isUpdatingDetails = true;
-    });
-
-    try {
-      final resolvedContact = await PublicOSContacts.resolveContact(_contact, forceResolve: true);
-
-      setState(() {
-        _contact = resolvedContact;
-        _isUpdatingDetails = false;
-      });
-
-      await _loadCurrentSettings();
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.xmtpContactSettingsDetailsUpdated)),
-        );
-      }
-    } catch (e) {
-      setState(() {
-        _isUpdatingDetails = false;
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(localizedError(context.l10n, e))),
-        );
-      }
-    }
-  }
-
   Widget _buildColorCircle(GlassTokens tokens, Color color) {
     final isSelected = color == selectedColor;
     return GestureDetector(
@@ -311,27 +274,6 @@ class _XmtpContactSettingsState extends State<XmtpContactSettings> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          _sectionHeader(tokens, Icons.info_outline_rounded, context.l10n.xmtpContactSettingsContactInformation),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: tokens.surfaceElevated,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: tokens.borderSubtle, width: 1),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildCopyableField(
-                  tokens,
-                  context.l10n.xmtpContactSettingsPrimaryInboxId,
-                  _contact.registeredInboxIDs?.firstOrNull?.inboxId,
-                ),
-              ],
-            ),
-          ),
-
           if (_contact.sessions != null && _contact.sessions!.isNotEmpty) ...[
             const SizedBox(height: 24),
             _sectionHeader(tokens, Icons.devices_rounded, context.l10n.xmtpContactSettingsClientsSection),
@@ -493,16 +435,6 @@ class _XmtpContactSettingsState extends State<XmtpContactSettings> {
             label: context.l10n.xmtpContactSettingsSaveChanges,
             icon: Icons.save_rounded,
             onTap: () => _updateDisplayName(_displayNameController.text),
-          ),
-
-          const SizedBox(height: 12),
-
-          SystemAppActionButton(
-            label: _isUpdatingDetails
-                ? context.l10n.xmtpContactSettingsUpdating
-                : context.l10n.xmtpContactSettingsUpdateContactDetails,
-            icon: Icons.refresh_rounded,
-            onTap: _isUpdatingDetails ? null : _updateContactDetails,
           ),
 
           const SizedBox(height: 16),

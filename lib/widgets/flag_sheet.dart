@@ -469,8 +469,8 @@ class _FlagSheetState extends State<FlagSheet> {
             ),
             const SizedBox(height: 10),
             if (_error != null) _errorLine(tokens, l10n, l10n.flagFailed),
-            SizedBox(
-              height: 48,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
               child: SystemAppActionButton(
                 label: _withdrawing ? l10n.flagWithdrawing : l10n.flagWithdraw,
                 icon: Icons.undo_rounded,
@@ -495,11 +495,11 @@ class _FlagSheetState extends State<FlagSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(l10n.flagSheetLead, style: _body14(tokens)),
-          const SizedBox(height: 12),
           Expanded(
             child: ListView(
               children: [
+                Text(l10n.flagSheetLead, style: _body14(tokens)),
+                const SizedBox(height: 12),
                 for (final id in public) _option(tokens, id, flagCategoryLabel(l10n, id)),
                 const SizedBox(height: 14),
                 Text(l10n.flagPrivateHeader, style: _eyebrow(tokens)),
@@ -542,8 +542,8 @@ class _FlagSheetState extends State<FlagSheet> {
           ],
           const SizedBox(height: 10),
           if (_phase == _Phase.failed) _errorLine(tokens, l10n, l10n.flagFailed),
-          SizedBox(
-            height: 48,
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
             child: SystemAppActionButton(
               label: l10n.flagSubmit,
               icon: Icons.flag_rounded,

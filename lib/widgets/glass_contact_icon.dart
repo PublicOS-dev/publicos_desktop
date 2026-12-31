@@ -18,9 +18,6 @@ import 'shimmer_box.dart';
 ///     the NFT avatar is *verified-owned* AND the matching toggle is on.
 ///   - **Phantom badge = the private group** (bottom-left): non-citizen
 ///     individuals AND non-public orgs. Citizens and public orgs stay clean.
-///   - **XMTP badge:** XMTP-native contacts that don't resolve to a PublicOS
-///     chain account — group-chat stubs and persons known only by an inbox ID
-///     (mutually exclusive with the phantom).
 ///
 /// Membership (`isCitizen` / `isPublicOrg`) and the NFT verdict
 /// (`verifiedNftAvatar`) arrive **already resolved** on the [Contact] — Core's
@@ -140,7 +137,6 @@ class _GlassContactIconState extends State<GlassContactIcon>
   String _initials = '?';
 
   bool _isOrg = false;
-  bool _isXmtpOnly = false;
   bool _verifiedNft = false;
 
   /// null = unknown (no badge yet); true = private group (phantom).
@@ -210,17 +206,9 @@ class _GlassContactIconState extends State<GlassContactIcon>
     final contact = widget.contact;
     final address = widget.address;
 
-    // Shape = class. XMTP group chats render with the org (sharper) shape too.
+    // Shape = class. Group chats render with the org (sharper) shape too.
     _isOrg =
         (contact?.isOrgAccount ?? false) || (contact?.isGroupChat ?? false);
-    // XMTP badge: any contact with no PublicOS chain account that we know from
-    // XMTP — group-chat stubs (identified by a conversation topic, no inbox IDs)
-    // and persons known only by a registered inbox ID. Both live purely in XMTP,
-    // never on chain.
-    _isXmtpOnly = contact != null &&
-        contact.publicosAddress == null &&
-        (contact.isGroupChat ||
-            (contact.registeredInboxIDs?.isNotEmpty ?? false));
 
     // Image + verified flag from the best synchronously-known source: a fresh,
     // matching cached NFT verdict wins; else the resolved/URL avatar; else
@@ -383,15 +371,8 @@ class _GlassContactIconState extends State<GlassContactIcon>
       ));
     }
 
-    // Bottom-left badge slot (overhangs the corner). XMTP and phantom share it
-    // and are mutually exclusive.
-    if (_isXmtpOnly) {
-      children.add(Positioned(
-        left: -badgeSize * 0.28,
-        bottom: -badgeSize * 0.28,
-        child: _XmtpBadge(size: badgeSize, ringColor: tokens.surfaceElevated),
-      ));
-    } else if (_isPrivate == true) {
+    // Bottom-left badge slot (overhangs the corner).
+    if (_isPrivate == true) {
       // A private individual that declares `automated_account` wears a robot
       // instead of the ghost. Never on a citizen: the
       // private check above already rules that out. Client twin.
@@ -675,27 +656,4 @@ class _GhostPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _GhostPainter old) => old.color != color;
-}
-
-/// XMTP-only contact badge — the XMTP logo in the same bottom-left slot, with a
-/// container-color ring so it blends. Mutually exclusive with the phantom.
-class _XmtpBadge extends StatelessWidget {
-  final double size;
-  final Color ringColor;
-  const _XmtpBadge({required this.size, required this.ringColor});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: ringColor, width: size * 0.10),
-      ),
-      child: ClipOval(
-        child: Image.asset('assets/xmtp.jpg', fit: BoxFit.cover),
-      ),
-    );
-  }
 }

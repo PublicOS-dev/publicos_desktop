@@ -1,13 +1,7 @@
-# Package a shareable Windows build: zip of the Release folder + the hand-built
-# xmtp_plugin_native.dll (which NO Flutter build produces). Refuses to
-# package without a release DLL: shipping without it = contacts load, messages
-# never do.
+# Package a shareable Windows build: a zip of the Release folder.
 #
 # Usage (from the repo root):  powershell -File scripts/package_windows.ps1
 #   -SkipBuild       reuse the existing Release folder
-#   -AllowStaleDll   package even if the plugin source is newer than the DLL
-#   -XmtpPluginRepo  path to the xmtp_plugin checkout (default: ..\xmtp_plugin,
-#                    a sibling of this repo)
 #   -UpdateBase URL  TEST ONLY: the app looks for updates at URL instead of the
 #                    real release address. Such a kit is named -TESTBASE and the
 #                    release signer refuses it.
@@ -20,29 +14,12 @@
 # The zip is self-contained: the VC++ runtime DLLs are copied in app-local, so
 # the recipient installs nothing. What cannot be zipped: a Windows Hello PIN
 # (boot asks for it) and the Edge WebView2 Runtime (in-app browser).
-param([switch]$SkipBuild, [switch]$AllowStaleDll, [string]$XmtpPluginRepo, [string]$UpdateBase)
+param([switch]$SkipBuild, [string]$UpdateBase)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
-if (-not $XmtpPluginRepo) { $XmtpPluginRepo = Join-Path (Split-Path $root -Parent) 'xmtp_plugin' }
 
 $rel = Join-Path $root 'build\windows\x64\runner\Release'
-$plugin = $XmtpPluginRepo
-$dll = Join-Path $plugin 'rust\target\release\xmtp_plugin_native.dll'
-
-if (-not (Test-Path $dll)) {
-  throw "Missing release DLL: $dll`nBuild it first: cd $plugin\rust; cargo build --release (release<->release, never mix with debug)."
-}
-
-# A DLL older than the Rust or the Dart bindings it was built from panics at
-# the first XMTP call (FRB content hash) or ships old messaging behaviour.
-$dllTime = (Get-Item $dll).LastWriteTime
-$newer = @(Get-ChildItem -Recurse -File (Join-Path $plugin 'rust\src'), (Join-Path $plugin 'lib\src\rust')) +
-         @(Get-Item (Join-Path $plugin 'rust\Cargo.toml'), (Join-Path $plugin 'rust\Cargo.lock')) |
-         Where-Object { $_.LastWriteTime -gt $dllTime }
-if ($newer -and -not $AllowStaleDll) {
-  throw "Stale release DLL ($dllTime). Newer plugin files:`n  $(($newer | ForEach-Object { $_.FullName }) -join "`n  ")`nRebuild: cd $plugin\rust; cargo build --release   (or pass -AllowStaleDll)."
-}
 
 # The VC++ runtime ships app-local. Source: the redistributable folder of the
 # newest MSVC toolset installed with Visual Studio on this box.
@@ -66,9 +43,6 @@ if (-not $SkipBuild) {
   if ($LASTEXITCODE -ne 0) { throw 'flutter build failed' }
 }
 if (-not (Test-Path (Join-Path $rel 'publicos_desktop.exe'))) { throw "No release exe at $rel" }
-
-Copy-Item $dll (Join-Path $rel 'xmtp_plugin_native.dll') -Force
-Write-Host "== copied xmtp_plugin_native.dll ($([math]::Round((Get-Item $dll).Length/1MB)) MB)"
 
 $ver = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^\s+]+)').Matches[0].Groups[1].Value
 $sha = (git rev-parse --short HEAD 2>$null); if (-not $sha) { $sha = 'nogit' }
@@ -114,11 +88,11 @@ Notes:
 
 Known in this build:
   - Your keys are stored encrypted by Windows, tied to your Windows user.
-  - The app's local database is NOT encrypted yet: messages, contacts and
-    cached posts on this PC can be read by anyone who can open your Windows
-    user or your disk. Use it on a PC you trust.
-  - To remove everything: delete this folder, then the folders
-    %APPDATA%\dev.publicos\publicos_desktop and %APPDATA%\xmtp_plugin.
+  - The app's database is encrypted on this PC, with a key only your
+    Windows user can open.
+  - To remove everything: delete this folder, then the folder
+    %APPDATA%\dev.publicos\publicos_desktop (and %APPDATA%\xmtp_plugin,
+    if an older version made it).
 "@ | Out-File -Encoding utf8 (Join-Path $stage 'README.txt')
 
 $zip = "$stage.zip"

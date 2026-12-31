@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:publicos_core/publicos_core.dart';
 
@@ -9,6 +11,7 @@ import 'package:publicos_desktop/widgets/browser.dart';
 import 'package:publicos_desktop/widgets/browser/tab_deck.dart'
     show DeckSelectionMemory;
 import 'package:publicos_desktop/widgets/contact_settings_dialog.dart';
+import 'package:publicos_desktop/widgets/messages/group_words.dart';
 import 'package:publicos_desktop/widgets/pixel_rain_loading_label.dart';
 import 'package:publicos_desktop/widgets/shell_split.dart';
 import 'package:publicos_desktop/l10n/l10n_ext.dart';
@@ -54,17 +57,12 @@ class _MessagesPaneState extends State<MessagesPane> {
 
   Contact? _selected;
   String? _selectedInboxId;
-  String? _selectedTopic;
 
   /// Chain-sync state for the panel's Profile tab — the contacts_pane
   /// pattern: local copy stays on screen, generation counter strands stale
   /// reads (a Future can't be cancelled; the generation IS the cancellation).
   bool _syncing = false;
   int _selectGen = 0;
-
-  /// Bumped on an active-XMTP-key switch → remounts the conversation list
-  /// (full reload; the panel's chat remounts itself via its ValueKey).
-  int _listEpoch = 0;
 
   /// The browser's content-width caps — the same settings the Contacts door
   /// reads, applied by the panel per tab group.
@@ -73,9 +71,13 @@ class _MessagesPaneState extends State<MessagesPane> {
   @override
   void initState() {
     super.initState();
-    _openedFor = PublicOS.clientXmtpInboxId;
-    AppNav.onOpenConversationTopic = _openByTopic;
-    AppNav.onOpenInbox = _openByInbox;
+    _openedFor = PublicOSMessages.me;
+    _groupSub = PublicOSGroups.changes.stream.where((g) => g == _selectedInboxId).listen(_readGroup);
+    _roomGone = PublicOSRooms.removed.stream.where((g) => g == _selectedInboxId).listen((_) {
+      if (!mounted) return;
+      _lastChat = null;
+      setState(() => _selected = _selectedInboxId = null);
+    });
     _loadWidthSetting();
     _applyFocus();
     // No chat asked for (a link, a profile's Chat tab): reopen the one that
@@ -84,21 +86,34 @@ class _MessagesPaneState extends State<MessagesPane> {
     final last = _lastChat;
     if (_selected == null &&
         last != null &&
-        last.xmtpInboxId == PublicOS.clientXmtpInboxId) {
+        last.account == PublicOSMessages.me) {
       _selected = last.contact;
       _selectedInboxId = last.inboxId;
-      _selectedTopic = last.topic;
+    }
+  }
+
+  StreamSubscription<String>? _groupSub, _roomGone;
+
+  /// The open group's name or picture may have changed: draw it as it is now.
+  Future<void> _readGroup(String group) async {
+    try {
+      final view = await groupOrRoom(group);
+      if (!mounted || view == null || _selectedInboxId != group) return;
+      final now = groupContact(group, view.look, unnamed: context.l10n.groupUnnamed);
+      if (now.displayName == _selected?.displayName && now.avatarUrl == _selected?.avatarUrl) return;
+      setState(() => _selected = now);
+    } catch (e) {
+      debugPrint('[groups] $group could not be read: $e');
     }
   }
 
   /// The chat open when the pane was last closed (static: the shell builds a
-  /// new pane on every visit). Tied to the XMTP inbox it belonged to.
-  /// The XMTP inbox this pane was built for (read now: on a key switch the
-  /// client has already changed by the time the old pane is disposed).
+  /// new pane on every visit). Tied to the account it belonged to.
+  /// The account this pane was built for (read now: on an account switch
+  /// it has already changed by the time the old pane is disposed).
   String? _openedFor;
 
-  static ({String? xmtpInboxId, Contact contact, String? inboxId, String? topic})?
-      _lastChat;
+  static ({String? account, Contact contact, String? inboxId})? _lastChat;
 
   @override
   void didUpdateWidget(covariant MessagesPane oldWidget) {
@@ -124,29 +139,21 @@ class _MessagesPaneState extends State<MessagesPane> {
     _selectGen++;
     _selected = contact;
     _selectedInboxId = inboxId;
-    _selectedTopic = null;
     _syncing = false;
   }
 
   @override
   void dispose() {
+    _groupSub?.cancel();
+    _roomGone?.cancel();
     final c = _selected;
     _lastChat = c == null
         ? null
         : (
-            xmtpInboxId: _openedFor,
+            account: _openedFor,
             contact: c,
             inboxId: _selectedInboxId,
-            topic: _selectedTopic,
           );
-    // Only clear our own registration — a successor pane may already have
-    // re-registered by the time this dispose runs.
-    if (AppNav.onOpenConversationTopic == _openByTopic) {
-      AppNav.onOpenConversationTopic = null;
-    }
-    if (AppNav.onOpenInbox == _openByInbox) {
-      AppNav.onOpenInbox = null;
-    }
     super.dispose();
   }
 
@@ -161,50 +168,9 @@ class _MessagesPaneState extends State<MessagesPane> {
     setState(() => _widths = widths);
   }
 
-  // ── Conversation opens (the browser's recipe) ─────────────────────────────
-
-  void _openByInbox(String inboxId) async {
-    final contact = await PublicOSContacts.findContactByInboxId(inboxId);
-    if (!mounted || contact == null) return;
-    _selectGen++;
-    setState(() {
-      _selected = contact;
-      _selectedInboxId = inboxId;
-      _selectedTopic = null;
-      _syncing = false;
-    });
-  }
-
-  Future<void> _openByTopic(String topic) async {
-    // Group stub first (topic-keyed Contact); on miss, resolve the
-    // conversation locally and fall back to the peer-inbox-id contact —
-    // verbatim recipe from browser.dart's xmtpConversationTopic branch.
-    Contact? contact = await PublicOSContacts.findContactByTopic(topic);
-    String? inboxId;
-    if (contact == null) {
-      final conv = await PublicOSConversations.getConversation(topic);
-      if (conv != null &&
-          conv.type != ConversationType.group &&
-          conv.peerInboxId != null) {
-        contact =
-            await PublicOSContacts.findContactByInboxId(conv.peerInboxId!);
-        inboxId = conv.peerInboxId;
-      }
-    }
-    if (!mounted || contact == null) return;
-    _selectGen++;
-    setState(() {
-      _selected = contact;
-      _selectedInboxId = inboxId;
-      _selectedTopic = topic;
-      _syncing = false;
-    });
-  }
-
   /// Panel identity — a new conversation selection remounts the panel (the
   /// contacts_pane keyed-panel pattern).
   String get _panelKey =>
-      _selectedTopic ??
       _selectedInboxId ??
       _selected?.publicosAddress?.eip55With0x ??
       '';
@@ -213,7 +179,7 @@ class _MessagesPaneState extends State<MessagesPane> {
 
   Future<void> _syncSelectedFromChain() async {
     final addr = _selected?.publicosAddress;
-    if (addr == null) return; // XMTP-only / group: nothing on chain.
+    if (addr == null) return; // No account: nothing on chain.
     final g = ++_selectGen;
     if (mounted) setState(() => _syncing = true);
     try {
@@ -271,8 +237,6 @@ class _MessagesPaneState extends State<MessagesPane> {
         children: [
           Expanded(
             child: MessagesView(
-              key: ValueKey('messages-list:$_listEpoch'),
-              selectedTopic: _selectedTopic,
               selectedInboxId: _selectedInboxId,
             ),
           ),
@@ -358,12 +322,10 @@ class _MessagesPaneState extends State<MessagesPane> {
             key: ValueKey('panel:$_panelKey'),
             contact: c,
             door: BrowserDoor.messages,
-            initialInboxId: _selectedInboxId,
-            topic: _selectedTopic,
+            initialPeer: _selectedInboxId,
             widths: _widths,
             onRefresh: _syncSelectedFromChain,
             onOpenContact: (contact) => AppNav.toContact(context, contact),
-            onActiveKeyChanged: () => setState(() => _listEpoch++),
             deckMemory: _deckMemory,
           ),
         ),

@@ -1184,89 +1184,11 @@ abstract class AppLocalizations {
   /// **'PublicOS'**
   String get onbPublicosTitle;
 
-  /// No description provided for @onbPublicosSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Own your self'**
-  String get onbPublicosSubtitle;
-
-  /// No description provided for @onbPublicosBody.
-  ///
-  /// In en, this message translates to:
-  /// **'PublicOS is a social platform with its own infrastructure, governance, and economy: a public institution on the internet, owned by the people who use it.\n\nYou get a full domain of your own, a place to post, organize, and monetize any way you want.\n\nEverything runs in the open and is decided by liquid democracy: every rule, every vote, every token, verifiable by anyone.\n\n'**
-  String get onbPublicosBody;
-
-  /// No description provided for @onbInfraTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'How does it work?'**
-  String get onbInfraTitle;
-
-  /// No description provided for @onbInfraSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Two networks, one place'**
-  String get onbInfraSubtitle;
-
-  /// No description provided for @onbInfraBody.
-  ///
-  /// In en, this message translates to:
-  /// **'PublicOS economy takes common internet mechanics and runs them as public services democratically managed on a blockchain, no enterprise owns your stuff:\n\n- Account data and business logic are run and stored transparently on a blockchain\n\n- Your posts, photos and files live on an email like network, where independent providers all connect to each other\n'**
-  String get onbInfraBody;
-
-  /// No description provided for @onbAccountsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Accounts'**
-  String get onbAccountsTitle;
-
-  /// No description provided for @onbAccountsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'The four account types you\'ll interact with in PublicOS'**
-  String get onbAccountsSubtitle;
-
-  /// No description provided for @onbAccountsSelfPrefix.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re currently a '**
-  String get onbAccountsSelfPrefix;
-
-  /// No description provided for @onbCitizenWord.
-  ///
-  /// In en, this message translates to:
-  /// **'citizen'**
-  String get onbCitizenWord;
-
-  /// No description provided for @onbPrivateWord.
-  ///
-  /// In en, this message translates to:
-  /// **'private'**
-  String get onbPrivateWord;
-
   /// No description provided for @onbCitizenLabel.
   ///
   /// In en, this message translates to:
   /// **'CITIZEN'**
   String get onbCitizenLabel;
-
-  /// No description provided for @onbCitizenDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Humans vouched on a social graph, free public services, one vote.'**
-  String get onbCitizenDesc;
-
-  /// No description provided for @onbPublicOrgLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'PUBLIC ORG'**
-  String get onbPublicOrgLabel;
-
-  /// No description provided for @onbPublicOrgDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Citizen collectives of any type and size.'**
-  String get onbPublicOrgDesc;
 
   /// No description provided for @onbPrivateLabel.
   ///
@@ -1274,335 +1196,53 @@ abstract class AppLocalizations {
   /// **'PRIVATE'**
   String get onbPrivateLabel;
 
-  /// No description provided for @onbPrivateDesc.
+  /// No description provided for @whatsNewTitle.
   ///
   /// In en, this message translates to:
-  /// **'Anonymous accounts, no vouching needed.'**
-  String get onbPrivateDesc;
+  /// **'What\'s new on PublicOS'**
+  String get whatsNewTitle;
 
-  /// No description provided for @onbPrivateOrgLabel.
+  /// No description provided for @whatsNewButton.
   ///
   /// In en, this message translates to:
-  /// **'PRIVATE ORG'**
-  String get onbPrivateOrgLabel;
+  /// **'WHAT\'S NEW'**
+  String get whatsNewButton;
 
-  /// No description provided for @onbPrivateOrgDesc.
+  /// No description provided for @whatsNewMoved.
   ///
   /// In en, this message translates to:
-  /// **'Citizen and private mixed collectives for groups and businesses.'**
-  String get onbPrivateOrgDesc;
+  /// **'Messages moved from an outside network that is winding down to **our own design**. Older chats aren\'t shown, and both people need this version to write.'**
+  String get whatsNewMoved;
 
-  /// No description provided for @onbMorphAccountTitle.
+  /// No description provided for @whatsNewRequests.
   ///
   /// In en, this message translates to:
-  /// **'Your Account'**
-  String get onbMorphAccountTitle;
+  /// **'**You choose** who can write to you. Someone new sends a request first, and nothing else until you accept it.\n\nYou can change it in Messages, under Settings.'**
+  String get whatsNewRequests;
 
-  /// No description provided for @onbMorphAccountSubtitle.
+  /// No description provided for @whatsNewRooms.
   ///
   /// In en, this message translates to:
-  /// **'Smart'**
-  String get onbMorphAccountSubtitle;
+  /// **'Open your own **chat room**. You choose who can come in and who can write.\n\nShare its link, or put it on your profile as a tab.'**
+  String get whatsNewRooms;
 
-  /// No description provided for @onbMorphAccountBody.
+  /// No description provided for @whatsNewStickers.
   ///
   /// In en, this message translates to:
-  /// **'Everything you do on PublicOS runs through one smart account. \n\nIt\'s your name and address, it keeps your records, assets and a public record of keys you authorize to sign with.\n\nLet\'s see how it comes together.'**
-  String get onbMorphAccountBody;
+  /// **'**Stickers** can come in packs: open a pack\'s link to add it.\n\n**Voice notes** are drawn as they sound, and show how long they are before you play them.'**
+  String get whatsNewStickers;
 
-  /// No description provided for @onbMorphDomainTitle.
+  /// No description provided for @whatsNewPictures.
   ///
   /// In en, this message translates to:
-  /// **'Your Domain'**
-  String get onbMorphDomainTitle;
-
-  /// No description provided for @onbMorphDomainSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'The name people use to find you'**
-  String get onbMorphDomainSubtitle;
-
-  /// No description provided for @onbMorphDomainBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Your **domain** is your readable name, the handle others type to reach you.'**
-  String get onbMorphDomainBody;
-
-  /// No description provided for @onbDomainBodyCitizen.
-  ///
-  /// In en, this message translates to:
-  /// **'Your **domain** is your readable name, the handle others type to reach you.\n\nYou hold **citizenship**, so yours is free for life.'**
-  String get onbDomainBodyCitizen;
-
-  /// No description provided for @onbDomainBodyPaid.
-  ///
-  /// In en, this message translates to:
-  /// **'Your **domain** is your readable name, the handle others type to reach you.\n\nYour account is **private**, and your domain is **already paid for**.'**
-  String get onbDomainBodyPaid;
-
-  /// No description provided for @onbDomainBodyRent.
-  ///
-  /// In en, this message translates to:
-  /// **'Your **domain** is your readable name, the handle others type to reach you.\n\nPrivate accounts pay a **domain fee** to keep theirs. Set yours up below and you\'re ready.'**
-  String get onbDomainBodyRent;
-
-  /// No description provided for @onbMorphAddressTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your Account Address'**
-  String get onbMorphAddressTitle;
-
-  /// No description provided for @onbMorphAddressSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'What the domain points at'**
-  String get onbMorphAddressSubtitle;
-
-  /// No description provided for @onbMorphAddressBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Your domain may change, but it always resolves to the same address on the chain.\n\nIt\'s your account\'s smart contract address, it runs by PublicOS rules, and holds your account\'s data.'**
-  String get onbMorphAddressBody;
-
-  /// No description provided for @onbMorphRecordsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your Records'**
-  String get onbMorphRecordsTitle;
-
-  /// No description provided for @onbMorphRecordsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'What your account holds'**
-  String get onbMorphRecordsSubtitle;
-
-  /// No description provided for @onbMorphRecordsBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Records are pieces of information you choose to make public like your avatar and banner, the tabs that point out to your chats, your websites, your feeds.\n\n Take a look, open the tabs sheet.'**
-  String get onbMorphRecordsBody;
-
-  /// No description provided for @onbMorphSafeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your Safe'**
-  String get onbMorphSafeTitle;
-
-  /// No description provided for @onbMorphSafeSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Where your assets are kept'**
-  String get onbMorphSafeSubtitle;
-
-  /// No description provided for @onbMorphSafeBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Linked to your account sits a federated safe: a smart vault that holds your tokens and assets.\n\nIt\'s programmable, you can set rules and modules to manage as you like.'**
-  String get onbMorphSafeBody;
-
-  /// No description provided for @onbBspTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Blockchain Provider'**
-  String get onbBspTitle;
-
-  /// No description provided for @onbBspSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your gateway to the chain'**
-  String get onbBspSubtitle;
-
-  /// No description provided for @onbBspBody.
-  ///
-  /// In en, this message translates to:
-  /// **'BSPs are public notaries. They verify every transaction is valid and signed by you, record it and share with other BSPs threading a ledger anyone can audit.\n\nIt is one transparent spreadsheet of balances and smart contracts. BSPs keep it running and connect you to it.'**
-  String get onbBspBody;
-
-  /// No description provided for @onbBspPrivateNote.
-  ///
-  /// In en, this message translates to:
-  /// **'As a private, you can connect via the Public RPC or subscribe to a BSP (each sets its own fair-use policy).'**
-  String get onbBspPrivateNote;
-
-  /// No description provided for @onbSspTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Social Provider'**
-  String get onbSspTitle;
-
-  /// No description provided for @onbSspSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Where your feeds live'**
-  String get onbSspSubtitle;
-
-  /// No description provided for @onbSspBody.
-  ///
-  /// In en, this message translates to:
-  /// **'An SSP hosts what any social media app would: your feeds, media, and social content.\n\nPick one to get started, or bring your own. You can always explore PublicOS first and add one later.'**
-  String get onbSspBody;
-
-  /// No description provided for @onbSspPrivateNote.
-  ///
-  /// In en, this message translates to:
-  /// **'As a private account this is an optional subscription, paid directly to your provider.'**
-  String get onbSspPrivateNote;
-
-  /// No description provided for @onbProviderCitizenNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Free for you, the network covers provider fees for citizens.'**
-  String get onbProviderCitizenNote;
-
-  /// No description provided for @onbEconomyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Economy'**
-  String get onbEconomyTitle;
-
-  /// No description provided for @onbEconomySubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Sovereign'**
-  String get onbEconomySubtitle;
-
-  /// No description provided for @onbEconomyBody.
-  ///
-  /// In en, this message translates to:
-  /// **'PublicOS runs its own currency, **ox ¤**, managed like a national economy.\n\n**Contractors** (BSPs and SSPs) run the services. PublicOS mints ox to cover citizens\' use of them.\n\n**Domains** are a second market: citizens get one as a public right, while the rest trade on the open market.\n\nThe idea: **you are the platform\'s value**, so you earn a little ox whenever services are paid. Check the Treasury often.'**
-  String get onbEconomyBody;
-
-  /// No description provided for @onbContractTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'The social contract'**
-  String get onbContractTitle;
-
-  /// No description provided for @onbContractSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Our constitution'**
-  String get onbContractSubtitle;
-
-  /// No description provided for @onbContractBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Citizenship is a public right. In return, you make one promise each time you vouch:\n\n**You know this person.** In person. They are real, living and of legal age, you can say who they are, and as far as you know they hold no other citizen account.\n\n**A vouch stays with you.** If a lawful order ever asks, you say what you know about who is behind an account you vouched for, even after you leave.\n\nYou vouch for **who someone is, not how they behave**. You are never responsible for what they do, only for the truth of your vouch. A false vouch costs you your citizenship.'**
-  String get onbContractBody;
-
-  /// No description provided for @onbKeysTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Keys'**
-  String get onbKeysTitle;
-
-  /// No description provided for @onbKeysSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'The ink behind your signature'**
-  String get onbKeysSubtitle;
-
-  /// No description provided for @onbKeysBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything you do on chain is \"signed\" with your keys, the way a pen signs in ink.\n\n**Private key**: your secret. A signature made with it proves it\'s you, and only you can make one. Never share it.\n\n**Public address**: your shareable identifier. It lets anyone confirm a signature is really yours.\n\nCreate your first key, and keep its recovery phrase somewhere safe.'**
-  String get onbKeysBody;
-
-  /// No description provided for @onbXmtpTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'XMTP'**
-  String get onbXmtpTitle;
-
-  /// No description provided for @onbXmtpSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Private messaging, no middleman'**
-  String get onbXmtpSubtitle;
-
-  /// No description provided for @onbXmtpBody.
-  ///
-  /// In en, this message translates to:
-  /// **'PublicOS messages run on XMTP\'s decentralized network.\n\n**Many inboxes.** Make as many separate ones as you want.\n\n**No middleman.** End to end encrypted.\n\nAny key can create or join an Inbox ID.'**
-  String get onbXmtpBody;
-
-  /// No description provided for @onbInboxTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Inbox IDs'**
-  String get onbInboxTitle;
-
-  /// No description provided for @onbInboxSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Your messaging address'**
-  String get onbInboxSubtitle;
-
-  /// No description provided for @onbInboxBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Treat inbox IDs as emails, some are to be kept off chain and private, some are public and shareable.\n\nPublish it to your profile with the \"tab\" button so people can reach you, it links your account to your messaging inbox on-chain.'**
-  String get onbInboxBody;
-
-  /// No description provided for @onbGetAroundTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Get around PublicOS'**
-  String get onbGetAroundTitle;
-
-  /// No description provided for @onbGetAroundSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Three things worth knowing'**
-  String get onbGetAroundSubtitle;
-
-  /// No description provided for @onbManualTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Manual'**
-  String get onbManualTitle;
-
-  /// No description provided for @onbManualBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything about PublicOS, at your own pace, what the words mean, how the money works, what you can do. In your **Apps**.'**
-  String get onbManualBody;
-
-  /// No description provided for @onbLibraryTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Library'**
-  String get onbLibraryTitle;
-
-  /// No description provided for @onbLibraryBody.
-  ///
-  /// In en, this message translates to:
-  /// **'How PublicOS works, in depth: what things cost, the rules, every contract. In your **Apps**.'**
-  String get onbLibraryBody;
-
-  /// No description provided for @onbSupportTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Support'**
-  String get onbSupportTitle;
-
-  /// No description provided for @onbSupportBody.
-  ///
-  /// In en, this message translates to:
-  /// **'An assistant lives on the **publicos** profile, under **support**. Ask it anything, in **any language**.'**
-  String get onbSupportBody;
+  /// **'Tap a **picture** before you send it to crop, rotate, draw or write on it.'**
+  String get whatsNewPictures;
 
   /// No description provided for @onbDone.
   ///
   /// In en, this message translates to:
   /// **'DONE'**
   String get onbDone;
-
-  /// No description provided for @onbEnter.
-  ///
-  /// In en, this message translates to:
-  /// **'ENTER PUBLICOS'**
-  String get onbEnter;
 
   /// No description provided for @onbContinue.
   ///
@@ -1616,437 +1256,131 @@ abstract class AppLocalizations {
   /// **'CLAIM CITIZENSHIP'**
   String get onbClaimCitizenship;
 
-  /// No description provided for @onbChooseBsp.
+  /// No description provided for @onbMsgBody.
   ///
   /// In en, this message translates to:
-  /// **'CHOOSE A BSP'**
-  String get onbChooseBsp;
+  /// **'Your **messages** travel between the social servers people choose. You write, your server passes it on, and theirs holds it until their phone picks it up.'**
+  String get onbMsgBody;
 
-  /// No description provided for @onbChooseSsp.
+  /// No description provided for @onbMsgYou.
   ///
   /// In en, this message translates to:
-  /// **'CHOOSE AN SSP'**
-  String get onbChooseSsp;
+  /// **'You'**
+  String get onbMsgYou;
 
-  /// No description provided for @onbOpenTabsFirst.
+  /// No description provided for @onbMsgYourServer.
   ///
   /// In en, this message translates to:
-  /// **'OPEN MY TABS FIRST'**
-  String get onbOpenTabsFirst;
+  /// **'Your server'**
+  String get onbMsgYourServer;
 
-  /// No description provided for @onbSkipForNow.
+  /// No description provided for @onbMsgTheirServer.
   ///
   /// In en, this message translates to:
-  /// **'SKIP FOR NOW'**
-  String get onbSkipForNow;
+  /// **'Their server'**
+  String get onbMsgTheirServer;
 
-  /// No description provided for @onbSkip.
+  /// No description provided for @onbMsgFriend.
   ///
   /// In en, this message translates to:
-  /// **'SKIP'**
-  String get onbSkip;
+  /// **'Your friend'**
+  String get onbMsgFriend;
 
-  /// No description provided for @onbRedoHintTitle.
+  /// No description provided for @onbMsgServerTitle.
   ///
   /// In en, this message translates to:
-  /// **'You\'re all set'**
-  String get onbRedoHintTitle;
+  /// **'Your social server'**
+  String get onbMsgServerTitle;
 
-  /// No description provided for @onbRedoHintBody.
+  /// No description provided for @onbMsgServerSub.
   ///
   /// In en, this message translates to:
-  /// **'Want to keep learning? Open the Users Manual app, it\'s already in your Apps. You can pick or change your providers any time from the Settings app, and redo this whole intro from there too.'**
-  String get onbRedoHintBody;
+  /// **'The SSP you subscribe to sends and receives your messages.'**
+  String get onbMsgServerSub;
 
-  /// No description provided for @onbYoursCreateInboxFirst.
+  /// No description provided for @onbMsgHostTitle.
   ///
   /// In en, this message translates to:
-  /// **'CREATE YOUR INBOX FIRST'**
-  String get onbYoursCreateInboxFirst;
+  /// **'Groups and chat rooms'**
+  String get onbMsgHostTitle;
 
-  /// No description provided for @onbYoursTitle.
+  /// No description provided for @onbMsgHostSub.
   ///
   /// In en, this message translates to:
-  /// **'A WAY IN'**
-  String get onbYoursTitle;
+  /// **'They live on the social server of whoever creates them.'**
+  String get onbMsgHostSub;
 
-  /// No description provided for @onbYoursSubtitle.
+  /// No description provided for @onbMsgDevicesTitle.
   ///
   /// In en, this message translates to:
-  /// **'A profile, but no door.'**
-  String get onbYoursSubtitle;
+  /// **'Your devices'**
+  String get onbMsgDevicesTitle;
 
-  /// No description provided for @onbYoursBody.
+  /// No description provided for @onbMsgDevicesSub.
   ///
   /// In en, this message translates to:
-  /// **'You have an account, but there\'s still no way to reach you.\n\nPublish an **inbox** as a tab and people can find you under your name.'**
-  String get onbYoursBody;
+  /// **'Your conversations are kept here. The servers hold a message only for a while.'**
+  String get onbMsgDevicesSub;
 
-  /// No description provided for @onbYoursAddInbox.
+  /// No description provided for @onbChatsBody.
   ///
   /// In en, this message translates to:
-  /// **'ADD MY FIRST INBOX'**
-  String get onbYoursAddInbox;
+  /// **'There are three kinds of **chat**. What changes is who can read them.\n\nEncrypted means that the servers carry the message but can\'t read it.'**
+  String get onbChatsBody;
 
-  /// No description provided for @onbYoursHaveBody.
+  /// No description provided for @onbChatsOneTitle.
   ///
   /// In en, this message translates to:
-  /// **'You already have an **inbox**, people can reach you under your name.\n\nWant to see how another one gets published?'**
-  String get onbYoursHaveBody;
+  /// **'One to one'**
+  String get onbChatsOneTitle;
 
-  /// No description provided for @onbYoursUnknownBody.
+  /// No description provided for @onbChatsOneSub.
   ///
   /// In en, this message translates to:
-  /// **'Your **inbox** may already be published, we couldn\'t check just now.\n\nCarry on, or walk through publishing one.'**
-  String get onbYoursUnknownBody;
+  /// **'You and one other person, once they accept your request.'**
+  String get onbChatsOneSub;
 
-  /// No description provided for @onbYoursShowMeHow.
+  /// No description provided for @onbChatsGroupTitle.
   ///
   /// In en, this message translates to:
-  /// **'SHOW ME HOW'**
-  String get onbYoursShowMeHow;
+  /// **'Group chat'**
+  String get onbChatsGroupTitle;
 
-  /// No description provided for @onbTabsBody.
+  /// No description provided for @onbChatsGroupSub.
   ///
   /// In en, this message translates to:
-  /// **'Your name can hold more than one **tab**. You published an inbox, that is one.\n\nEverything below is added later from your account page. Nothing else is needed today.'**
-  String get onbTabsBody;
+  /// **'Up to 500 people who accepted to be in it. Only they can read it.'**
+  String get onbChatsGroupSub;
 
-  /// No description provided for @onbTabsAdded.
+  /// No description provided for @onbChatsRoomTitle.
   ///
   /// In en, this message translates to:
-  /// **'ADDED'**
-  String get onbTabsAdded;
+  /// **'Chat room'**
+  String get onbChatsRoomTitle;
 
-  /// No description provided for @onbTabsInboxTitle.
+  /// No description provided for @onbChatsRoomSub.
   ///
   /// In en, this message translates to:
-  /// **'Inbox'**
-  String get onbTabsInboxTitle;
+  /// **'Whoever finds it can join and read it. Write as you would in public.'**
+  String get onbChatsRoomSub;
 
-  /// No description provided for @onbTabsInboxSub.
+  /// No description provided for @onbChatsEncrypted.
   ///
   /// In en, this message translates to:
-  /// **'the one you just published'**
-  String get onbTabsInboxSub;
+  /// **'Encrypted'**
+  String get onbChatsEncrypted;
 
-  /// No description provided for @onbTabsWebSub.
+  /// No description provided for @onbChatsNotEncrypted.
   ///
   /// In en, this message translates to:
-  /// **'your site, under your name'**
-  String get onbTabsWebSub;
-
-  /// No description provided for @onbTabsChannelSub.
-  ///
-  /// In en, this message translates to:
-  /// **'a feed people can follow'**
-  String get onbTabsChannelSub;
-
-  /// No description provided for @onbTabsAnotherTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Another inbox'**
-  String get onbTabsAnotherTitle;
-
-  /// No description provided for @onbTabsAnotherSub.
-  ///
-  /// In en, this message translates to:
-  /// **'work, public, as many as you like'**
-  String get onbTabsAnotherSub;
-
-  /// No description provided for @onbCoachKeychain.
-  ///
-  /// In en, this message translates to:
-  /// **'Your keys live in the **keychain**. Open it.'**
-  String get onbCoachKeychain;
-
-  /// No description provided for @onbCoachGenerate.
-  ///
-  /// In en, this message translates to:
-  /// **'Your messages arrive in an **inbox** outside, and an inbox has its own lock. You can put up as many inboxes as you like. Let\'s cut the key for your first one.'**
-  String get onbCoachGenerate;
-
-  /// No description provided for @onbCoachHouse.
-  ///
-  /// In en, this message translates to:
-  /// **'This is your **keychain**. Think of your account as your house. You already have the key to the front door: it\'s the one marked **SESSION**.'**
-  String get onbCoachHouse;
-
-  /// No description provided for @onbCoachContinue.
-  ///
-  /// In en, this message translates to:
-  /// **'Tap anywhere to continue'**
-  String get onbCoachContinue;
-
-  /// No description provided for @onbCoachSim.
-  ///
-  /// In en, this message translates to:
-  /// **'Now switch it on for messaging, tap the **SIM**. That is what gives the key an inbox, and how you swap keys later.'**
-  String get onbCoachSim;
-
-  /// No description provided for @onbProfileTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'YOUR ACCOUNT'**
-  String get onbProfileTitle;
-
-  /// No description provided for @onbProfileSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Same parts. Already yours.'**
-  String get onbProfileSubtitle;
-
-  /// No description provided for @onbProfileBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Let\'s fill in your **bio**.'**
-  String get onbProfileBody;
-
-  /// No description provided for @onbProfileChooseBioFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'CHOOSE A BIO FIRST'**
-  String get onbProfileChooseBioFirst;
-
-  /// No description provided for @onbBioSaveChanges.
-  ///
-  /// In en, this message translates to:
-  /// **'SAVE CHANGES'**
-  String get onbBioSaveChanges;
-
-  /// No description provided for @onbBioSaving.
-  ///
-  /// In en, this message translates to:
-  /// **'SAVING'**
-  String get onbBioSaving;
-
-  /// No description provided for @onbBioUndo.
-  ///
-  /// In en, this message translates to:
-  /// **'UNDO CHANGES'**
-  String get onbBioUndo;
-
-  /// No description provided for @onbProfileBioEmpty.
-  ///
-  /// In en, this message translates to:
-  /// **'Your bio is still empty.'**
-  String get onbProfileBioEmpty;
-
-  /// No description provided for @onbProfileNextCards.
-  ///
-  /// In en, this message translates to:
-  /// **'CONTINUE WITH MY CARDS'**
-  String get onbProfileNextCards;
-
-  /// No description provided for @onbCardsTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'YOUR CARDS'**
-  String get onbCardsTitle;
-
-  /// No description provided for @onbCardsSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Already on your profile.'**
-  String get onbCardsSubtitle;
-
-  /// No description provided for @onbCardsBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a **theme** and some **cards** for your profile.'**
-  String get onbCardsBody;
-
-  /// No description provided for @onbCardsRandomize.
-  ///
-  /// In en, this message translates to:
-  /// **'RANDOMIZE'**
-  String get onbCardsRandomize;
-
-  /// No description provided for @onbCardsUndo.
-  ///
-  /// In en, this message translates to:
-  /// **'UNDO CHANGES'**
-  String get onbCardsUndo;
-
-  /// No description provided for @onbCardsSaving.
-  ///
-  /// In en, this message translates to:
-  /// **'SAVING'**
-  String get onbCardsSaving;
-
-  /// No description provided for @onbGiftBody.
-  ///
-  /// In en, this message translates to:
-  /// **'🎁 A **gift for citizens**, a collectible theme kit for your profile.'**
-  String get onbGiftBody;
-
-  /// No description provided for @onbGiftOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'OPEN GIFT'**
-  String get onbGiftOpen;
-
-  /// No description provided for @onbGiftMinting.
-  ///
-  /// In en, this message translates to:
-  /// **'OPENING'**
-  String get onbGiftMinting;
-
-  /// No description provided for @onbThemeSoulbound.
-  ///
-  /// In en, this message translates to:
-  /// **'STARTER'**
-  String get onbThemeSoulbound;
-
-  /// No description provided for @onbThemeCitizen.
-  ///
-  /// In en, this message translates to:
-  /// **'CITIZEN'**
-  String get onbThemeCitizen;
-
-  /// No description provided for @onbProfileBioPrompt.
-  ///
-  /// In en, this message translates to:
-  /// **'Say something about yourself.'**
-  String get onbProfileBioPrompt;
-
-  /// No description provided for @onbProfileBioWriteOwn.
-  ///
-  /// In en, this message translates to:
-  /// **'Write your own…'**
-  String get onbProfileBioWriteOwn;
-
-  /// No description provided for @onbProfileBioPreset1.
-  ///
-  /// In en, this message translates to:
-  /// **'PublicOS, building in the open'**
-  String get onbProfileBioPreset1;
-
-  /// No description provided for @onbProfileBioPreset2.
-  ///
-  /// In en, this message translates to:
-  /// **'Here for the feeds, the forums, and the friends.'**
-  String get onbProfileBioPreset2;
-
-  /// No description provided for @onbProfileBioPreset3.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask me anything, my inbox is on my profile.'**
-  String get onbProfileBioPreset3;
-
-  /// No description provided for @onbAccountTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'AN ACCOUNT'**
-  String get onbAccountTitle;
-
-  /// No description provided for @onbAccountSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'This one belongs to PublicOS.'**
-  String get onbAccountSubtitle;
-
-  /// No description provided for @onbAccountBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Every **account** is built the same way: a readable name, its address, and whatever it chooses to publish.\n\nPublished **tabs** are the account\'s menu. Open PublicOS\'s tabs and take a look.'**
-  String get onbAccountBody;
-
-  /// No description provided for @onbAccountOpenTabsFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'OPEN THE TABS FIRST'**
-  String get onbAccountOpenTabsFirst;
-
-  /// No description provided for @onbDomainManageFirst.
-  ///
-  /// In en, this message translates to:
-  /// **'MANAGE YOUR DOMAIN FIRST'**
-  String get onbDomainManageFirst;
-
-  /// No description provided for @onbTabsSheetTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'{account} · tabs'**
-  String onbTabsSheetTitle(String account);
-
-  /// No description provided for @onbTabApp.
-  ///
-  /// In en, this message translates to:
-  /// **'App'**
-  String get onbTabApp;
-
-  /// No description provided for @onbTabManagement.
-  ///
-  /// In en, this message translates to:
-  /// **'Management'**
-  String get onbTabManagement;
-
-  /// No description provided for @onbTabOrg.
-  ///
-  /// In en, this message translates to:
-  /// **'Org'**
-  String get onbTabOrg;
-
-  /// No description provided for @onbTabProfile.
-  ///
-  /// In en, this message translates to:
-  /// **'Profile'**
-  String get onbTabProfile;
-
-  /// No description provided for @onbTabChat.
-  ///
-  /// In en, this message translates to:
-  /// **'Chat'**
-  String get onbTabChat;
-
-  /// No description provided for @onbTabFeed.
-  ///
-  /// In en, this message translates to:
-  /// **'Feed'**
-  String get onbTabFeed;
+  /// **'Not encrypted'**
+  String get onbChatsNotEncrypted;
 
   /// No description provided for @onbTabWebsite.
   ///
   /// In en, this message translates to:
   /// **'Website'**
   String get onbTabWebsite;
-
-  /// No description provided for @onbTabFallback.
-  ///
-  /// In en, this message translates to:
-  /// **'Tab'**
-  String get onbTabFallback;
-
-  /// No description provided for @onbTabAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'Add tab'**
-  String get onbTabAdd;
-
-  /// No description provided for @onbTabExampleTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Example tabs'**
-  String get onbTabExampleTitle;
-
-  /// No description provided for @onbInboxRegisterTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'REGISTER INBOX ID'**
-  String get onbInboxRegisterTitle;
-
-  /// No description provided for @onbInboxRegisterSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Register this inbox to your on-chain profile.'**
-  String get onbInboxRegisterSubtitle;
-
-  /// No description provided for @onbInboxHint.
-  ///
-  /// In en, this message translates to:
-  /// **'main, work, …'**
-  String get onbInboxHint;
 
   /// No description provided for @onbInboxRegister.
   ///
@@ -4148,6 +3482,306 @@ abstract class AppLocalizations {
   /// **'Recovery threshold: {threshold}/{total} contacts needed to approve recovery'**
   String acctSettingsRecoveryThreshold(int threshold, int total);
 
+  /// No description provided for @recoveryMinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How many must agree'**
+  String get recoveryMinTitle;
+
+  /// No description provided for @recoveryMinOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{minimum} of {total}'**
+  String recoveryMinOf(int minimum, int total);
+
+  /// No description provided for @recoveryMinLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer'**
+  String get recoveryMinLess;
+
+  /// No description provided for @recoveryMinMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get recoveryMinMore;
+
+  /// No description provided for @recoveryMinOnlyOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Your only recovery contact can recover your account alone. Add more people and you can ask for several to agree.'**
+  String get recoveryMinOnlyOne;
+
+  /// No description provided for @recoveryMinAloneTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Either of them can take over your account alone. Add a third contact and ask for 2.'**
+  String get recoveryMinAloneTwo;
+
+  /// No description provided for @recoveryMinAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'Any one of them can take over your account alone. We suggest {suggested}.'**
+  String recoveryMinAlone(int suggested);
+
+  /// No description provided for @recoveryMinAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All {total} must agree. If one of them can\'t be reached, the others can\'t recover your account.'**
+  String recoveryMinAll(int total);
+
+  /// No description provided for @recoveryMinSome.
+  ///
+  /// In en, this message translates to:
+  /// **'Any {minimum} of your {total} contacts can recover your account together. Fewer than {minimum} can do nothing.'**
+  String recoveryMinSome(int minimum, int total);
+
+  /// No description provided for @recoveryMinSave.
+  ///
+  /// In en, this message translates to:
+  /// **'SAVE'**
+  String get recoveryMinSave;
+
+  /// No description provided for @recoveryMinSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'SAVING AND CONFIRMING…'**
+  String get recoveryMinSaving;
+
+  /// No description provided for @recoveryMinSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: {minimum} of your {total} contacts must agree'**
+  String recoveryMinSaved(int minimum, int total);
+
+  /// No description provided for @recoveryMinHow.
+  ///
+  /// In en, this message translates to:
+  /// **'HOW DOES THIS WORK?'**
+  String get recoveryMinHow;
+
+  /// No description provided for @recoveryMinRemoveLast.
+  ///
+  /// In en, this message translates to:
+  /// **'You need at least one recovery contact. Add another one first.'**
+  String get recoveryMinRemoveLast;
+
+  /// No description provided for @recoveryMinRemoveLower.
+  ///
+  /// In en, this message translates to:
+  /// **'Right now all your contacts must agree. Lower that number first, then remove one.'**
+  String get recoveryMinRemoveLower;
+
+  /// No description provided for @errRecoveryMinimumFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change how many must agree.'**
+  String get errRecoveryMinimumFailed;
+
+  /// No description provided for @recoveryHowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'If you lose your phone'**
+  String get recoveryHowTitle;
+
+  /// No description provided for @recoveryHowYouChose.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {total, plural, =1{1 recovery contact} other{{total} recovery contacts}} and at least {minimum} must agree.'**
+  String recoveryHowYouChose(int total, int minimum);
+
+  /// No description provided for @recoveryHowCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{agreed} of {minimum} agreed'**
+  String recoveryHowCount(int agreed, int minimum);
+
+  /// No description provided for @recoveryHowNewPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your new phone'**
+  String get recoveryHowNewPhone;
+
+  /// No description provided for @recoveryHowOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re back in'**
+  String get recoveryHowOpen;
+
+  /// No description provided for @recoveryHowStep1.
+  ///
+  /// In en, this message translates to:
+  /// **'On your new phone you make a new key and show its code to one of your contacts.'**
+  String get recoveryHowStep1;
+
+  /// No description provided for @recoveryHowStep2.
+  ///
+  /// In en, this message translates to:
+  /// **'That contact starts the vote. The others agree from their own app, within 10 hours.'**
+  String get recoveryHowStep2;
+
+  /// No description provided for @recoveryHowStep2Alone.
+  ///
+  /// In en, this message translates to:
+  /// **'That contact approves it, and that\'s enough.'**
+  String get recoveryHowStep2Alone;
+
+  /// No description provided for @recoveryHowStep3.
+  ///
+  /// In en, this message translates to:
+  /// **'{minimum, plural, =1{Your new phone gets into your account, and every old one is removed.} other{When {minimum} have agreed, your new phone gets into your account and every old one is removed.}}'**
+  String recoveryHowStep3(int minimum);
+
+  /// No description provided for @recoveryHowCare.
+  ///
+  /// In en, this message translates to:
+  /// **'Whoever gets in this way controls everything in the account, your OX included. Choose people you would trust with your keys.'**
+  String get recoveryHowCare;
+
+  /// No description provided for @recoveryHowClose.
+  ///
+  /// In en, this message translates to:
+  /// **'GOT IT'**
+  String get recoveryHowClose;
+
+  /// No description provided for @recoveryVoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovering {name}'**
+  String recoveryVoteTitle(String name);
+
+  /// No description provided for @recoveryHowOpenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The account is recovered'**
+  String get recoveryHowOpenTitle;
+
+  /// No description provided for @recoveryVoteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve only if you talked to {name} and the new phone is theirs.'**
+  String recoveryVoteAsk(String name);
+
+  /// No description provided for @recoveryVoteAgreedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Agreed: {names}'**
+  String recoveryVoteAgreedBy(String names);
+
+  /// No description provided for @recoveryVoteRejectedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Said no: {names}'**
+  String recoveryVoteRejectedBy(String names);
+
+  /// No description provided for @recoveryVoteRejectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 said no} other{{count} said no}}'**
+  String recoveryVoteRejectedCount(int count);
+
+  /// No description provided for @recoveryVoteYou.
+  ///
+  /// In en, this message translates to:
+  /// **'you'**
+  String get recoveryVoteYou;
+
+  /// No description provided for @recoveryVoteNewKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Key of the new phone: {key}'**
+  String recoveryVoteNewKey(String key);
+
+  /// No description provided for @recoveryVoteYouAgreed.
+  ///
+  /// In en, this message translates to:
+  /// **'You agreed. {missing, plural, =1{One more is needed.} other{{missing} more are needed.}}'**
+  String recoveryVoteYouAgreed(int missing);
+
+  /// No description provided for @recoveryVoteYouRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'You said no. The vote stops when {needed} say no.'**
+  String recoveryVoteYouRejected(int needed);
+
+  /// No description provided for @recoveryVoteTellOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'The others can scan the same code, or look for {name} in the Account app, under “Help a Friend Recover”.'**
+  String recoveryVoteTellOthers(String name);
+
+  /// No description provided for @recoveryVoteOtherPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'This vote is for another phone, not the one you scanned. If nobody you trust started it, say no. Once it stops you can start the right one.'**
+  String get recoveryVoteOtherPhone;
+
+  /// No description provided for @recoveryVoteSending.
+  ///
+  /// In en, this message translates to:
+  /// **'WAITING FOR THE CHAIN…'**
+  String get recoveryVoteSending;
+
+  /// No description provided for @recoveryVoteDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s account is recovered. The new phone is in and every old one is out.'**
+  String recoveryVoteDone(String name);
+
+  /// No description provided for @recoveryVoteStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'The vote was stopped. Nothing changed in the account.'**
+  String get recoveryVoteStopped;
+
+  /// No description provided for @recoveryVotePassedFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Enough people agreed, but the new phone could not get in, and the vote is over. Ask {name} for a new code and start again.'**
+  String recoveryVotePassedFailed(String name);
+
+  /// No description provided for @recoveryVoteUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'The chain hasn\'t answered yet, so we don\'t know if your vote went in. Check again in a minute.'**
+  String get recoveryVoteUnconfirmed;
+
+  /// No description provided for @recoveryVoteWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your vote'**
+  String get recoveryVoteWaiting;
+
+  /// No description provided for @recoveryVoteYouVoted.
+  ///
+  /// In en, this message translates to:
+  /// **'You already voted'**
+  String get recoveryVoteYouVoted;
+
+  /// No description provided for @recoveryVoteOpenOnes.
+  ///
+  /// In en, this message translates to:
+  /// **'People who need your vote'**
+  String get recoveryVoteOpenOnes;
+
+  /// No description provided for @revertRecoveryVoteOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'There is already an open vote for this account.'**
+  String get revertRecoveryVoteOpen;
+
+  /// No description provided for @revertRecoveryVoteOver.
+  ///
+  /// In en, this message translates to:
+  /// **'This vote is already over.'**
+  String get revertRecoveryVoteOver;
+
+  /// No description provided for @revertRecoveryNeedsPermanentKey.
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s key has an end date, and only a permanent one can vote in a recovery. Use another of your devices.'**
+  String get revertRecoveryNeedsPermanentKey;
+
   /// No description provided for @acctSettingsNoSessionsFound.
   ///
   /// In en, this message translates to:
@@ -4313,7 +3947,7 @@ abstract class AppLocalizations {
   /// No description provided for @acctSettingsRecoveryPermissionsBody.
   ///
   /// In en, this message translates to:
-  /// **'This contact will be able to:\nVote to add new session addresses to your account\nHelp you recover access if you lose your device\nCannot access your funds or messages directly'**
+  /// **'They can help put a new device on your account if you lose yours.\nThat device becomes the only one, and it controls everything in the account, your OX included.\nChoose someone you would trust with your keys.'**
   String get acctSettingsRecoveryPermissionsBody;
 
   /// No description provided for @acctSettingsSelectRecoveryContact.
@@ -5306,6 +4940,12 @@ abstract class AppLocalizations {
   /// **'Show translation ({lang})'**
   String postCardShowTranslation(String lang);
 
+  /// No description provided for @postCardReadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to read more'**
+  String get postCardReadMore;
+
   /// No description provided for @postCardOpenLink.
   ///
   /// In en, this message translates to:
@@ -5699,38 +5339,14 @@ abstract class AppLocalizations {
   /// No description provided for @accountCenterScanRecoveryQrBody.
   ///
   /// In en, this message translates to:
-  /// **'Ask the person to open PublicOS on their new phone or computer and show the QR of a new key (the same code used to add a session). Scan it with your camera. If you are one of their recovery contacts, you can start the vote that gives their account that new session.'**
+  /// **'Ask the person to open PublicOS on their new phone or computer and show the QR of a new key (the same code used to add a session). Scan it with your camera. If you are one of their recovery contacts, you can start the vote that gives their account that new session, or add your vote if somebody already started it.'**
   String get accountCenterScanRecoveryQrBody;
-
-  /// No description provided for @accountCenterRecoveryVoteStarted.
-  ///
-  /// In en, this message translates to:
-  /// **'Recovery vote started'**
-  String get accountCenterRecoveryVoteStarted;
-
-  /// No description provided for @accountCenterVotedApprove.
-  ///
-  /// In en, this message translates to:
-  /// **'Voted to approve recovery'**
-  String get accountCenterVotedApprove;
-
-  /// No description provided for @accountCenterVotedReject.
-  ///
-  /// In en, this message translates to:
-  /// **'Voted to reject recovery'**
-  String get accountCenterVotedReject;
 
   /// No description provided for @accountCenterExpired.
   ///
   /// In en, this message translates to:
   /// **'Expired'**
   String get accountCenterExpired;
-
-  /// No description provided for @accountCenterRemainingDays.
-  ///
-  /// In en, this message translates to:
-  /// **'{days}d {hours}h remaining'**
-  String accountCenterRemainingDays(int days, int hours);
 
   /// No description provided for @accountCenterRemainingHours.
   ///
@@ -6494,42 +6110,6 @@ abstract class AppLocalizations {
   /// **'ACTIVE VOTE'**
   String get accountCenterActiveVote;
 
-  /// No description provided for @accountCenterProposed.
-  ///
-  /// In en, this message translates to:
-  /// **'Proposed'**
-  String get accountCenterProposed;
-
-  /// No description provided for @accountCenterVotes.
-  ///
-  /// In en, this message translates to:
-  /// **'Votes'**
-  String get accountCenterVotes;
-
-  /// No description provided for @accountCenterVotesValue.
-  ///
-  /// In en, this message translates to:
-  /// **'{add} approve / {cancel} reject (need {threshold})'**
-  String accountCenterVotesValue(int add, int cancel, int threshold);
-
-  /// No description provided for @accountCenterExpires.
-  ///
-  /// In en, this message translates to:
-  /// **'Expires'**
-  String get accountCenterExpires;
-
-  /// No description provided for @accountCenterSessionExpired.
-  ///
-  /// In en, this message translates to:
-  /// **'This session has expired'**
-  String get accountCenterSessionExpired;
-
-  /// No description provided for @accountCenterVoting.
-  ///
-  /// In en, this message translates to:
-  /// **'VOTING...'**
-  String get accountCenterVoting;
-
   /// No description provided for @accountCenterApprove.
   ///
   /// In en, this message translates to:
@@ -6565,12 +6145,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No active recovery session'**
   String get accountCenterNoActiveSession;
-
-  /// No description provided for @accountCenterStarting.
-  ///
-  /// In en, this message translates to:
-  /// **'STARTING...'**
-  String get accountCenterStarting;
 
   /// No description provided for @accountCenterStartRecoveryAction.
   ///
@@ -6668,23 +6242,11 @@ abstract class AppLocalizations {
   /// **'Could not check recovery status.'**
   String get addSessionDialogRecoveryCheckFailed;
 
-  /// No description provided for @addSessionDialogRecoveryVoteStartedTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Recovery vote started'**
-  String get addSessionDialogRecoveryVoteStartedTitle;
-
   /// No description provided for @addSessionDialogDeviceAuthorizedTitle.
   ///
   /// In en, this message translates to:
   /// **'Session added'**
   String get addSessionDialogDeviceAuthorizedTitle;
-
-  /// No description provided for @addSessionDialogRecoverySuccessBody.
-  ///
-  /// In en, this message translates to:
-  /// **'The other recovery contacts can now add their votes. Once enough approve, the new session becomes the account\'s only one.'**
-  String get addSessionDialogRecoverySuccessBody;
 
   /// No description provided for @addSessionDialogAuthorizedSuccessBody.
   ///
@@ -7519,6 +7081,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Got it'**
   String get signatureRequestSheetInfoGotIt;
+
+  /// No description provided for @signatureRequestSheetReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Check what it asks before you sign.'**
+  String get signatureRequestSheetReview;
+
+  /// No description provided for @signatureRequestSheetReviewSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Check what it asks. Sign only on websites you trust.'**
+  String get signatureRequestSheetReviewSite;
 
   /// No description provided for @signatureRequestSheetCopiedToClipboard.
   ///
@@ -10938,7 +10512,7 @@ abstract class AppLocalizations {
   /// No description provided for @messageInputSubscribeForHd.
   ///
   /// In en, this message translates to:
-  /// **'Subscribe to an SSP or add a custom feed server to send HD images'**
+  /// **'Subscribe to an SSP to send HD images'**
   String get messageInputSubscribeForHd;
 
   /// No description provided for @messageInputFeedServer.
@@ -11004,7 +10578,7 @@ abstract class AppLocalizations {
   /// No description provided for @messageInputAttachDocument.
   ///
   /// In en, this message translates to:
-  /// **'Document'**
+  /// **'Docs'**
   String get messageInputAttachDocument;
 
   /// No description provided for @messageInputAttachSend.
@@ -11241,6 +10815,18 @@ abstract class AppLocalizations {
   /// **'No documents shared in this conversation yet.'**
   String get conversationSettingsSheetNoDocs;
 
+  /// No description provided for @conversationSettingsSheetBookmarksTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get conversationSettingsSheetBookmarksTab;
+
+  /// No description provided for @conversationSettingsSheetNoBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing bookmarked in this conversation yet. Hold a message and tap the bookmark.'**
+  String get conversationSettingsSheetNoBookmarks;
+
   /// No description provided for @debugChatViewTopicCopied.
   ///
   /// In en, this message translates to:
@@ -11355,6 +10941,12 @@ abstract class AppLocalizations {
   /// **'Transaction request'**
   String get messageWidgetTransactionRequest;
 
+  /// No description provided for @messageWidgetRequestSeveral.
+  ///
+  /// In en, this message translates to:
+  /// **'This request asks for several payments. Ask for one request per payment.'**
+  String get messageWidgetRequestSeveral;
+
   /// No description provided for @messageWidgetChainCalls.
   ///
   /// In en, this message translates to:
@@ -11394,7 +10986,7 @@ abstract class AppLocalizations {
   /// No description provided for @messageWidgetXmtpTxRequestOrigin.
   ///
   /// In en, this message translates to:
-  /// **'XMTP transaction request'**
+  /// **'Payment request in a chat'**
   String get messageWidgetXmtpTxRequestOrigin;
 
   /// No description provided for @messageWidgetFailedToLoadImage.
@@ -11420,6 +11012,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load attachment.\nAsk the sender to share it again.'**
   String get messageWidgetCouldntLoadAttachment;
+
+  /// No description provided for @messageWidgetTapToDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to download'**
+  String get messageWidgetTapToDownload;
 
   /// No description provided for @messageWidgetInvalidReplyFormat.
   ///
@@ -11586,8 +11184,836 @@ abstract class AppLocalizations {
   /// No description provided for @messagesChipBarNewGroup.
   ///
   /// In en, this message translates to:
-  /// **'New Group'**
+  /// **'New group'**
   String get messagesChipBarNewGroup;
+
+  /// No description provided for @messagesChipBarNewRoom.
+  ///
+  /// In en, this message translates to:
+  /// **'New chat room'**
+  String get messagesChipBarNewRoom;
+
+  /// No description provided for @groupsNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not ready yet'**
+  String get groupsNotYet;
+
+  /// No description provided for @groupUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get groupUnnamed;
+
+  /// No description provided for @roomUnnamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat room'**
+  String get roomUnnamed;
+
+  /// No description provided for @roomNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat room name'**
+  String get roomNameHint;
+
+  /// No description provided for @roomCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat room created'**
+  String get roomCreated;
+
+  /// No description provided for @roomFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat room could not be created'**
+  String get roomFailed;
+
+  /// No description provided for @roomOpenNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Not encrypted: anyone can read this chat room. Its server keeps messages for {hours, plural, =1{1 hour} other{{hours} hours}}, and people who were here keep them on their devices.'**
+  String roomOpenNote(int hours);
+
+  /// No description provided for @roomReportNote.
+  ///
+  /// In en, this message translates to:
+  /// **'To report someone, open their profile and choose Flag. To have a message removed, write to the owner or an admin.'**
+  String get roomReportNote;
+
+  /// No description provided for @messageDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'[deleted]'**
+  String get messageDeleted;
+
+  /// No description provided for @messageDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get messageDelete;
+
+  /// No description provided for @messageDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this message?'**
+  String get messageDeleteTitle;
+
+  /// No description provided for @messageDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is taken out of the chat room for everyone.'**
+  String get messageDeleteBody;
+
+  /// No description provided for @messageDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The message was not deleted. Try again.'**
+  String get messageDeleteFailed;
+
+  /// No description provided for @roomOpenNoteNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Not encrypted: anyone can read this chat room. People who were here keep its messages on their devices.'**
+  String get roomOpenNoteNew;
+
+  /// No description provided for @roomIsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat room is on'**
+  String get roomIsOn;
+
+  /// No description provided for @roomOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat room is off'**
+  String get roomOff;
+
+  /// No description provided for @roomNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Status, like: back in 5'**
+  String get roomNoteHint;
+
+  /// No description provided for @roomNoteSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save status'**
+  String get roomNoteSave;
+
+  /// No description provided for @roomWhoSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on and off'**
+  String get roomWhoSwitch;
+
+  /// No description provided for @roomDeleteOwnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It closes for everyone, for good: its server deletes it and its link stops working. The messages on this device are deleted too. This can\'t be undone.'**
+  String get roomDeleteOwnBody;
+
+  /// No description provided for @roomDeleteGoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat room is already closed. This deletes its messages from this device.'**
+  String get roomDeleteGoneBody;
+
+  /// No description provided for @roomTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'You have as many chat rooms as your server allows. Delete one to make another.'**
+  String get roomTooMany;
+
+  /// No description provided for @roomNotEncrypted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not encrypted'**
+  String get roomNotEncrypted;
+
+  /// No description provided for @roomConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get roomConnecting;
+
+  /// No description provided for @roomWhoJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Come in'**
+  String get roomWhoJoin;
+
+  /// No description provided for @roomWhoCitizens.
+  ///
+  /// In en, this message translates to:
+  /// **'Citizens'**
+  String get roomWhoCitizens;
+
+  /// No description provided for @roomMax.
+  ///
+  /// In en, this message translates to:
+  /// **'People at once'**
+  String get roomMax;
+
+  /// No description provided for @roomPutOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get roomPutOut;
+
+  /// No description provided for @roomPutOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They can\'t come back until they are let in again.'**
+  String get roomPutOutBody;
+
+  /// No description provided for @roomLetBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Let back in'**
+  String get roomLetBack;
+
+  /// No description provided for @roomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed'**
+  String get roomOut;
+
+  /// No description provided for @roomAway.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner and admins not here now'**
+  String get roomAway;
+
+  /// No description provided for @roomShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share link'**
+  String get roomShare;
+
+  /// No description provided for @roomLinkCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get roomLinkCopied;
+
+  /// No description provided for @roomClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get roomClose;
+
+  /// No description provided for @roomCloseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close chat room?'**
+  String get roomCloseTitle;
+
+  /// No description provided for @roomCloseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It closes for everyone, for good: its server deletes it and its link stops working. The messages on this device stay, so you can still read them. To close it for a while, turn it off instead.'**
+  String get roomCloseBody;
+
+  /// No description provided for @roomDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get roomDelete;
+
+  /// No description provided for @roomDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chat room?'**
+  String get roomDeleteTitle;
+
+  /// No description provided for @roomDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes off your list, and its messages are deleted from your devices. The chat room itself goes on, and its link brings you back.'**
+  String get roomDeleteBody;
+
+  /// No description provided for @roomClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat room is closed'**
+  String get roomClosed;
+
+  /// No description provided for @roomFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat room is full. You get in when somebody leaves'**
+  String get roomFull;
+
+  /// No description provided for @roomOnlyCitizensJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Only citizens can come in'**
+  String get roomOnlyCitizensJoin;
+
+  /// No description provided for @roomOnlyCitizensWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Only citizens can write here'**
+  String get roomOnlyCitizensWrite;
+
+  /// No description provided for @roomYouAreOut.
+  ///
+  /// In en, this message translates to:
+  /// **'You were removed from this chat room'**
+  String get roomYouAreOut;
+
+  /// No description provided for @roomNotReached.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat room can\'t be opened now'**
+  String get roomNotReached;
+
+  /// No description provided for @roomOnlyStickers.
+  ///
+  /// In en, this message translates to:
+  /// **'Only text, stickers and GIFs can be sent here'**
+  String get roomOnlyStickers;
+
+  /// No description provided for @roomHere.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person here now} other{{count} people here now}}'**
+  String roomHere(int count);
+
+  /// No description provided for @roomNoticeOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'{who, select, you{You opened the chat room} other{{name} opened the chat room}}'**
+  String roomNoticeOpened(String who, Object name);
+
+  /// No description provided for @groupInviteFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} invites you'**
+  String groupInviteFrom(String name);
+
+  /// No description provided for @messagesRequestLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Wants to write to you'**
+  String get messagesRequestLine;
+
+  /// No description provided for @messagesRequestAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can write to you now'**
+  String messagesRequestAccepted(String name);
+
+  /// No description provided for @messagesIgnore.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore'**
+  String get messagesIgnore;
+
+  /// No description provided for @messagesMustAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} only takes messages from people they accept'**
+  String messagesMustAsk(String name);
+
+  /// No description provided for @messagesAskToWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask to write'**
+  String get messagesAskToWrite;
+
+  /// No description provided for @messagesRequestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent'**
+  String get messagesRequestSent;
+
+  /// No description provided for @dateToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get dateToday;
+
+  /// No description provided for @dateYesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get dateYesterday;
+
+  /// No description provided for @messagesWhoMayWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Who may write to you'**
+  String get messagesWhoMayWrite;
+
+  /// No description provided for @messagesReachAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Only people I accept'**
+  String get messagesReachAccepted;
+
+  /// No description provided for @messagesReachAcceptedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The others can send you a request.'**
+  String get messagesReachAcceptedSubtitle;
+
+  /// No description provided for @messagesReachEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get messagesReachEveryone;
+
+  /// No description provided for @messagesReachEveryoneSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone can write to you without asking.'**
+  String get messagesReachEveryoneSubtitle;
+
+  /// No description provided for @messagesReachNoOne.
+  ///
+  /// In en, this message translates to:
+  /// **'No one new'**
+  String get messagesReachNoOne;
+
+  /// No description provided for @messagesReachNoOneSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests and group invitations go straight to Ignored. The people you accepted can still write.'**
+  String get messagesReachNoOneSubtitle;
+
+  /// No description provided for @messagesReachNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This is only about messages. Your account and its active keys can still be seen on the blockchain.'**
+  String get messagesReachNote;
+
+  /// No description provided for @messagesInviters.
+  ///
+  /// In en, this message translates to:
+  /// **'Who may invite you to groups'**
+  String get messagesInviters;
+
+  /// No description provided for @messagesInvitersSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose among the people you accepted.'**
+  String get messagesInvitersSubtitle;
+
+  /// No description provided for @messagesInvitersOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Their invitations go to Ignored'**
+  String get messagesInvitersOff;
+
+  /// No description provided for @messagesInvitersEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not accepted anyone yet.'**
+  String get messagesInvitersEmpty;
+
+  /// No description provided for @messagesIgnored.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignored'**
+  String get messagesIgnored;
+
+  /// No description provided for @messagesIgnoredSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests and invitations, kept for a year. Nobody is told.'**
+  String get messagesIgnoredSubtitle;
+
+  /// No description provided for @messagesIgnoredLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Wanted to write to you'**
+  String get messagesIgnoredLine;
+
+  /// No description provided for @messagesIgnoredEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here. What you ignore comes here, and you can still accept it.'**
+  String get messagesIgnoredEmpty;
+
+  /// No description provided for @groupInviteLapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite has lapsed, send a request to join?'**
+  String get groupInviteLapsed;
+
+  /// No description provided for @groupInviteLapsedAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get groupInviteLapsedAsk;
+
+  /// No description provided for @messagesBlockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a conversation to restore it.'**
+  String get messagesBlockedHint;
+
+  /// No description provided for @messagesBlockedEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is blocked'**
+  String get messagesBlockedEmpty;
+
+  /// No description provided for @messagesBlockedEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversations you block show up here so you can restore them later.'**
+  String get messagesBlockedEmptyHint;
+
+  /// No description provided for @groupNotIn.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not in this group'**
+  String get groupNotIn;
+
+  /// No description provided for @groupWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for someone in the group'**
+  String get groupWaiting;
+
+  /// No description provided for @groupAnswerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That did not go through. Try again'**
+  String get groupAnswerFailed;
+
+  /// No description provided for @groupPeople.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person} other{{count} people}}'**
+  String groupPeople(int count);
+
+  /// No description provided for @groupOnlyAdminsWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the admins can write here'**
+  String get groupOnlyAdminsWrite;
+
+  /// No description provided for @groupOnlyOwnerWrites.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the owner can write here'**
+  String get groupOnlyOwnerWrites;
+
+  /// No description provided for @groupOverLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'You left this group'**
+  String get groupOverLeft;
+
+  /// No description provided for @groupOverRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'You were taken out of this group'**
+  String get groupOverRemoved;
+
+  /// No description provided for @groupOverClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This group is closed'**
+  String get groupOverClosed;
+
+  /// No description provided for @groupNeedsRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody can write until the owner restarts the group'**
+  String get groupNeedsRestart;
+
+  /// No description provided for @groupLineYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You: {text}'**
+  String groupLineYou(String text);
+
+  /// No description provided for @groupNoticeCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'{who, select, you{You created the group} other{{name} created the group}}'**
+  String groupNoticeCreated(String who, String name);
+
+  /// No description provided for @groupNoticeJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'{who, select, you{You joined} other{{name} joined}}'**
+  String groupNoticeJoined(String who, String name);
+
+  /// No description provided for @groupNoticeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{who, select, you{You left} other{{name} left}}'**
+  String groupNoticeLeft(String who, String name);
+
+  /// No description provided for @groupNoticeRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{who, select, you{You removed {person}} me{{name} removed you} other{{name} removed {person}}}'**
+  String groupNoticeRemoved(String who, String name, String person);
+
+  /// No description provided for @groupNoticeAdmins.
+  ///
+  /// In en, this message translates to:
+  /// **'{who, select, you{You changed the admins} other{{name} changed the admins}}'**
+  String groupNoticeAdmins(String who, String name);
+
+  /// No description provided for @groupNoticeSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'{who, select, you{You changed the settings} other{{name} changed the settings}}'**
+  String groupNoticeSettings(String who, String name);
+
+  /// No description provided for @groupNoticeLook.
+  ///
+  /// In en, this message translates to:
+  /// **'{who, select, you{You changed the name or picture} other{{name} changed the name or picture}}'**
+  String groupNoticeLook(String who, String name);
+
+  /// No description provided for @groupNoticeClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'{who, select, you{You closed the group} other{{name} closed the group}}'**
+  String groupNoticeClosed(String who, String name);
+
+  /// No description provided for @groupNoticeAsks.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} asks to join'**
+  String groupNoticeAsks(String name);
+
+  /// No description provided for @groupRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'OWNER'**
+  String get groupRoleOwner;
+
+  /// No description provided for @groupInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'INVITE'**
+  String get groupInvite;
+
+  /// No description provided for @groupOpenInvitations.
+  ///
+  /// In en, this message translates to:
+  /// **'Open invitations'**
+  String get groupOpenInvitations;
+
+  /// No description provided for @groupKick.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the group'**
+  String get groupKick;
+
+  /// No description provided for @groupKickBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They get no new messages. What they already have stays with them.'**
+  String get groupKickBody;
+
+  /// No description provided for @groupLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave group'**
+  String get groupLeave;
+
+  /// No description provided for @groupLeaveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You get no new messages. The ones you have stay on your devices.'**
+  String get groupLeaveBody;
+
+  /// No description provided for @groupEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get groupEdit;
+
+  /// No description provided for @groupWho.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can do what'**
+  String get groupWho;
+
+  /// No description provided for @groupMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Media, docs, bookmarks and trim'**
+  String get groupMedia;
+
+  /// No description provided for @groupWhoOnlyOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the owner changes these.'**
+  String get groupWhoOnlyOwner;
+
+  /// No description provided for @groupHost.
+  ///
+  /// In en, this message translates to:
+  /// **'Host:'**
+  String get groupHost;
+
+  /// No description provided for @groupClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close group'**
+  String get groupClose;
+
+  /// No description provided for @groupCloseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody can write in it any more. This can\'t be undone.'**
+  String get groupCloseBody;
+
+  /// No description provided for @groupRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart group'**
+  String get groupRestart;
+
+  /// No description provided for @groupRestartBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The group starts over with a new key. Its people, admins and settings stay as they are.'**
+  String get groupRestartBody;
+
+  /// No description provided for @groupRestarted.
+  ///
+  /// In en, this message translates to:
+  /// **'The group was restarted'**
+  String get groupRestarted;
+
+  /// No description provided for @groupRestartNeedsName.
+  ///
+  /// In en, this message translates to:
+  /// **'This device doesn\'t have the group\'s name. Write it above and restart again'**
+  String get groupRestartNeedsName;
+
+  /// No description provided for @groupNotDone.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be done. Try again in a moment'**
+  String get groupNotDone;
+
+  /// No description provided for @groupKickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String groupKickTitle(String name);
+
+  /// No description provided for @groupInviteMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 person could not be invited} other{{count} people could not be invited}}'**
+  String groupInviteMissed(int count);
+
+  /// No description provided for @groupAboutHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get groupAboutHint;
+
+  /// No description provided for @groupAboutNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Public text: unlike the messages, it is not encrypted.'**
+  String get groupAboutNote;
+
+  /// No description provided for @newGroupCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Group created'**
+  String get newGroupCreated;
+
+  /// No description provided for @newGroupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The group could not be created'**
+  String get newGroupFailed;
+
+  /// No description provided for @newGroupNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Group name'**
+  String get newGroupNameHint;
+
+  /// No description provided for @newGroupSectionLook.
+  ///
+  /// In en, this message translates to:
+  /// **'NAME AND PICTURE'**
+  String get newGroupSectionLook;
+
+  /// No description provided for @newGroupSectionWho.
+  ///
+  /// In en, this message translates to:
+  /// **'WHO CAN'**
+  String get newGroupSectionWho;
+
+  /// No description provided for @newGroupWhoWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write'**
+  String get newGroupWhoWrite;
+
+  /// No description provided for @newGroupWhoInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite people'**
+  String get newGroupWhoInvite;
+
+  /// No description provided for @newGroupWhoKick.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove people'**
+  String get newGroupWhoKick;
+
+  /// No description provided for @newGroupWhoLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Change name and picture'**
+  String get newGroupWhoLook;
+
+  /// No description provided for @newGroupWhoMoney.
+  ///
+  /// In en, this message translates to:
+  /// **'Send or request money'**
+  String get newGroupWhoMoney;
+
+  /// No description provided for @newGroupWhoEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get newGroupWhoEveryone;
+
+  /// No description provided for @newGroupWhoAdmins.
+  ///
+  /// In en, this message translates to:
+  /// **'Admins'**
+  String get newGroupWhoAdmins;
+
+  /// No description provided for @newGroupWhoOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the owner'**
+  String get newGroupWhoOwner;
+
+  /// No description provided for @newGroupCreatedMissed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Group created. 1 person could not be invited} other{Group created. {count} people could not be invited}}'**
+  String newGroupCreatedMissed(int count);
+
+  /// No description provided for @newGroupInvitedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Invitation sent} other{{count} invitations sent}}'**
+  String newGroupInvitedNote(int count);
 
   /// No description provided for @messagesChipBarInboxIds.
   ///
@@ -11856,7 +12282,7 @@ abstract class AppLocalizations {
   /// No description provided for @messagesSettingsSheetSspBackupSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'A copy on your server for 24 hours, to move your chats to another device'**
+  /// **'A copy on your server for 24 hours, to move your chats to another device.'**
   String get messagesSettingsSheetSspBackupSubtitle;
 
   /// No description provided for @messagesSettingsSheetSspBackupWarning.
@@ -11868,8 +12294,118 @@ abstract class AppLocalizations {
   /// No description provided for @messagesSettingsSheetSspBackupWorking.
   ///
   /// In en, this message translates to:
-  /// **'Backing up to your SSP…\n\nThis might take 1 to 2 minutes. Do not leave this screen.'**
+  /// **'Preparing your backup…\n\nDo not leave this screen.'**
   String get messagesSettingsSheetSspBackupWorking;
+
+  /// No description provided for @messagesSettingsSheetSspBackupChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your server…'**
+  String get messagesSettingsSheetSspBackupChecking;
+
+  /// No description provided for @messagesSettingsSheetSspBackupNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No backup of this inbox on your server.'**
+  String get messagesSettingsSheetSspBackupNone;
+
+  /// No description provided for @messagesSettingsSheetSspBackupOtherKey.
+  ///
+  /// In en, this message translates to:
+  /// **'No backup for this device. The one on your server ({made}) was made with another key ({key}) and cannot be restored here.'**
+  String messagesSettingsSheetSspBackupOtherKey(String made, String key);
+
+  /// No description provided for @messagesSettingsSheetSspBackupCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check your server for a backup.'**
+  String get messagesSettingsSheetSspBackupCheckFailed;
+
+  /// No description provided for @messagesSettingsSheetSspBackupLive.
+  ///
+  /// In en, this message translates to:
+  /// **'On your server: {size} MB, uploaded {made}. Deleted {deleted}.'**
+  String messagesSettingsSheetSspBackupLive(
+      String made, String deleted, String size);
+
+  /// No description provided for @manageServerPageChatBackups.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat backups'**
+  String get manageServerPageChatBackups;
+
+  /// No description provided for @manageServerPageChatBackupsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'One backup per inbox. Each is deleted 24 hours after it was uploaded.'**
+  String get manageServerPageChatBackupsDesc;
+
+  /// No description provided for @manageServerPageChatBackupsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No chat backups on this server.'**
+  String get manageServerPageChatBackupsNone;
+
+  /// No description provided for @manageServerPageChatBackupsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the chat backups.'**
+  String get manageServerPageChatBackupsFailed;
+
+  /// No description provided for @manageServerPageChatBackupThisInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'This inbox · {key}'**
+  String manageServerPageChatBackupThisInbox(String key);
+
+  /// No description provided for @manageServerPageChatBackupInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbox {inbox}'**
+  String manageServerPageChatBackupInbox(String inbox);
+
+  /// No description provided for @manageServerPageChatBackupUploaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploaded'**
+  String get manageServerPageChatBackupUploaded;
+
+  /// No description provided for @manageServerPageChatBackupDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted on'**
+  String get manageServerPageChatBackupDeleted;
+
+  /// No description provided for @messagesSettingsSheetSspBackupProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading to your SSP: {percent}%\n\n{sent} of {total} MB. Do not leave this screen.'**
+  String messagesSettingsSheetSspBackupProgress(
+      int percent, String sent, String total);
+
+  /// No description provided for @messagesSettingsSheetSspBackupFinishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent. Waiting for your server to confirm…\n\nDo not leave this screen.'**
+  String get messagesSettingsSheetSspBackupFinishing;
+
+  /// No description provided for @messagesSettingsSheetSspBackupCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel backup'**
+  String get messagesSettingsSheetSspBackupCancel;
+
+  /// No description provided for @messagesSettingsSheetSspBackupCancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelling…'**
+  String get messagesSettingsSheetSspBackupCancelling;
+
+  /// No description provided for @messagesSettingsSheetSspBackupCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup cancelled.'**
+  String get messagesSettingsSheetSspBackupCancelled;
 
   /// No description provided for @messagesSettingsSheetSspBackupDoneTitle.
   ///
@@ -11906,6 +12442,336 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Backup made. Your server deletes it in 24 hours.'**
   String get messagesSettingsSheetSspBackupDone;
+
+  /// No description provided for @chatsBackupMake.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up chats'**
+  String get chatsBackupMake;
+
+  /// No description provided for @chatsBackupMakeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server keeps a locked copy of all your chats, groups and chat rooms for 24 hours, then deletes it. A new backup replaces the last one.\n\nIt opens only with the key this device uses. On the other device, sign in with the same recovery phrase or private key.'**
+  String get chatsBackupMakeBody;
+
+  /// No description provided for @chatsBackupMakeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up'**
+  String get chatsBackupMakeButton;
+
+  /// No description provided for @chatsBackupMadeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'On your other device, sign in with the same key and choose Get backup.'**
+  String get chatsBackupMadeBody;
+
+  /// No description provided for @chatsBackupNotMade.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup was not made'**
+  String get chatsBackupNotMade;
+
+  /// No description provided for @chatsBackupGet.
+  ///
+  /// In en, this message translates to:
+  /// **'Get backup'**
+  String get chatsBackupGet;
+
+  /// No description provided for @chatsBackupGetSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds the chats of your last backup to the ones on this device.'**
+  String get chatsBackupGetSubtitle;
+
+  /// No description provided for @chatsBackupNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No backup found'**
+  String get chatsBackupNone;
+
+  /// No description provided for @chatsBackupNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server has no backup made with this device\'s key. Backups are deleted after 24 hours.'**
+  String get chatsBackupNoneBody;
+
+  /// No description provided for @chatsBackupFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Get your chats back?'**
+  String get chatsBackupFound;
+
+  /// No description provided for @chatsBackupFoundBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server has a backup of your chats from {made} ({size} MB). Its messages are added to the ones on this device.'**
+  String chatsBackupFoundBody(String made, String size);
+
+  /// No description provided for @chatsBackupLater.
+  ///
+  /// In en, this message translates to:
+  /// **'You can also do it later, in the Messages settings.'**
+  String get chatsBackupLater;
+
+  /// No description provided for @chatsBackupNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get chatsBackupNotNow;
+
+  /// No description provided for @chatsBackupGetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting your chats back…\n\nDo not leave this screen.'**
+  String get chatsBackupGetting;
+
+  /// No description provided for @chatsBackupGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Your chats are back'**
+  String get chatsBackupGot;
+
+  /// No description provided for @chatsBackupGotBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{This device already had every message in the backup.} =1{1 message was added.} other{{count} messages were added.}}'**
+  String chatsBackupGotBody(int count);
+
+  /// No description provided for @chatsBackupNotGot.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup could not be added'**
+  String get chatsBackupNotGot;
+
+  /// No description provided for @chatsBackupWrongKey.
+  ///
+  /// In en, this message translates to:
+  /// **'It was made with another key, or the file is damaged.'**
+  String get chatsBackupWrongKey;
+
+  /// No description provided for @chatsBackupTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Your chats take more than 100 MB, too large for a backup.'**
+  String get chatsBackupTooLarge;
+
+  /// No description provided for @messageSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Message sound'**
+  String get messageSound;
+
+  /// No description provided for @messageSoundDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device sound'**
+  String get messageSoundDevice;
+
+  /// No description provided for @messageSoundSilence.
+  ///
+  /// In en, this message translates to:
+  /// **'Silence'**
+  String get messageSoundSilence;
+
+  /// No description provided for @desktopMessageSoundBell.
+  ///
+  /// In en, this message translates to:
+  /// **'Bell'**
+  String get desktopMessageSoundBell;
+
+  /// No description provided for @messageSoundHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Press one to hear it and use it on this device.'**
+  String get messageSoundHint;
+
+  /// No description provided for @messageSoundNotKept.
+  ///
+  /// In en, this message translates to:
+  /// **'The sound was not saved. Try again.'**
+  String get messageSoundNotKept;
+
+  /// No description provided for @messageSoundBirds.
+  ///
+  /// In en, this message translates to:
+  /// **'Birds'**
+  String get messageSoundBirds;
+
+  /// No description provided for @messageSoundChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Chip'**
+  String get messageSoundChip;
+
+  /// No description provided for @messageSoundSciFi.
+  ///
+  /// In en, this message translates to:
+  /// **'Sci-fi'**
+  String get messageSoundSciFi;
+
+  /// No description provided for @messageSoundWarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm'**
+  String get messageSoundWarm;
+
+  /// No description provided for @messageSoundSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get messageSoundSmall;
+
+  /// No description provided for @historySyncAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Get chats from another device'**
+  String get historySyncAsk;
+
+  /// No description provided for @historySyncAskSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds the chats of your other device to the ones here.'**
+  String get historySyncAskSubtitle;
+
+  /// No description provided for @historySyncAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This sends a request to your own chat. Open it on your other device and press Sync from here.\n\nA locked copy of its chats goes through your server, and only this device can open it.'**
+  String get historySyncAskBody;
+
+  /// No description provided for @historySyncAskButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get historySyncAskButton;
+
+  /// No description provided for @historySyncAsking.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking your other devices…'**
+  String get historySyncAsking;
+
+  /// No description provided for @historySyncNotAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'The request was not sent'**
+  String get historySyncNotAsked;
+
+  /// No description provided for @historySyncMine.
+  ///
+  /// In en, this message translates to:
+  /// **'You asked for your chats'**
+  String get historySyncMine;
+
+  /// No description provided for @historySyncTheirs.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} asks for your chats'**
+  String historySyncTheirs(String device);
+
+  /// No description provided for @historySyncCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Key {key}. Sync only if this device is yours.'**
+  String historySyncCheck(String key);
+
+  /// No description provided for @historySyncButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync from here'**
+  String get historySyncButton;
+
+  /// No description provided for @historySyncWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'On your other device, open this chat and press Sync from here. The request lasts 24 hours.'**
+  String get historySyncWaiting;
+
+  /// No description provided for @historySyncPreparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing your chats…'**
+  String get historySyncPreparing;
+
+  /// No description provided for @historySyncUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Sending: {percent}%. You can leave this chat, but keep the app open.'**
+  String historySyncUploading(int percent);
+
+  /// No description provided for @historySyncBringing.
+  ///
+  /// In en, this message translates to:
+  /// **'Adding the chats from {device}. You can leave this chat, but keep the app open.'**
+  String historySyncBringing(String device);
+
+  /// No description provided for @historySyncFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Synced from {device}'**
+  String historySyncFrom(String device);
+
+  /// No description provided for @historySyncAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'{device} sent the chats'**
+  String historySyncAnswered(String device);
+
+  /// No description provided for @historySyncLate.
+  ///
+  /// In en, this message translates to:
+  /// **'This request is over. It lasted 24 hours.'**
+  String get historySyncLate;
+
+  /// No description provided for @historySyncOtherDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device'**
+  String get historySyncOtherDevice;
+
+  /// No description provided for @historySyncNoOther.
+  ///
+  /// In en, this message translates to:
+  /// **'No other device of yours has opened its messages in the last 30 days.'**
+  String get historySyncNoOther;
+
+  /// No description provided for @historySyncNotYours.
+  ///
+  /// In en, this message translates to:
+  /// **'That device is not on your account any more. Nothing was sent.'**
+  String get historySyncNotYours;
+
+  /// No description provided for @historySyncAlready.
+  ///
+  /// In en, this message translates to:
+  /// **'Another device already answered.'**
+  String get historySyncAlready;
+
+  /// No description provided for @historySyncNoFile.
+  ///
+  /// In en, this message translates to:
+  /// **'The chats are not on your server any more. Ask again.'**
+  String get historySyncNoFile;
+
+  /// No description provided for @historySyncTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get historySyncTryAgain;
+
+  /// No description provided for @historySyncReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup ready'**
+  String get historySyncReady;
+
+  /// No description provided for @historySyncReadyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'From {device}, key {key}. Its messages are added to the ones on this device.'**
+  String historySyncReadyBody(String device, String key);
 
   /// No description provided for @messagesSettingsSheetSspBackupTooLarge.
   ///
@@ -12735,6 +13601,12 @@ abstract class AppLocalizations {
   /// **'You vote your own weight'**
   String get groupVotingViewDelegateNone;
 
+  /// No description provided for @groupVotingViewDelegateLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left the org. Your vote isn\'t counted.'**
+  String get groupVotingViewDelegateLeft;
+
   /// No description provided for @groupVotingViewDelegateTo.
   ///
   /// In en, this message translates to:
@@ -13237,7 +14109,7 @@ abstract class AppLocalizations {
   /// No description provided for @startNewVoteSheetNameCurrentPrefix.
   ///
   /// In en, this message translates to:
-  /// **'Current name'**
+  /// **'Current name: '**
   String get startNewVoteSheetNameCurrentPrefix;
 
   /// No description provided for @startNewVoteSheetNewNameLabel.
@@ -15667,7 +16539,7 @@ abstract class AppLocalizations {
   /// No description provided for @selectAccountScreenResetItemDatabases.
   ///
   /// In en, this message translates to:
-  /// **'Local XMTP message databases'**
+  /// **'Local message databases'**
   String get selectAccountScreenResetItemDatabases;
 
   /// No description provided for @selectAccountScreenCannotBeUndone.
@@ -15940,6 +16812,114 @@ abstract class AppLocalizations {
   /// **'Dismiss sticker menu'**
   String get stickerPanelDismissMenu;
 
+  /// No description provided for @stickerPackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sticker pack'**
+  String get stickerPackTitle;
+
+  /// No description provided for @stickerPackFromLine.
+  ///
+  /// In en, this message translates to:
+  /// **'from {host} · {count} stickers'**
+  String stickerPackFromLine(String host, int count);
+
+  /// No description provided for @stickerPackSignedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed by {name}'**
+  String stickerPackSignedBy(String name);
+
+  /// No description provided for @stickerPackSignedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed by {name} for {org}'**
+  String stickerPackSignedFor(String name, String org);
+
+  /// No description provided for @stickerPackOldKey.
+  ///
+  /// In en, this message translates to:
+  /// **'with a key they no longer use'**
+  String get stickerPackOldKey;
+
+  /// No description provided for @stickerPackUnsigned.
+  ///
+  /// In en, this message translates to:
+  /// **'This pack is not signed. It could be from anyone: add it only if you trust where the link came from.'**
+  String get stickerPackUnsigned;
+
+  /// No description provided for @stickerPackBadSignature.
+  ///
+  /// In en, this message translates to:
+  /// **'The signature on this pack does not check out. Someone may have changed it.'**
+  String get stickerPackBadSignature;
+
+  /// No description provided for @stickerPackUnchecked.
+  ///
+  /// In en, this message translates to:
+  /// **'The signature could not be checked right now. Try again when you are online.'**
+  String get stickerPackUnchecked;
+
+  /// No description provided for @stickerPanelRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get stickerPanelRecent;
+
+  /// No description provided for @stickerPackRemoveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'REMOVE PACK'**
+  String get stickerPackRemoveButton;
+
+  /// No description provided for @stickerPackAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'ADD TO MY STICKERS'**
+  String get stickerPackAdd;
+
+  /// No description provided for @stickerPackUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'UPDATE PACK'**
+  String get stickerPackUpdate;
+
+  /// No description provided for @stickerPackAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'ADDED'**
+  String get stickerPackAdded;
+
+  /// No description provided for @stickerPackCantOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'This sticker pack could not be opened. The link may be wrong, or the pack was taken down.'**
+  String get stickerPackCantOpen;
+
+  /// No description provided for @stickerPackSavedTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved stickers'**
+  String get stickerPackSavedTab;
+
+  /// No description provided for @stickerPackRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String stickerPackRemoveTitle(String name);
+
+  /// No description provided for @stickerPackRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The pack leaves your stickers. Messages you already sent are not affected.'**
+  String get stickerPackRemoveBody;
+
+  /// No description provided for @stickerPackRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get stickerPackRemoveConfirm;
+
   /// No description provided for @syncIndicatorSyncFailedRetry.
   ///
   /// In en, this message translates to:
@@ -16012,6 +16992,12 @@ abstract class AppLocalizations {
   /// **'Transaction failed'**
   String get unifiedSendSheetTransactionFailed;
 
+  /// No description provided for @unifiedSendSheetNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer from the network. It may still go through: check your balance before you send again.'**
+  String get unifiedSendSheetNoAnswer;
+
   /// No description provided for @unifiedSendSheetSearchHint.
   ///
   /// In en, this message translates to:
@@ -16023,6 +17009,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Searching on chain…'**
   String get unifiedSendSheetSearchingOnChain;
+
+  /// No description provided for @unifiedSendSheetVerifying.
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying on chain…'**
+  String get unifiedSendSheetVerifying;
+
+  /// No description provided for @unifiedSendSheetVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified on chain'**
+  String get unifiedSendSheetVerified;
+
+  /// No description provided for @unifiedSendSheetNotVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified, tap to retry'**
+  String get unifiedSendSheetNotVerified;
+
+  /// No description provided for @unifiedSendSheetNameWas.
+  ///
+  /// In en, this message translates to:
+  /// **'Was {name}'**
+  String unifiedSendSheetNameWas(String name);
 
   /// No description provided for @unifiedSendSheetSelectContact.
   ///
@@ -16318,6 +17328,30 @@ abstract class AppLocalizations {
   /// **'Reconnected to RPC'**
   String get appSettingsPageReconnectedRpc;
 
+  /// No description provided for @appSettingsPageReconnectedOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to your server'**
+  String get appSettingsPageReconnectedOwn;
+
+  /// No description provided for @appSettingsPageReconnectedPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to the PublicOS server'**
+  String get appSettingsPageReconnectedPublic;
+
+  /// No description provided for @appSettingsPageReconnectedInstead.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server does not answer. Using the PublicOS server for now.'**
+  String get appSettingsPageReconnectedInstead;
+
+  /// No description provided for @appSettingsPageReconnectedNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No server answered. Check your connection.'**
+  String get appSettingsPageReconnectedNone;
+
   /// No description provided for @appSettingsPageVideoTitle.
   ///
   /// In en, this message translates to:
@@ -16411,7 +17445,7 @@ abstract class AppLocalizations {
   /// No description provided for @appSettingsPageHelpOnboardingDesc.
   ///
   /// In en, this message translates to:
-  /// **'Replay the welcome tour — what PublicOS is, how the network is built, and the kinds of accounts you will meet.'**
+  /// **'Replay the welcome tour. It only shows you the pages: nothing is sent and nothing changes.'**
   String get appSettingsPageHelpOnboardingDesc;
 
   /// No description provided for @appSettingsPageWatchOnboardingButton.
@@ -16657,7 +17691,7 @@ abstract class AppLocalizations {
   /// No description provided for @appSettingsPageDeleteMessagesBody.
   ///
   /// In en, this message translates to:
-  /// **'This will delete all locally stored messages and conversations.\n\nXMTP network state is untouched — conversations will reappear on the next sync, but historical messages will not.\n\nThis action cannot be undone.'**
+  /// **'This deletes every message and conversation on this device. They can\'t be brought back.'**
   String get appSettingsPageDeleteMessagesBody;
 
   /// No description provided for @appSettingsPageDeletedMessages.
@@ -17806,6 +18840,12 @@ abstract class AppLocalizations {
   /// **'Start your conversation below!'**
   String get chatScreenStartConversation;
 
+  /// No description provided for @chatScreenToMyself.
+  ///
+  /// In en, this message translates to:
+  /// **'This goes only to your own devices.'**
+  String get chatScreenToMyself;
+
   /// No description provided for @composePostPageSave.
   ///
   /// In en, this message translates to:
@@ -18433,7 +19473,7 @@ abstract class AppLocalizations {
   /// No description provided for @createGroupPageSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search by name, address, or inbox ID'**
+  /// **'Search by name or address'**
   String get createGroupPageSearchHint;
 
   /// No description provided for @createGroupPageSortRecent.
@@ -18505,7 +19545,7 @@ abstract class AppLocalizations {
   /// No description provided for @createGroupPageNoContactsHint.
   ///
   /// In en, this message translates to:
-  /// **'Try a display name, an 0x-prefixed address, or a 64-char inbox ID.'**
+  /// **'Try a name or an address that starts with 0x.'**
   String get createGroupPageNoContactsHint;
 
   /// No description provided for @createGroupPageFieldNameLabel.
@@ -18547,7 +19587,7 @@ abstract class AppLocalizations {
   /// No description provided for @createGroupPageNextButton.
   ///
   /// In en, this message translates to:
-  /// **'NEXT'**
+  /// **'Next'**
   String get createGroupPageNextButton;
 
   /// No description provided for @createGroupPageAddButton.
@@ -19087,7 +20127,7 @@ abstract class AppLocalizations {
   /// No description provided for @messagesViewSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Search name, address, or inbox'**
+  /// **'Search name or address'**
   String get messagesViewSearchHint;
 
   /// No description provided for @messagesViewEmptyNoMatchesTitle.
@@ -19099,7 +20139,7 @@ abstract class AppLocalizations {
   /// No description provided for @messagesViewEmptyNoMatchesSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Try a different name, address, or inbox ID.'**
+  /// **'Try a different name or address.'**
   String get messagesViewEmptyNoMatchesSubtitle;
 
   /// No description provided for @messagesViewEmptyNoRequestsTitle.
@@ -19687,7 +20727,7 @@ abstract class AppLocalizations {
   /// No description provided for @manageServerPageCustomPill.
   ///
   /// In en, this message translates to:
-  /// **'CUSTOM'**
+  /// **'PUBLIC'**
   String get manageServerPageCustomPill;
 
   /// No description provided for @manageServerPageIdentityDescSsp.
@@ -19699,7 +20739,7 @@ abstract class AppLocalizations {
   /// No description provided for @manageServerPageIdentityDescCustom.
   ///
   /// In en, this message translates to:
-  /// **'A custom feed server you added directly. Not registered on-chain — only visible to clients you tell about it.'**
+  /// **'You aren\'t subscribed to this server. Subscribe to an SSP to have your own channels and media.'**
   String get manageServerPageIdentityDescCustom;
 
   /// No description provided for @manageServerPageLabel.
@@ -21076,12 +22116,6 @@ abstract class AppLocalizations {
   /// **'Contact color updated successfully'**
   String get xmtpContactSettingsColorUpdated;
 
-  /// No description provided for @xmtpContactSettingsDetailsUpdated.
-  ///
-  /// In en, this message translates to:
-  /// **'Contact details updated successfully'**
-  String get xmtpContactSettingsDetailsUpdated;
-
   /// No description provided for @xmtpContactSettingsUnsupportedContact.
   ///
   /// In en, this message translates to:
@@ -21103,7 +22137,7 @@ abstract class AppLocalizations {
   /// No description provided for @xmtpContactSettingsClientsSection.
   ///
   /// In en, this message translates to:
-  /// **'XMTP Clients'**
+  /// **'Clients'**
   String get xmtpContactSettingsClientsSection;
 
   /// No description provided for @xmtpContactSettingsAddressLabel.
@@ -21136,18 +22170,6 @@ abstract class AppLocalizations {
   /// **'SAVE CHANGES'**
   String get xmtpContactSettingsSaveChanges;
 
-  /// No description provided for @xmtpContactSettingsUpdating.
-  ///
-  /// In en, this message translates to:
-  /// **'UPDATING…'**
-  String get xmtpContactSettingsUpdating;
-
-  /// No description provided for @xmtpContactSettingsUpdateContactDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'UPDATE CONTACT DETAILS'**
-  String get xmtpContactSettingsUpdateContactDetails;
-
   /// No description provided for @sspScreenNoActiveAccount.
   ///
   /// In en, this message translates to:
@@ -21177,18 +22199,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Connected to {label}'**
   String sspScreenConnectedTo(Object label);
-
-  /// No description provided for @sspScreenRemoved.
-  ///
-  /// In en, this message translates to:
-  /// **'Removed {label}'**
-  String sspScreenRemoved(Object label);
-
-  /// No description provided for @sspScreenCouldNotRemove.
-  ///
-  /// In en, this message translates to:
-  /// **'Could not remove {label}'**
-  String sspScreenCouldNotRemove(Object label);
 
   /// No description provided for @sspScreenConnection.
   ///
@@ -21220,12 +22230,6 @@ abstract class AppLocalizations {
   /// **'REGISTER SSP'**
   String get sspScreenRegisterSsp;
 
-  /// No description provided for @sspScreenAddCustom.
-  ///
-  /// In en, this message translates to:
-  /// **'ADD CUSTOM'**
-  String get sspScreenAddCustom;
-
   /// No description provided for @sspScreenBadgeMine.
   ///
   /// In en, this message translates to:
@@ -21241,13 +22245,13 @@ abstract class AppLocalizations {
   /// No description provided for @sspScreenEmptyCitizen.
   ///
   /// In en, this message translates to:
-  /// **'No server connected yet. Pick an SSP from Services, register your own, or add a custom server below.'**
+  /// **'No server connected yet. Pick an SSP from Services, or register your own.'**
   String get sspScreenEmptyCitizen;
 
   /// No description provided for @sspScreenEmptyPrivate.
   ///
   /// In en, this message translates to:
-  /// **'No server connected yet. Subscribe to an SSP from Services, register your own, or add a custom server below.'**
+  /// **'No server connected yet. Subscribe to an SSP from Services.'**
   String get sspScreenEmptyPrivate;
 
   /// No description provided for @sspScreenStatusUnreachableLabel.
@@ -21274,18 +22278,6 @@ abstract class AppLocalizations {
   /// **'Connected through your subscribed Social Service Provider.'**
   String get sspScreenStatusSspDesc;
 
-  /// No description provided for @sspScreenStatusCustomLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'CUSTOM SERVER'**
-  String get sspScreenStatusCustomLabel;
-
-  /// No description provided for @sspScreenStatusCustomDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Connected through a custom feed server you configured.'**
-  String get sspScreenStatusCustomDesc;
-
   /// No description provided for @sspScreenStatusOverrideLabel.
   ///
   /// In en, this message translates to:
@@ -21307,7 +22299,7 @@ abstract class AppLocalizations {
   /// No description provided for @sspScreenStatusPublicDesc.
   ///
   /// In en, this message translates to:
-  /// **'Connected to the default public feed server. Subscribe to an SSP or add a custom server for better reliability.'**
+  /// **'Connected to the default public server, for reading. Subscribe to an SSP to post and have your own channels.'**
   String get sspScreenStatusPublicDesc;
 
   /// No description provided for @sspScreenLegendNoServer.
@@ -21322,11 +22314,11 @@ abstract class AppLocalizations {
   /// **'Public fallback server'**
   String get sspScreenLegendPublicFallback;
 
-  /// No description provided for @sspScreenLegendSspOrCustom.
+  /// No description provided for @sspScreenLegendSsp.
   ///
   /// In en, this message translates to:
-  /// **'SSP or custom server'**
-  String get sspScreenLegendSspOrCustom;
+  /// **'SSP'**
+  String get sspScreenLegendSsp;
 
   /// No description provided for @sspScreenLabelUrl.
   ///
@@ -21363,18 +22355,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'CONNECTED'**
   String get sspScreenConnected;
-
-  /// No description provided for @sspScreenDelete.
-  ///
-  /// In en, this message translates to:
-  /// **'DELETE'**
-  String get sspScreenDelete;
-
-  /// No description provided for @sspScreenCustomServerSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'custom server'**
-  String get sspScreenCustomServerSubtitle;
 
   /// No description provided for @sspScreenRegisterTitle.
   ///
@@ -21477,54 +22457,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'REGISTER'**
   String get sspScreenRegister;
-
-  /// No description provided for @sspScreenAddCustomTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Point at your own server'**
-  String get sspScreenAddCustomTitle;
-
-  /// No description provided for @sspScreenAddCustomSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Reachability is verified after connecting.'**
-  String get sspScreenAddCustomSubtitle;
-
-  /// No description provided for @sspScreenFieldName.
-  ///
-  /// In en, this message translates to:
-  /// **'Name'**
-  String get sspScreenFieldName;
-
-  /// No description provided for @sspScreenNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'e.g. My Feed Server'**
-  String get sspScreenNameHint;
-
-  /// No description provided for @sspScreenFieldServerUrl.
-  ///
-  /// In en, this message translates to:
-  /// **'Server URL'**
-  String get sspScreenFieldServerUrl;
-
-  /// No description provided for @sspScreenUrlRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'URL is required'**
-  String get sspScreenUrlRequired;
-
-  /// No description provided for @sspScreenTesting.
-  ///
-  /// In en, this message translates to:
-  /// **'TESTING…'**
-  String get sspScreenTesting;
-
-  /// No description provided for @sspScreenAdd.
-  ///
-  /// In en, this message translates to:
-  /// **'ADD'**
-  String get sspScreenAdd;
 
   /// No description provided for @treasuryPageTitle.
   ///
@@ -23221,6 +24153,36 @@ abstract class AppLocalizations {
   /// **'Your commenters list.'**
   String get chsTalkCustomSub;
 
+  /// No description provided for @chsTalkNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No one'**
+  String get chsTalkNone;
+
+  /// No description provided for @chsTalkNoneSub.
+  ///
+  /// In en, this message translates to:
+  /// **'No comments, reactions or votes, except from you and a post\'s own author. What is already there stays.'**
+  String get chsTalkNoneSub;
+
+  /// No description provided for @chsTalkNoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty your commenters list?'**
+  String get chsTalkNoneTitle;
+
+  /// No description provided for @chsTalkNoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{The person on your commenters list comes off it.} other{The {count} people on your commenters list come off it.}} You can add them again later.'**
+  String chsTalkNoneBody(int count);
+
+  /// No description provided for @chsTalkNoneConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty it'**
+  String get chsTalkNoneConfirm;
+
   /// No description provided for @chsTalkFilterGrp.
   ///
   /// In en, this message translates to:
@@ -23608,24 +24570,6 @@ abstract class AppLocalizations {
   /// S6 providers fork.
   ///
   /// In en, this message translates to:
-  /// **'A **BSP** connects you to the network. An **SSP** holds your posts and the feeds you read. As a citizen the network covers both for you.'**
-  String get onbProvBodyCitizen;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'A **BSP** connects you to the network. An **SSP** holds your posts and the feeds you read. You pay for these as you use them, from a service balance you top up.'**
-  String get onbProvBodyPrivate;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'A **BSP** connects you to the network. An **SSP** holds your posts and the feeds you read.'**
-  String get onbProvBodyUnknown;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
   /// **'BSP · network access'**
   String get onbProvBspTitle;
 
@@ -23634,150 +24578,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'SSP · your feeds'**
   String get onbProvSspTitle;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'SET THIS UP FOR ME'**
-  String get onbProvAuto;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'SET UP MY BSP'**
-  String get onbProvAutoBsp;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'SET UP MY SSP'**
-  String get onbProvAutoSsp;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'CHOOSE BSP'**
-  String get onbProvChooseBsp;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'CHOOSE SSP'**
-  String get onbProvChooseSsp;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'SETTING THIS UP…'**
-  String get onbProvWorking;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'SET THESE UP FIRST'**
-  String get onbProvSetUpFirst;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'not connected'**
-  String get onbProvNone;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'could not check right now'**
-  String get onbProvUnknownRow;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'covered while you use it'**
-  String get onbProvRenewsItself;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'NONE'**
-  String get onbProvStateNone;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'PAIRED'**
-  String get onbProvStatePaired;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'FAILED'**
-  String get onbProvStateFailed;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'…'**
-  String get onbProvStateWorking;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'What this cost you'**
-  String get onbProvCostLabel;
-
-  /// S6 providers fork. One small line per service in the cost box; amount already carries the OX unit.
-  ///
-  /// In en, this message translates to:
-  /// **'{service}: {amount} deposited'**
-  String onbProvCostLine(String service, String amount);
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'The network pays your providers for you. **Nothing left your wallet**, and both stay covered while you use the app.'**
-  String get onbProvFreeWhy;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'Both draw on one **service balance**, by the second, only while a provider has enough subscribers to be paid. Top it up in **Services** before it runs out, and take back what is left whenever you like. **Nothing refills it on its own.**'**
-  String get onbProvPaidWhy;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'Nothing to do here'**
-  String get onbProvAlreadyLabel;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'You already have both. Changing provider lives in **Services**, switch any time; the old one is paid to the second.'**
-  String get onbProvAlreadyWhy;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'Why the one-tap option is hidden'**
-  String get onbProvUnknownLabel;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'Setting this up for you needs to know whether you are a citizen, the two paths are different, so **it does not guess**. Choosing yourself still works.'**
-  String get onbProvUnknownWhy;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'Why it stopped'**
-  String get onbProvFailLabel;
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'You can set these up any time in **Services**'**
-  String get onbProvTreasuryHint;
 
   /// S6 providers fork.
   ///
@@ -23806,44 +24606,14 @@ abstract class AppLocalizations {
   /// S6 providers fork.
   ///
   /// In en, this message translates to:
-  /// **'covered to {date}'**
-  String onbProvPaidTo(String date);
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'{provider} · ran out'**
-  String onbProvLapsed(String provider);
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'We could not set up your {service}. It may have been the connection, nothing was charged.'**
-  String onbProvFailGeneric(String service);
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'We could not find a provider for your {service} right now.'**
-  String onbProvFailNoProvider(String service);
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
   /// **'You are missing **{missing}**. Without them you will not get the full experience, you can set both up later in Services.'**
   String onbProvSkipBody(String missing);
 
   /// S6 providers fork.
   ///
   /// In en, this message translates to:
-  /// **'Moved from your **MainSafe** into your service balance now, one month at today\'s fee, yours to withdraw while unspent. Your balance is {balance}.'**
+  /// **'Moved from your **MainSafe** into your service balance. Your servers are paid from it, and it is yours to withdraw while unspent. Your MainSafe has {balance}.'**
   String onbProvDepositWhy(String balance);
-
-  /// S6 providers fork.
-  ///
-  /// In en, this message translates to:
-  /// **'We could not set up your {service}. It costs {cost} a month and your MainSafe does not have it.'**
-  String onbProvFailFunds(String service, String cost);
 
   /// Shown in the publish-this-inbox dialog while the chain write is in flight.
   ///
@@ -24010,7 +24780,7 @@ abstract class AppLocalizations {
   /// publicos_desktop shell placeholder blurb — Messages.
   ///
   /// In en, this message translates to:
-  /// **'Encrypted XMTP conversations, groups, and message tools.'**
+  /// **'Encrypted conversations, groups, and message tools.'**
   String get desktopNavBlurbMessages;
 
   /// publicos_desktop shell placeholder blurb — Feeds.
@@ -24244,7 +25014,7 @@ abstract class AppLocalizations {
   /// publicos_desktop chat settings: chime toggle subtitle.
   ///
   /// In en, this message translates to:
-  /// **'Bell on every incoming message'**
+  /// **'A sound for every incoming message'**
   String get desktopMessageChimeSubtitle;
 
   /// publicos_desktop chat appearance: side selector chip (own).
@@ -25715,7 +26485,7 @@ abstract class AppLocalizations {
   ///
   /// In en, this message translates to:
   /// **'Needs {count} more For or Abstain to reach the quorum of {floor}'**
-  String groupVotingViewNeedsMore(Object count, Object floor);
+  String groupVotingViewNeedsMore(int count, Object floor);
 
   /// No description provided for @groupVotingViewForMustLead.
   ///
@@ -26286,6 +27056,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t delete the records'**
   String get clearRecordsFailed;
+
+  /// No description provided for @accountCenterDeleteDataSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all my data'**
+  String get accountCenterDeleteDataSection;
+
+  /// No description provided for @accountCenterDeleteDataBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase everything your social provider keeps of you: posts, files, messages, groups and lists. Your account, your profile and your subscription stay.'**
+  String get accountCenterDeleteDataBody;
+
+  /// No description provided for @accountCenterDeleteDataButton.
+  ///
+  /// In en, this message translates to:
+  /// **'DELETE ALL MY DATA'**
+  String get accountCenterDeleteDataButton;
+
+  /// No description provided for @deleteDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all your data?'**
+  String get deleteDataTitle;
+
+  /// No description provided for @deleteDataLead.
+  ///
+  /// In en, this message translates to:
+  /// **'Your social provider erases, in one go:'**
+  String get deleteDataLead;
+
+  /// No description provided for @deleteDataCostPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Your channels and posts, and what you wrote, voted or reacted to on that server'**
+  String get deleteDataCostPosts;
+
+  /// No description provided for @deleteDataCostFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Your photos, videos and files. A picture on your profile that is kept there stops showing'**
+  String get deleteDataCostFiles;
+
+  /// No description provided for @deleteDataCostMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'The messages that wait for you, and your lists of accepted and blocked people'**
+  String get deleteDataCostMessages;
+
+  /// No description provided for @deleteDataCostGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Your place in every group. The groups and chat rooms you made end for everyone'**
+  String get deleteDataCostGroups;
+
+  /// No description provided for @deleteDataCostSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Your synced settings and your notifications'**
+  String get deleteDataCostSettings;
+
+  /// No description provided for @deleteDataCostForever.
+  ///
+  /// In en, this message translates to:
+  /// **'It can\'t be undone'**
+  String get deleteDataCostForever;
+
+  /// No description provided for @deleteDataStays.
+  ///
+  /// In en, this message translates to:
+  /// **'You are still subscribed and can keep using the service, but you will have to set everything up again. Your profile is on the ledger and stays: clearing your tabs is up to you. The chats on this device stay, and so does what other people already received.'**
+  String get deleteDataStays;
+
+  /// No description provided for @deleteDataKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'KEEP MY DATA'**
+  String get deleteDataKeep;
+
+  /// No description provided for @deleteDataWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your data…'**
+  String get deleteDataWorking;
+
+  /// No description provided for @deleteDataDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data is deleted'**
+  String get deleteDataDone;
+
+  /// No description provided for @deleteDataFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not everything was deleted. Press the button again.'**
+  String get deleteDataFailed;
 
   /// No description provided for @startNewVoteSheetWalletTypeLabel.
   ///
@@ -28308,6 +29174,2298 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not delete the app: {error}'**
   String registerAppSheetDeleteFailed(Object error);
+
+  /// No description provided for @revertAlreadyVoted.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve already voted on this.'**
+  String get revertAlreadyVoted;
+
+  /// No description provided for @revertVoteNotOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'This vote is no longer open.'**
+  String get revertVoteNotOpen;
+
+  /// No description provided for @revertVoteNotClosable.
+  ///
+  /// In en, this message translates to:
+  /// **'This vote can\'t be closed yet.'**
+  String get revertVoteNotClosable;
+
+  /// No description provided for @revertVoteUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'That vote doesn\'t exist.'**
+  String get revertVoteUnknown;
+
+  /// No description provided for @revertProposerHasOpenVote.
+  ///
+  /// In en, this message translates to:
+  /// **'You already have an open vote in this org. Wait for it to finish.'**
+  String get revertProposerHasOpenVote;
+
+  /// No description provided for @revertProposerCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'You started a vote here recently. Wait a little before starting another.'**
+  String get revertProposerCooldown;
+
+  /// No description provided for @revertTooManyOpenVotes.
+  ///
+  /// In en, this message translates to:
+  /// **'This org has too many open votes right now. Wait for one to finish.'**
+  String get revertTooManyOpenVotes;
+
+  /// No description provided for @revertZeroWeight.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no voting weight in this org.'**
+  String get revertZeroWeight;
+
+  /// No description provided for @revertDelegateeNotMember.
+  ///
+  /// In en, this message translates to:
+  /// **'You can only delegate to a member of this org.'**
+  String get revertDelegateeNotMember;
+
+  /// No description provided for @revertTooManyDelegations.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached the limit of delegations.'**
+  String get revertTooManyDelegations;
+
+  /// No description provided for @revertVotingStillOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Voting is still open.'**
+  String get revertVotingStillOpen;
+
+  /// No description provided for @revertAlreadyResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'This vote has already been resolved.'**
+  String get revertAlreadyResolved;
+
+  /// No description provided for @revertNotCitizen.
+  ///
+  /// In en, this message translates to:
+  /// **'Only citizens can do this.'**
+  String get revertNotCitizen;
+
+  /// No description provided for @revertTooManyProposals.
+  ///
+  /// In en, this message translates to:
+  /// **'There are too many open proposals right now. Try again later.'**
+  String get revertTooManyProposals;
+
+  /// No description provided for @revertElectorateTooSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'There aren\'t enough voters for this vote yet.'**
+  String get revertElectorateTooSmall;
+
+  /// No description provided for @revertNoSuchPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'That subscription plan doesn\'t exist.'**
+  String get revertNoSuchPlan;
+
+  /// No description provided for @revertPlanClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'That subscription plan is closed.'**
+  String get revertPlanClosed;
+
+  /// No description provided for @revertTokenNotAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'This plan doesn\'t accept that token.'**
+  String get revertTokenNotAccepted;
+
+  /// No description provided for @revertPayoutUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The creator can\'t receive payments right now.'**
+  String get revertPayoutUnreachable;
+
+  /// A contract refusal with no plain-words copy yet; name is the custom error name
+  ///
+  /// In en, this message translates to:
+  /// **'The chain refused: {name}.'**
+  String revertContractError(String name);
+
+  /// No description provided for @revertNotProposer.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the person who started this vote can withdraw it.'**
+  String get revertNotProposer;
+
+  /// No description provided for @revertNotVetoer.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the org\'s vetoer can veto a vote.'**
+  String get revertNotVetoer;
+
+  /// No description provided for @revertVetoerChangeNoVeto.
+  ///
+  /// In en, this message translates to:
+  /// **'A vote that changes the vetoer can\'t be vetoed.'**
+  String get revertVetoerChangeNoVeto;
+
+  /// No description provided for @revertVetoerMustBeMember.
+  ///
+  /// In en, this message translates to:
+  /// **'The vetoer must be a member of the org.'**
+  String get revertVetoerMustBeMember;
+
+  /// No description provided for @revertCancelDescendantVote.
+  ///
+  /// In en, this message translates to:
+  /// **'To stop a vote in a sub-org, start a cancel vote.'**
+  String get revertCancelDescendantVote;
+
+  /// No description provided for @revertCooldownTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'The wait between votes can be 30 days at most.'**
+  String get revertCooldownTooLong;
+
+  /// No description provided for @messagesChipBarOwn.
+  ///
+  /// In en, this message translates to:
+  /// **'PublicOS'**
+  String get messagesChipBarOwn;
+
+  /// No description provided for @ownMessagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'PublicOS messages'**
+  String get ownMessagesTitle;
+
+  /// No description provided for @ownMessagesConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get ownMessagesConnected;
+
+  /// No description provided for @ownMessagesConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get ownMessagesConnecting;
+
+  /// No description provided for @ownMessagesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No conversations yet'**
+  String get ownMessagesEmpty;
+
+  /// No description provided for @ownMessagesEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a name or an address above to start one.'**
+  String get ownMessagesEmptyHint;
+
+  /// No description provided for @ownMessagesNewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or address'**
+  String get ownMessagesNewHint;
+
+  /// No description provided for @ownMessagesNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No account with that name or address'**
+  String get ownMessagesNotFound;
+
+  /// No description provided for @ownMessagesUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'This account can\'t be reached yet'**
+  String get ownMessagesUnreachable;
+
+  /// No description provided for @ownMessagesSendFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent. Tap to try again'**
+  String get ownMessagesSendFailed;
+
+  /// No description provided for @ownMessagesNotDelivered.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not be delivered. Tap to try again'**
+  String get ownMessagesNotDelivered;
+
+  /// No description provided for @ownMessagesNotAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: they only take messages from people they accept'**
+  String get ownMessagesNotAccepted;
+
+  /// No description provided for @ownMessagesUnpaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: your subscription ran out. Tap to renew it'**
+  String get ownMessagesUnpaid;
+
+  /// No description provided for @ownMessagesGroupDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: the group\'s server is not answering. Tap to try again'**
+  String get ownMessagesGroupDown;
+
+  /// No description provided for @ownMessagesGroupMoving.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: the group can\'t be reached. Tap to try again'**
+  String get ownMessagesGroupMoving;
+
+  /// No description provided for @ownMessagesBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'You blocked this account. Its messages do not reach you.'**
+  String get ownMessagesBlocked;
+
+  /// No description provided for @ownMessagesUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get ownMessagesUnblock;
+
+  /// No description provided for @publicContactsSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get publicContactsSectionTitle;
+
+  /// No description provided for @publicContactsManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get publicContactsManage;
+
+  /// No description provided for @publicContactsSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Public contacts'**
+  String get publicContactsSheetTitle;
+
+  /// No description provided for @publicContactsSheetIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'People you list here appear on the profile once they accept. Up to {max}.'**
+  String publicContactsSheetIntro(int max);
+
+  /// No description provided for @publicContactsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts listed yet.'**
+  String get publicContactsEmpty;
+
+  /// No description provided for @publicContactsAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepted'**
+  String get publicContactsAccepted;
+
+  /// No description provided for @publicContactsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get publicContactsWaiting;
+
+  /// No description provided for @publicContactsDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined'**
+  String get publicContactsDeclined;
+
+  /// No description provided for @publicContactsSendRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get publicContactsSendRequest;
+
+  /// No description provided for @publicContactsRequestSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Requests are coming soon. Ask them to open your profile and accept there.'**
+  String get publicContactsRequestSoon;
+
+  /// No description provided for @publicContactsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add contact'**
+  String get publicContactsAdd;
+
+  /// No description provided for @publicContactsAccountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Name or address'**
+  String get publicContactsAccountHint;
+
+  /// No description provided for @publicContactsLabelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Label, like Support or Sales'**
+  String get publicContactsLabelHint;
+
+  /// No description provided for @publicContactsLabelRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a label for this contact.'**
+  String get publicContactsLabelRequired;
+
+  /// No description provided for @publicContactsAccountNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No account with that name or address.'**
+  String get publicContactsAccountNotFound;
+
+  /// No description provided for @publicContactsProblemOrg.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a person\'s account can be a contact.'**
+  String get publicContactsProblemOrg;
+
+  /// No description provided for @publicContactsProblemFull.
+  ///
+  /// In en, this message translates to:
+  /// **'You can list up to {max} contacts.'**
+  String publicContactsProblemFull(int max);
+
+  /// No description provided for @publicContactsProblemListed.
+  ///
+  /// In en, this message translates to:
+  /// **'That account is already on the list.'**
+  String get publicContactsProblemListed;
+
+  /// No description provided for @publicContactsProblemSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'An account can\'t be its own contact.'**
+  String get publicContactsProblemSelf;
+
+  /// No description provided for @publicContactsProblemUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check that account. Try again.'**
+  String get publicContactsProblemUnknown;
+
+  /// No description provided for @publicContactsAddConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add {name}?'**
+  String publicContactsAddConfirmTitle(String name);
+
+  /// No description provided for @publicContactsAddConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They will not appear as a contact until they accept.'**
+  String get publicContactsAddConfirmBody;
+
+  /// No description provided for @publicContactsAddAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get publicContactsAddAction;
+
+  /// No description provided for @publicContactsEditLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit label'**
+  String get publicContactsEditLabel;
+
+  /// No description provided for @publicContactsSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get publicContactsSave;
+
+  /// No description provided for @publicContactsRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove contact?'**
+  String get publicContactsRemoveTitle;
+
+  /// No description provided for @publicContactsRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} will no longer appear as a contact on the profile.'**
+  String publicContactsRemoveBody(String name);
+
+  /// No description provided for @publicContactsRemoveAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get publicContactsRemoveAction;
+
+  /// No description provided for @publicContactsAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact added. They appear once they accept.'**
+  String get publicContactsAdded;
+
+  /// No description provided for @publicContactsRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact removed.'**
+  String get publicContactsRemoved;
+
+  /// No description provided for @publicContactsLabelSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Label saved.'**
+  String get publicContactsLabelSaved;
+
+  /// No description provided for @publicContactsWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t go through. Try again.'**
+  String get publicContactsWriteFailed;
+
+  /// No description provided for @publicContactsLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading contacts'**
+  String get publicContactsLoading;
+
+  /// No description provided for @publicContactsUpdating.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating contacts'**
+  String get publicContactsUpdating;
+
+  /// No description provided for @publicContactsInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} lists you as a contact ({label}). Accept to appear on their profile.'**
+  String publicContactsInvite(String name, String label);
+
+  /// No description provided for @publicContactsInviteNoLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} lists you as a contact. Accept to appear on their profile.'**
+  String publicContactsInviteNoLabel(String name);
+
+  /// No description provided for @publicContactsAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get publicContactsAccept;
+
+  /// No description provided for @publicContactsDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get publicContactsDecline;
+
+  /// No description provided for @publicContactsAccepting.
+  ///
+  /// In en, this message translates to:
+  /// **'Accepting'**
+  String get publicContactsAccepting;
+
+  /// No description provided for @publicContactsMineRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts on my profile'**
+  String get publicContactsMineRow;
+
+  /// No description provided for @publicContactsOfRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts I\'m a contact of'**
+  String get publicContactsOfRow;
+
+  /// No description provided for @publicContactsOfEmptyAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'You are not a contact of any account yet.'**
+  String get publicContactsOfEmptyAccepted;
+
+  /// No description provided for @publicContactsOfEmptyDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'You have not declined any request on this device.'**
+  String get publicContactsOfEmptyDeclined;
+
+  /// No description provided for @publicContactsWithdraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Withdraw'**
+  String get publicContactsWithdraw;
+
+  /// No description provided for @publicContactsWithdrawTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop being a contact?'**
+  String get publicContactsWithdrawTitle;
+
+  /// No description provided for @publicContactsWithdrawBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You will no longer appear as a contact on the profile of {name}.'**
+  String publicContactsWithdrawBody(String name);
+
+  /// No description provided for @publicContactsWithdrawn.
+  ///
+  /// In en, this message translates to:
+  /// **'You are no longer a contact of {name}.'**
+  String publicContactsWithdrawn(String name);
+
+  /// No description provided for @publicContactsNowAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'You are now a contact of {name}.'**
+  String publicContactsNowAccepted(String name);
+
+  /// No description provided for @chatLinkOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to open'**
+  String get chatLinkOpen;
+
+  /// No description provided for @chatTabFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab for'**
+  String get chatTabFor;
+
+  /// No description provided for @chatTabAddAs.
+  ///
+  /// In en, this message translates to:
+  /// **'Add as tab'**
+  String get chatTabAddAs;
+
+  /// No description provided for @chatTabAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get chatTabAdd;
+
+  /// No description provided for @chatTabChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get chatTabChange;
+
+  /// No description provided for @chatTabNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab name'**
+  String get chatTabNameHint;
+
+  /// No description provided for @chatTabAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tab on {name}'**
+  String chatTabAddTitle(String name);
+
+  /// No description provided for @chatTabAddBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat shows as a tab on your profile. Anyone can see your tabs.'**
+  String get chatTabAddBody;
+
+  /// No description provided for @chatTabAddOrgBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This starts a vote in {name}. When it passes, the chat shows as a tab on its profile, where anyone can see it.'**
+  String chatTabAddOrgBody(String name);
+
+  /// No description provided for @chatTabOtherBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat will say that it wants to be a tab on this profile. It shows there once {name} says yes.'**
+  String chatTabOtherBody(String name);
+
+  /// No description provided for @chatTabStartVote.
+  ///
+  /// In en, this message translates to:
+  /// **'Start vote'**
+  String get chatTabStartVote;
+
+  /// No description provided for @chatTabNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get chatTabNotNow;
+
+  /// No description provided for @chatTabDeny.
+  ///
+  /// In en, this message translates to:
+  /// **'Deny'**
+  String get chatTabDeny;
+
+  /// No description provided for @chatTabYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get chatTabYou;
+
+  /// No description provided for @chatTabSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search a person or an org'**
+  String get chatTabSearchHint;
+
+  /// No description provided for @chatTabNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody found with that name'**
+  String get chatTabNobody;
+
+  /// No description provided for @chatTabChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get chatTabChecking;
+
+  /// No description provided for @chatTabShown.
+  ///
+  /// In en, this message translates to:
+  /// **'On the profile'**
+  String get chatTabShown;
+
+  /// No description provided for @chatTabLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'On the profile. A vote to remove it is open'**
+  String get chatTabLeaving;
+
+  /// No description provided for @chatTabComing.
+  ///
+  /// In en, this message translates to:
+  /// **'A vote to add it is open'**
+  String get chatTabComing;
+
+  /// No description provided for @chatTabOldRemoval.
+  ///
+  /// In en, this message translates to:
+  /// **'An older vote to remove it is still open'**
+  String get chatTabOldRemoval;
+
+  /// No description provided for @chatTabWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for {name}'**
+  String chatTabWaiting(String name);
+
+  /// No description provided for @chatTabUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be checked now'**
+  String get chatTabUnknown;
+
+  /// No description provided for @chatTabRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the tab from {name}?'**
+  String chatTabRemoveTitle(String name);
+
+  /// No description provided for @chatTabRemoveBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat stops showing on the profile. Nothing else changes in the chat.'**
+  String get chatTabRemoveBody;
+
+  /// No description provided for @chatTabRemoveVoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start the vote to remove the record from this org?'**
+  String get chatTabRemoveVoteTitle;
+
+  /// No description provided for @chatTabRecordStays.
+  ///
+  /// In en, this message translates to:
+  /// **'The tab no longer shows. Only {name} can remove the record on their side'**
+  String chatTabRecordStays(String name);
+
+  /// No description provided for @chatTabAskMine.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat wants to be a tab on your profile'**
+  String get chatTabAskMine;
+
+  /// No description provided for @chatTabAskOrg.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat wants to be a tab on {name}'**
+  String chatTabAskOrg(String name);
+
+  /// No description provided for @chatTabByLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Add chat by link'**
+  String get chatTabByLink;
+
+  /// No description provided for @chatTabLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Link of the group or chat room'**
+  String get chatTabLinkHint;
+
+  /// No description provided for @chatTabLinkBad.
+  ///
+  /// In en, this message translates to:
+  /// **'That is not the link of a group or a chat room'**
+  String get chatTabLinkBad;
+
+  /// No description provided for @chatTabLinkNotNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'This chat does not name {name}. Its host has to pick it first, in the chat\'s settings, under \"Tab for\"'**
+  String chatTabLinkNotNamed(String name);
+
+  /// No description provided for @chatTabNotShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not shown: the chat does not name this profile'**
+  String get chatTabNotShown;
+
+  /// No description provided for @groupWhoJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get groupWhoJoin;
+
+  /// No description provided for @groupJoinInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'Only invited'**
+  String get groupJoinInvited;
+
+  /// No description provided for @groupJoinAsking.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone can ask'**
+  String get groupJoinAsking;
+
+  /// No description provided for @groupLinkOnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let people ask to join?'**
+  String get groupLinkOnTitle;
+
+  /// No description provided for @groupLinkOnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Whoever has the link can ask to join. Someone in the group who can invite lets them in. People outside can also read the description and who may do what.'**
+  String get groupLinkOnBody;
+
+  /// No description provided for @groupLinkOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get groupLinkOn;
+
+  /// No description provided for @groupAsking.
+  ///
+  /// In en, this message translates to:
+  /// **'Asking to join'**
+  String get groupAsking;
+
+  /// No description provided for @groupLetIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Let in'**
+  String get groupLetIn;
+
+  /// No description provided for @groupDoorRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request access'**
+  String get groupDoorRequest;
+
+  /// No description provided for @groupDoorAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent'**
+  String get groupDoorAsked;
+
+  /// No description provided for @groupDoorPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private group. People come in by invitation'**
+  String get groupDoorPrivate;
+
+  /// No description provided for @groupDoorGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This group is closed'**
+  String get groupDoorGone;
+
+  /// No description provided for @groupDoorNotReached.
+  ///
+  /// In en, this message translates to:
+  /// **'The group could not be reached now'**
+  String get groupDoorNotReached;
+
+  /// No description provided for @imageEditorCrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop'**
+  String get imageEditorCrop;
+
+  /// No description provided for @imageEditorRotate.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate'**
+  String get imageEditorRotate;
+
+  /// No description provided for @imageEditorDraw.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw'**
+  String get imageEditorDraw;
+
+  /// No description provided for @imageEditorText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get imageEditorText;
+
+  /// No description provided for @imageEditorUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get imageEditorUndo;
+
+  /// No description provided for @imageEditorReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get imageEditorReset;
+
+  /// No description provided for @imageEditorDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get imageEditorDone;
+
+  /// No description provided for @imageEditorTextHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write here'**
+  String get imageEditorTextHint;
+
+  /// No description provided for @imageEditorPenSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Pen size'**
+  String get imageEditorPenSize;
+
+  /// No description provided for @imageEditorTextPlate.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get imageEditorTextPlate;
+
+  /// No description provided for @imageEditorCantEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'This image can\'t be edited'**
+  String get imageEditorCantEdit;
+
+  /// No description provided for @imageEditorFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The changes could not be saved. Try again'**
+  String get imageEditorFailed;
+
+  /// No description provided for @tourGo.
+  ///
+  /// In en, this message translates to:
+  /// **'CONTINUE'**
+  String get tourGo;
+
+  /// No description provided for @tourWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'**A good part of our lives happens online, on borrowed ground. A free society needs ground of its own.**\n\n**PublicOS is public infrastructure**: the streets, the transport and the street lights of the internet, managed and cared for by its citizens, not by a company. On it you have the right to your own address, for your posts, your chats, your people and your business.'**
+  String get tourWhat;
+
+  /// No description provided for @tourRegistry.
+  ///
+  /// In en, this message translates to:
+  /// **'**BSPs keep the public record.** They are servers run by citizens. The rules, the votes, the names and the payments are written there, and anyone can check them.\n\nYour posts and your chats are not. Those live on your SSP. We\'ll explain that one later, first let\'s get you a BSP.'**
+  String get tourRegistry;
+
+  /// No description provided for @tourYouJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'You connected'**
+  String get tourYouJoined;
+
+  /// No description provided for @tourLives.
+  ///
+  /// In en, this message translates to:
+  /// **'**This BSP is ready to connect you.** They all do the same job, and you can change it later.'**
+  String get tourLives;
+
+  /// No description provided for @tourLivesMine.
+  ///
+  /// In en, this message translates to:
+  /// **'**You\'re already subscribed to this BSP.**'**
+  String get tourLivesMine;
+
+  /// No description provided for @tourConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'CONNECT ME'**
+  String get tourConnect;
+
+  /// No description provided for @tourConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'CONNECTING…'**
+  String get tourConnecting;
+
+  /// No description provided for @tourRunBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Run by'**
+  String get tourRunBy;
+
+  /// No description provided for @tourYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get tourYou;
+
+  /// No description provided for @tourConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'**You are connected to the public record.**\n\nNow, your SSP.'**
+  String get tourConnected;
+
+  /// No description provided for @tourPlace.
+  ///
+  /// In en, this message translates to:
+  /// **'**Your social life needs a home**: your posts, photos, videos and chats.'**
+  String get tourPlace;
+
+  /// No description provided for @tourPlaceSsp.
+  ///
+  /// In en, this message translates to:
+  /// **'It is a server called an **SSP**. You pick it, and you decide who sees what.'**
+  String get tourPlaceSsp;
+
+  /// No description provided for @tourPlaceTalk.
+  ///
+  /// In en, this message translates to:
+  /// **'SSPs **talk to each other**, so you reach everyone, wherever they live.'**
+  String get tourPlaceTalk;
+
+  /// No description provided for @tourPlaceCitizen.
+  ///
+  /// In en, this message translates to:
+  /// **'As a citizen, you have the right to **a space on one**, and to **run your own**.'**
+  String get tourPlaceCitizen;
+
+  /// No description provided for @tourPlacePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account is private, so you rent yours from someone. Only citizens can run one.'**
+  String get tourPlacePrivate;
+
+  /// No description provided for @tourRoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Your messages go **from your SSP to your friend\'s SSP**. No company in the middle.'**
+  String get tourRoad;
+
+  /// No description provided for @tourYourServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your SSP'**
+  String get tourYourServer;
+
+  /// No description provided for @tourTheirServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Their SSP'**
+  String get tourTheirServer;
+
+  /// No description provided for @tourFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Your friend'**
+  String get tourFriend;
+
+  /// No description provided for @tourHey.
+  ///
+  /// In en, this message translates to:
+  /// **'Hey, are you coming?'**
+  String get tourHey;
+
+  /// No description provided for @tourReply.
+  ///
+  /// In en, this message translates to:
+  /// **'On my way!'**
+  String get tourReply;
+
+  /// No description provided for @tourLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats and groups are encrypted'**
+  String get tourLockTitle;
+
+  /// No description provided for @tourLockSub.
+  ///
+  /// In en, this message translates to:
+  /// **'The servers carry them and can\'t read them.'**
+  String get tourLockSub;
+
+  /// No description provided for @tourDeviceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept on your devices'**
+  String get tourDeviceTitle;
+
+  /// No description provided for @tourDeviceSub.
+  ///
+  /// In en, this message translates to:
+  /// **'The servers hold a message only for a while.'**
+  String get tourDeviceSub;
+
+  /// No description provided for @tourControl.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have to, but you can **run your own SSP**. Your server, your rules: **full control** over your content and your data.'**
+  String get tourControl;
+
+  /// No description provided for @tourControlPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Citizens can also **run their own SSP**. Their server, their rules: **full control** over their content and their data.'**
+  String get tourControlPrivate;
+
+  /// No description provided for @tourYourPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your content, your price'**
+  String get tourYourPrice;
+
+  /// No description provided for @tourJoinOne.
+  ///
+  /// In en, this message translates to:
+  /// **'For now, let\'s join one that is already running.'**
+  String get tourJoinOne;
+
+  /// No description provided for @tourPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'You get paid for the service'**
+  String get tourPaid;
+
+  /// No description provided for @tourSubTo.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re joining:'**
+  String get tourSubTo;
+
+  /// No description provided for @tourFriendHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your friend\'s name'**
+  String get tourFriendHint;
+
+  /// No description provided for @tourLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking…'**
+  String get tourLooking;
+
+  /// No description provided for @tourNobody.
+  ///
+  /// In en, this message translates to:
+  /// **'No one with that name. Write it exactly as it is.'**
+  String get tourNobody;
+
+  /// No description provided for @tourFullButton.
+  ///
+  /// In en, this message translates to:
+  /// **'FULL'**
+  String get tourFullButton;
+
+  /// No description provided for @tourCitizenCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Your right as a citizen. You pay nothing.'**
+  String get tourCitizenCost;
+
+  /// No description provided for @tourPrivateCost.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} every 30 days'**
+  String tourPrivateCost(String amount);
+
+  /// No description provided for @tourSubscribe.
+  ///
+  /// In en, this message translates to:
+  /// **'JOIN'**
+  String get tourSubscribe;
+
+  /// No description provided for @tourSubscribing.
+  ///
+  /// In en, this message translates to:
+  /// **'JOINING…'**
+  String get tourSubscribing;
+
+  /// No description provided for @tourRulesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This server\'s rules'**
+  String get tourRulesTitle;
+
+  /// No description provided for @tourRulesAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Joining means you read and accept the protocol agreement and this server\'s rules.'**
+  String get tourRulesAccept;
+
+  /// No description provided for @tourRulesMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has not published its rules. You can still join.'**
+  String get tourRulesMissing;
+
+  /// No description provided for @tourRulesUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'This server\'s rules could not be loaded right now. You can still join.'**
+  String get tourRulesUnreachable;
+
+  /// No description provided for @tourRulesLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'LOADING…'**
+  String get tourRulesLoading;
+
+  /// No description provided for @tourRulesRead.
+  ///
+  /// In en, this message translates to:
+  /// **'READ TO THE END'**
+  String get tourRulesRead;
+
+  /// No description provided for @tourRulesJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'ACCEPT AND JOIN'**
+  String get tourRulesJoin;
+
+  /// No description provided for @tourRulesAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'JOIN ANYWAY'**
+  String get tourRulesAnyway;
+
+  /// No description provided for @tourSettled.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you make from now on goes here.'**
+  String get tourSettled;
+
+  /// No description provided for @tourSettledMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you make goes here.'**
+  String get tourSettledMine;
+
+  /// No description provided for @tourSubscribed.
+  ///
+  /// In en, this message translates to:
+  /// **'You have your own place.'**
+  String get tourSubscribed;
+
+  /// No description provided for @tourProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Your **profile** is ready. We filled it with your starter kit: art made for your account and nobody else.\n\nChange any of it whenever you want.'**
+  String get tourProfile;
+
+  /// No description provided for @tourAround.
+  ///
+  /// In en, this message translates to:
+  /// **'**We have an economy, politics and infrastructure.**\n\nWant to know more or get involved? Start with these three:'**
+  String get tourAround;
+
+  /// No description provided for @tourManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get tourManual;
+
+  /// No description provided for @tourManualSub.
+  ///
+  /// In en, this message translates to:
+  /// **'A quick guide to PublicOS.'**
+  String get tourManualSub;
+
+  /// No description provided for @tourLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get tourLibrary;
+
+  /// No description provided for @tourLibrarySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Every detail, from design to code.'**
+  String get tourLibrarySub;
+
+  /// No description provided for @tourSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get tourSupport;
+
+  /// No description provided for @tourSupportSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask anything, in any language.'**
+  String get tourSupportSub;
+
+  /// No description provided for @tourHonest.
+  ///
+  /// In en, this message translates to:
+  /// **'**This network is brand new.** Some of it is still empty, and some of it will break.\n\nIt is meant to be an **anti-platform**: common ground, built by people for people. That takes work and organization, and there is room for you:'**
+  String get tourHonest;
+
+  /// No description provided for @tourPolitics.
+  ///
+  /// In en, this message translates to:
+  /// **'Its politics'**
+  String get tourPolitics;
+
+  /// No description provided for @tourPoliticsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Discuss how it should be run, and vote on it.'**
+  String get tourPoliticsSub;
+
+  /// No description provided for @tourPoliticsPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Discuss how it should be run. Citizens vote on it.'**
+  String get tourPoliticsPrivate;
+
+  /// No description provided for @tourTech.
+  ///
+  /// In en, this message translates to:
+  /// **'Its tech'**
+  String get tourTech;
+
+  /// No description provided for @tourTechSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the code, tell us what breaks, build on it.'**
+  String get tourTechSub;
+
+  /// No description provided for @tourMake.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask for features'**
+  String get tourMake;
+
+  /// No description provided for @tourMakeSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Want something done, or a new type of channel? Ask on the Zócalo forum.'**
+  String get tourMakeSub;
+
+  /// No description provided for @tourEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'ENTER PUBLICOS'**
+  String get tourEnter;
+
+  /// No description provided for @tourGiftTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A gift for you'**
+  String get tourGiftTitle;
+
+  /// No description provided for @tourGiftClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'You are a citizen, and there is a **collectible kit** waiting for you.'**
+  String get tourGiftClosed;
+
+  /// No description provided for @tourGiftOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'It is yours: **13 pieces** to dress your profile, keep or trade.'**
+  String get tourGiftOpen;
+
+  /// No description provided for @tourOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'OPEN GIFT'**
+  String get tourOpen;
+
+  /// No description provided for @tourOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'OPENING…'**
+  String get tourOpening;
+
+  /// No description provided for @tourDone.
+  ///
+  /// In en, this message translates to:
+  /// **'DONE'**
+  String get tourDone;
+
+  /// No description provided for @tourEntry1.
+  ///
+  /// In en, this message translates to:
+  /// **'New citizen'**
+  String get tourEntry1;
+
+  /// No description provided for @tourEntry2.
+  ///
+  /// In en, this message translates to:
+  /// **'Vote'**
+  String get tourEntry2;
+
+  /// No description provided for @tourEntry3.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get tourEntry3;
+
+  /// No description provided for @tourEntry4.
+  ///
+  /// In en, this message translates to:
+  /// **'Name registered'**
+  String get tourEntry4;
+
+  /// No description provided for @tourEntry5.
+  ///
+  /// In en, this message translates to:
+  /// **'New rule'**
+  String get tourEntry5;
+
+  /// No description provided for @tourEntry6.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile updated'**
+  String get tourEntry6;
+
+  /// No description provided for @tourEntry7.
+  ///
+  /// In en, this message translates to:
+  /// **'Token created'**
+  String get tourEntry7;
+
+  /// No description provided for @tourThing1.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get tourThing1;
+
+  /// No description provided for @tourThing2.
+  ///
+  /// In en, this message translates to:
+  /// **'Forums'**
+  String get tourThing2;
+
+  /// No description provided for @tourThing3.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get tourThing3;
+
+  /// No description provided for @tourThing4.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get tourThing4;
+
+  /// No description provided for @tourThing5.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get tourThing5;
+
+  /// No description provided for @tourThing6.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get tourThing6;
+
+  /// No description provided for @tourWay1.
+  ///
+  /// In en, this message translates to:
+  /// **'Creators'**
+  String get tourWay1;
+
+  /// No description provided for @tourWay2.
+  ///
+  /// In en, this message translates to:
+  /// **'For rent'**
+  String get tourWay2;
+
+  /// No description provided for @tourWay3.
+  ///
+  /// In en, this message translates to:
+  /// **'Your people'**
+  String get tourWay3;
+
+  /// No description provided for @tourWayText1.
+  ///
+  /// In en, this message translates to:
+  /// **'**For your work.** Your channels, your paid content and your collaborators, all on a server you run.'**
+  String get tourWayText1;
+
+  /// No description provided for @tourWayText2.
+  ///
+  /// In en, this message translates to:
+  /// **'**For you and to rent.** Open it to everyone and rent places to private accounts.'**
+  String get tourWayText2;
+
+  /// No description provided for @tourWayText3.
+  ///
+  /// In en, this message translates to:
+  /// **'**For your friends and family.** You decide who gets in. With 5 subscribers or more, you get paid for the service.'**
+  String get tourWayText3;
+
+  /// No description provided for @tourSubs.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} of 5 subscribers'**
+  String tourSubs(int n);
+
+  /// No description provided for @tourOrFriendBsp.
+  ///
+  /// In en, this message translates to:
+  /// **'Or, if you have a friend who runs a BSP, look for them:'**
+  String get tourOrFriendBsp;
+
+  /// No description provided for @tourOrFriendSsp.
+  ///
+  /// In en, this message translates to:
+  /// **'Or, if you have a friend who runs an SSP, look for them:'**
+  String get tourOrFriendSsp;
+
+  /// No description provided for @tourRunsNoBsp.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} doesn\'t run a BSP yet.'**
+  String tourRunsNoBsp(String who);
+
+  /// No description provided for @tourRunsNoSsp.
+  ///
+  /// In en, this message translates to:
+  /// **'{who} doesn\'t run an SSP yet.'**
+  String tourRunsNoSsp(String who);
+
+  /// No description provided for @tourDoorOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get tourDoorOpen;
+
+  /// No description provided for @tourDoorFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full'**
+  String get tourDoorFull;
+
+  /// No description provided for @tourDoorInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite only'**
+  String get tourDoorInvite;
+
+  /// No description provided for @tourSubToYours.
+  ///
+  /// In en, this message translates to:
+  /// **'You are subscribed to:'**
+  String get tourSubToYours;
+
+  /// No description provided for @tourOwnProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Your **profile** is as you left it. Change any of it whenever you want.'**
+  String get tourOwnProfile;
+
+  /// No description provided for @tourGiftFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It didn\'t open this time. Try again, or come back later: it is not going anywhere.'**
+  String get tourGiftFailed;
+
+  /// No description provided for @tourFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Try again, or skip it for now.'**
+  String get tourFailed;
+
+  /// No description provided for @tourDepositGo.
+  ///
+  /// In en, this message translates to:
+  /// **'DEPOSIT OX'**
+  String get tourDepositGo;
+
+  /// No description provided for @tourDeposit.
+  ///
+  /// In en, this message translates to:
+  /// **'**Deposit OX to start using your SSP.** A month of your servers is **{amount}**.'**
+  String tourDeposit(String amount);
+
+  /// No description provided for @tourNeedsOx.
+  ///
+  /// In en, this message translates to:
+  /// **'You are subscribed. It starts working when you deposit OX in **Services**. A month of your servers is **{amount}**.'**
+  String tourNeedsOx(String amount);
+
+  /// No description provided for @tourDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Your **name** is how others find you, and yours has run out.\n\nPrivate accounts pay a **domain fee** to keep theirs. Pay it and we carry on.'**
+  String get tourDomain;
+
+  /// No description provided for @tourDomainUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept for you until {date}'**
+  String tourDomainUntil(String date);
+
+  /// No description provided for @tourDomainGo.
+  ///
+  /// In en, this message translates to:
+  /// **'MANAGE MY DOMAIN'**
+  String get tourDomainGo;
+
+  /// No description provided for @tourRegionUs.
+  ///
+  /// In en, this message translates to:
+  /// **'United States'**
+  String get tourRegionUs;
+
+  /// No description provided for @tourRegionDe.
+  ///
+  /// In en, this message translates to:
+  /// **'Germany'**
+  String get tourRegionDe;
+
+  /// No description provided for @tourRegionMx.
+  ///
+  /// In en, this message translates to:
+  /// **'Mexico'**
+  String get tourRegionMx;
+
+  /// No description provided for @createOrgFixName.
+  ///
+  /// In en, this message translates to:
+  /// **'Fix the organization name first'**
+  String get createOrgFixName;
+
+  /// No description provided for @createOrgSelectMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least one member'**
+  String get createOrgSelectMember;
+
+  /// No description provided for @createOrgNoAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account address is unavailable. Try again'**
+  String get createOrgNoAddress;
+
+  /// No description provided for @createOrgFriendsNotApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization created. The Friends setting did not apply: start a quorum vote from the org.'**
+  String get createOrgFriendsNotApplied;
+
+  /// No description provided for @createOrgFriendsVote.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization created. The Friends setting is a vote: it applies once the members pass it.'**
+  String get createOrgFriendsVote;
+
+  /// No description provided for @createOrgError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error creating organization: {error}'**
+  String createOrgError(String error);
+
+  /// No description provided for @createOrgTitleMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Add members'**
+  String get createOrgTitleMembers;
+
+  /// No description provided for @createOrgTitleDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization details'**
+  String get createOrgTitleDetails;
+
+  /// No description provided for @createOrgCreating.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating your organization'**
+  String get createOrgCreating;
+
+  /// No description provided for @createOrgCreatingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Writing to the chain and waiting for confirmation. This can take up to a minute. Keep the app open.'**
+  String get createOrgCreatingBody;
+
+  /// No description provided for @createOrgSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search contacts by name or address'**
+  String get createOrgSearchHint;
+
+  /// No description provided for @createOrgCooldownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You have to wait to create another'**
+  String get createOrgCooldownTitle;
+
+  /// No description provided for @createOrgCooldownBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You created an organization recently. You can create another in {remaining}, on {when}.'**
+  String createOrgCooldownBody(String remaining, String when);
+
+  /// No description provided for @createOrgCooldownCitizen.
+  ///
+  /// In en, this message translates to:
+  /// **'Citizens can create one organization every {every}.'**
+  String createOrgCooldownCitizen(String every);
+
+  /// No description provided for @createOrgCooldownPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private accounts can create one organization every {every}.'**
+  String createOrgCooldownPrivate(String every);
+
+  /// No description provided for @createOrgDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String createOrgDays(int count);
+
+  /// No description provided for @createOrgHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String createOrgHours(int count);
+
+  /// No description provided for @createOrgPublicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Public organization'**
+  String get createOrgPublicTitle;
+
+  /// No description provided for @createOrgPublicOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Citizens only. Can register providers, nodes, and receive grants'**
+  String get createOrgPublicOn;
+
+  /// No description provided for @createOrgPublicOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Any individual account can be a member'**
+  String get createOrgPublicOff;
+
+  /// No description provided for @createOrgNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts match'**
+  String get createOrgNoMatch;
+
+  /// No description provided for @createOrgNoContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'No PublicOS contacts available'**
+  String get createOrgNoContacts;
+
+  /// No description provided for @createOrgNoContactsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add PublicOS contacts first, then create an org.'**
+  String get createOrgNoContactsBody;
+
+  /// No description provided for @createOrgNameShortPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public org needs {min}+ characters (need {deficit} more)'**
+  String createOrgNameShortPublic(int min, int deficit);
+
+  /// No description provided for @createOrgNameShortPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private org needs {min}+ characters (need {deficit} more)'**
+  String createOrgNameShortPrivate(int min, int deficit);
+
+  /// No description provided for @createOrgNameMax.
+  ///
+  /// In en, this message translates to:
+  /// **'Max {max} characters'**
+  String createOrgNameMax(int max);
+
+  /// No description provided for @createOrgNameLetter.
+  ///
+  /// In en, this message translates to:
+  /// **'Must start with a letter'**
+  String get createOrgNameLetter;
+
+  /// No description provided for @createOrgNameEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot end with - or _'**
+  String get createOrgNameEnd;
+
+  /// No description provided for @createOrgNameAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed: a-z  A-Z  0-9  -  _'**
+  String get createOrgNameAllowed;
+
+  /// No description provided for @createOrgNameNoDouble.
+  ///
+  /// In en, this message translates to:
+  /// **'No consecutive {chars}'**
+  String createOrgNameNoDouble(String chars);
+
+  /// No description provided for @createOrgNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'ORGANIZATION NAME'**
+  String get createOrgNameLabel;
+
+  /// No description provided for @createOrgKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'KIND'**
+  String get createOrgKindLabel;
+
+  /// No description provided for @createOrgKindFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get createOrgKindFriends;
+
+  /// No description provided for @createOrgKindFriendsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No quorum: a member’s proposal runs as soon as they start it. For a small group that trusts each other.'**
+  String get createOrgKindFriendsBody;
+
+  /// No description provided for @createOrgKindOrg.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization'**
+  String get createOrgKindOrg;
+
+  /// No description provided for @createOrgKindOrgBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Half the members must take part in a vote. A vote stays open up to 3 days.'**
+  String get createOrgKindOrgBody;
+
+  /// No description provided for @createOrgFriendsFirstVote.
+  ///
+  /// In en, this message translates to:
+  /// **'With {count} members, Friends is set by a first vote the others must pass.'**
+  String createOrgFriendsFirstVote(int count);
+
+  /// No description provided for @createOrgThresholdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'VOTING THRESHOLD'**
+  String get createOrgThresholdLabel;
+
+  /// No description provided for @createOrgThresholdBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{{threshold} of {total} member must approve actions} other{{threshold} of {total} members must approve actions}}'**
+  String createOrgThresholdBody(int threshold, int total);
+
+  /// No description provided for @createOrgMembersLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'MEMBERS ({count})'**
+  String createOrgMembersLabel(int count);
+
+  /// No description provided for @createOrgPublicNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Public org: citizens only, can register providers and receive grants.'**
+  String get createOrgPublicNote;
+
+  /// No description provided for @createOrgNamePublicHead.
+  ///
+  /// In en, this message translates to:
+  /// **'PUBLIC ORG NAME'**
+  String get createOrgNamePublicHead;
+
+  /// No description provided for @createOrgNamePrivateHead.
+  ///
+  /// In en, this message translates to:
+  /// **'PRIVATE ORG NAME'**
+  String get createOrgNamePrivateHead;
+
+  /// No description provided for @createOrgRuleLength.
+  ///
+  /// In en, this message translates to:
+  /// **'{min}–{max} characters'**
+  String createOrgRuleLength(int min, int max);
+
+  /// No description provided for @createOrgRuleChars.
+  ///
+  /// In en, this message translates to:
+  /// **'Letters, digits, \"-\" and \"_\" only'**
+  String get createOrgRuleChars;
+
+  /// No description provided for @createOrgRuleRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'No spaces, no \"--\" or \"__\" runs'**
+  String get createOrgRuleRuns;
+
+  /// No description provided for @createOrgNameNotePublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public org names can be shorter ({min}+). The members can change it later with a vote.'**
+  String createOrgNameNotePublic(int min);
+
+  /// No description provided for @createOrgNameNotePrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private orgs need {min}+ characters; make it public for a shorter name. The members can change it later with a vote.'**
+  String createOrgNameNotePrivate(int min);
+
+  /// No description provided for @createOrgYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get createOrgYou;
+
+  /// No description provided for @createOrgCantMake.
+  ///
+  /// In en, this message translates to:
+  /// **'Private: can’t make a public org'**
+  String get createOrgCantMake;
+
+  /// No description provided for @createOrgCantJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Private: can’t join public org'**
+  String get createOrgCantJoin;
+
+  /// No description provided for @createOrgNext.
+  ///
+  /// In en, this message translates to:
+  /// **'NEXT'**
+  String get createOrgNext;
+
+  /// No description provided for @createOrgCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'CREATE ORGANIZATION'**
+  String get createOrgCreate;
+
+  /// No description provided for @voteNameSetRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Profile'**
+  String get voteNameSetRecord;
+
+  /// No description provided for @voteNameDeleteRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Profile Record'**
+  String get voteNameDeleteRecord;
+
+  /// No description provided for @voteNameAddMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Member'**
+  String get voteNameAddMember;
+
+  /// No description provided for @voteNameRemoveMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Member'**
+  String get voteNameRemoveMember;
+
+  /// No description provided for @voteNameSetThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Voting Threshold'**
+  String get voteNameSetThreshold;
+
+  /// No description provided for @voteNameExecuteSafeTx.
+  ///
+  /// In en, this message translates to:
+  /// **'Execute Safe Transaction'**
+  String get voteNameExecuteSafeTx;
+
+  /// No description provided for @voteNameRegisterInboxId.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Chat Inbox'**
+  String get voteNameRegisterInboxId;
+
+  /// No description provided for @voteNameRemoveInboxId.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Chat Inbox'**
+  String get voteNameRemoveInboxId;
+
+  /// No description provided for @voteNameUpdateInboxIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Inbox Label'**
+  String get voteNameUpdateInboxIdLabel;
+
+  /// No description provided for @voteNameRegisterAdditionalWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Register Wallet'**
+  String get voteNameRegisterAdditionalWallet;
+
+  /// No description provided for @voteNameRemoveWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Wallet'**
+  String get voteNameRemoveWallet;
+
+  /// No description provided for @voteNameAddSafeModule.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Safe Module'**
+  String get voteNameAddSafeModule;
+
+  /// No description provided for @voteNameRemoveSafeModule.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Safe Module'**
+  String get voteNameRemoveSafeModule;
+
+  /// No description provided for @voteNameAddSafeOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Safe Owner'**
+  String get voteNameAddSafeOwner;
+
+  /// No description provided for @voteNameRemoveSafeOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Safe Owner'**
+  String get voteNameRemoveSafeOwner;
+
+  /// No description provided for @voteNameChangeSafeThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Safe Threshold'**
+  String get voteNameChangeSafeThreshold;
+
+  /// No description provided for @voteNameRegisterApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Register App'**
+  String get voteNameRegisterApp;
+
+  /// No description provided for @voteNameRemoveApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove App'**
+  String get voteNameRemoveApp;
+
+  /// No description provided for @voteNameUpdateAppDisplayName.
+  ///
+  /// In en, this message translates to:
+  /// **'Update App Name'**
+  String get voteNameUpdateAppDisplayName;
+
+  /// No description provided for @voteNameSetAppPointer.
+  ///
+  /// In en, this message translates to:
+  /// **'Set App Pointer'**
+  String get voteNameSetAppPointer;
+
+  /// No description provided for @voteNameRemoveAppPointer.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove App Pointer'**
+  String get voteNameRemoveAppPointer;
+
+  /// No description provided for @voteNameRegisterBSP.
+  ///
+  /// In en, this message translates to:
+  /// **'Register BSP'**
+  String get voteNameRegisterBSP;
+
+  /// No description provided for @voteNameRemoveBSP.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove BSP'**
+  String get voteNameRemoveBSP;
+
+  /// No description provided for @voteNameUpdateBSPTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update BSP Title'**
+  String get voteNameUpdateBSPTitle;
+
+  /// No description provided for @voteNameSetBSPPointer.
+  ///
+  /// In en, this message translates to:
+  /// **'Set BSP Pointer'**
+  String get voteNameSetBSPPointer;
+
+  /// No description provided for @voteNameRemoveBSPPointer.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove BSP Pointer'**
+  String get voteNameRemoveBSPPointer;
+
+  /// No description provided for @voteNameRegisterSocialServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Register Social Server'**
+  String get voteNameRegisterSocialServer;
+
+  /// No description provided for @voteNameRemoveSocialServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Social Server'**
+  String get voteNameRemoveSocialServer;
+
+  /// No description provided for @voteNameUpdateSocialServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Social Server Title'**
+  String get voteNameUpdateSocialServerTitle;
+
+  /// No description provided for @voteNameSetSocialServerPointer.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Social Server Pointer'**
+  String get voteNameSetSocialServerPointer;
+
+  /// No description provided for @voteNameRemoveSocialServerPointer.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Social Server Pointer'**
+  String get voteNameRemoveSocialServerPointer;
+
+  /// No description provided for @voteNameRequestParent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request Parent Org'**
+  String get voteNameRequestParent;
+
+  /// No description provided for @voteNameCancelParentRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Parent Request'**
+  String get voteNameCancelParentRequest;
+
+  /// No description provided for @voteNameAcceptChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept Child Org'**
+  String get voteNameAcceptChild;
+
+  /// No description provided for @voteNameReleaseChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Release Child Org'**
+  String get voteNameReleaseChild;
+
+  /// No description provided for @voteNameExecuteOnDescendantSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Execute on Descendant Safe'**
+  String get voteNameExecuteOnDescendantSafe;
+
+  /// No description provided for @voteNameExecuteOnDescendant.
+  ///
+  /// In en, this message translates to:
+  /// **'Execute on Descendant'**
+  String get voteNameExecuteOnDescendant;
+
+  /// No description provided for @voteNameRemoveAllVouches.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove All Vouches'**
+  String get voteNameRemoveAllVouches;
+
+  /// No description provided for @voteNameSuspendAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend Account'**
+  String get voteNameSuspendAccount;
+
+  /// No description provided for @voteNameUnsuspendAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsuspend Account'**
+  String get voteNameUnsuspendAccount;
+
+  /// No description provided for @voteNameDaoRecoveryFullReset.
+  ///
+  /// In en, this message translates to:
+  /// **'DAO Recovery Override'**
+  String get voteNameDaoRecoveryFullReset;
+
+  /// No description provided for @voteNameGrantingPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause Citizenship Granting'**
+  String get voteNameGrantingPaused;
+
+  /// No description provided for @voteNameAccountCreationPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause Account Creation'**
+  String get voteNameAccountCreationPaused;
+
+  /// No description provided for @voteNameCreateOrgSubdomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Create Org Subdomain'**
+  String get voteNameCreateOrgSubdomain;
+
+  /// No description provided for @voteNameRenameOrgSubdomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename Org Subdomain'**
+  String get voteNameRenameOrgSubdomain;
+
+  /// No description provided for @voteNameDeleteOrgSubdomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Org Subdomain'**
+  String get voteNameDeleteOrgSubdomain;
+
+  /// No description provided for @voteNameExecuteOnOwnSubSafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Execute on Sub-Account Safe'**
+  String get voteNameExecuteOnOwnSubSafe;
+
+  /// No description provided for @voteNameSetMultipleRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Update Profile Records'**
+  String get voteNameSetMultipleRecords;
+
+  /// No description provided for @voteNamePayDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay Domain'**
+  String get voteNamePayDomain;
+
+  /// No description provided for @voteNameChangeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Name'**
+  String get voteNameChangeName;
+
+  /// No description provided for @voteNameSetQuorumBps.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Voting Quorum'**
+  String get voteNameSetQuorumBps;
+
+  /// No description provided for @voteNameSetVoteDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Vote Duration'**
+  String get voteNameSetVoteDuration;
+
+  /// No description provided for @voteNameSetMaxOpenVotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Max Open Votes'**
+  String get voteNameSetMaxOpenVotes;
+
+  /// No description provided for @voteNameSetWaitFullPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Wait Full Period'**
+  String get voteNameSetWaitFullPeriod;
+
+  /// No description provided for @voteNamePayPenalties.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay Penalties'**
+  String get voteNamePayPenalties;
+
+  /// No description provided for @voteNameSetChildLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Child Lock'**
+  String get voteNameSetChildLock;
+
+  /// No description provided for @voteNameSetProposerCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Proposer Cap'**
+  String get voteNameSetProposerCap;
+
+  /// No description provided for @voteNameSetVetoer.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Vetoer'**
+  String get voteNameSetVetoer;
+
+  /// No description provided for @voteNameCancelVote.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel a Vote'**
+  String get voteNameCancelVote;
+
+  /// No description provided for @voteNameSetCancelCooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'Set Withdraw Cooldown'**
+  String get voteNameSetCancelCooldown;
+
+  /// No description provided for @voteNameDeleteMultipleRecords.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Profile Records'**
+  String get voteNameDeleteMultipleRecords;
+
+  /// No description provided for @voteNameSetNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Set {name}'**
+  String voteNameSetNamed(String name);
+
+  /// No description provided for @voteNameDeleteNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}'**
+  String voteNameDeleteNamed(String name);
+
+  /// No description provided for @historySheetMonthsAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}mo'**
+  String historySheetMonthsAgo(int n);
+
+  /// No description provided for @historySheetYearsAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n}y'**
+  String historySheetYearsAgo(int n);
 }
 
 class _AppLocalizationsDelegate

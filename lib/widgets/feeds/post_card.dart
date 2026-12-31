@@ -24,7 +24,7 @@ import 'package:publicos_desktop/widgets/feeds/reaction_quick_bar.dart';
 import 'package:publicos_desktop/widgets/feeds/feed_favicon.dart';
 import 'package:publicos_desktop/widgets/feeds/mention_text.dart';
 import 'package:publicos_desktop/widgets/feeds/translation_service.dart';
-import 'package:zero_mentions/zero_mentions.dart' show mentionToken;
+import 'package:publicos_desktop/widgets/feeds/post_trim.dart';
 import 'package:publicos_desktop/widgets/shimmer_box.dart';
 import 'package:publicos_desktop/widgets/messages/reaction_details_sheet.dart';
 import 'package:publicos_desktop/widgets/transactions/send_sheet.dart';
@@ -70,7 +70,7 @@ enum PostLayoutMode { compact, wide }
 /// Ordered content blocks under the author line. Used by `_buildContentColumn`
 /// + `_blockGap` so the vertical rhythm between them is one source of truth,
 /// shared identically by both layout modes. See [_blockGap] for the spacing.
-enum _PostBlock { legend, title, banner, audio, summary, body }
+enum _PostBlock { legend, title, banner, audio, summary, body, more }
 
 /// Widget for displaying post cards
 /// Unified to work with the Post model
@@ -1010,13 +1010,6 @@ class _PostCardState extends State<PostCard>
     final descriptionTextSize = widget.descriptionTextSize;
     final images = post.carouselImages;
     final heroHeader = _heroCarriesHeader(post);
-    // Summary and body are rendered separately so posts with both show both.
-    // Apply the optional combined-length trim budget across the two fields.
-    final (summaryText, bodyText) = _trimmedSummaryAndBody(
-      summary: post.summary ?? '',
-      body: post.contentText ?? '',
-      maxChars: widget.bodyMaxChars,
-    );
 
     // Wrap the whole card in an InkWell when interactive so taps on
     // empty space (around the title / body / margins) open the detail
@@ -1041,16 +1034,12 @@ class _PostCardState extends State<PostCard>
       child: isWide
           ? _buildWideBody(
               context, post, theme, tokens, images,
-              summaryText: summaryText,
-              bodyText: bodyText,
               titleTextSize: titleTextSize,
               descriptionTextSize: descriptionTextSize,
               heroHeader: heroHeader,
             )
           : _buildCompactBody(
               context, post, theme, tokens, images,
-              summaryText: summaryText,
-              bodyText: bodyText,
               titleTextSize: titleTextSize,
               descriptionTextSize: descriptionTextSize,
             ),
@@ -1286,16 +1275,13 @@ class _PostCardState extends State<PostCard>
     ThemeData theme,
     GlassTokens tokens,
     List<String> images, {
-    required String summaryText,
-    required String bodyText,
     required double titleTextSize,
     required double descriptionTextSize,
   }) {
     // When showing the translation, swap each text field to its translated
     // variant AND re-apply the user's "trim long posts" budget — the setting
     // applies uniformly regardless of which language is rendered.
-    final (displayTitle, displaySummary, displayBody) =
-        _displayTexts(post: post, summaryText: summaryText, bodyText: bodyText);
+    final texts = _displayTexts(post);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1370,9 +1356,7 @@ class _PostCardState extends State<PostCard>
                     ),
                     _buildContentColumn(
                       post, theme, tokens,
-                      displayTitle: displayTitle,
-                      displaySummary: displaySummary,
-                      displayBody: displayBody,
+                      texts: texts,
                       titleTextSize: titleTextSize,
                       descriptionTextSize: descriptionTextSize,
                     ),
@@ -1467,14 +1451,11 @@ class _PostCardState extends State<PostCard>
     ThemeData theme,
     GlassTokens tokens,
     List<String> images, {
-    required String summaryText,
-    required String bodyText,
     required double titleTextSize,
     required double descriptionTextSize,
     bool heroHeader = false,
   }) {
-    final (displayTitle, displaySummary, displayBody) =
-        _displayTexts(post: post, summaryText: summaryText, bodyText: bodyText);
+    final texts = _displayTexts(post);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1505,9 +1486,7 @@ class _PostCardState extends State<PostCard>
         // square corners).
         _buildContentColumn(
           post, theme, tokens,
-          displayTitle: displayTitle,
-          displaySummary: displaySummary,
-          displayBody: displayBody,
+          texts: texts,
           titleTextSize: titleTextSize,
           descriptionTextSize: descriptionTextSize,
           blockPad: _widePad,
@@ -1873,9 +1852,7 @@ class _PostCardState extends State<PostCard>
     Post post,
     ThemeData theme,
     GlassTokens tokens, {
-    required String displayTitle,
-    required String displaySummary,
-    required String displayBody,
+    required ({String title, String summary, String body, bool trimmed}) texts,
     required double titleTextSize,
     required double descriptionTextSize,
     double blockPad = 0,
@@ -1883,14 +1860,14 @@ class _PostCardState extends State<PostCard>
     bool includeAudio = true,
   }) {
     final entries = <(_PostBlock, Widget)>[];
-    // Translate is an icon in the header (`_buildTranslateButton`).
-    if (displayTitle.isNotEmpty) {
+    // Translate moved to an icon in the header (`_buildTranslateButton`).
+    if (texts.title.isNotEmpty) {
       entries.add((
         _PostBlock.title,
         _doubleTapToLike(
           post,
           Text(
-            displayTitle,
+            texts.title,
             style: theme.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.bold,
               fontSize: titleTextSize,
@@ -1910,13 +1887,13 @@ class _PostCardState extends State<PostCard>
     if (includeAudio && post.audio != null) {
       entries.add((_PostBlock.audio, _buildAudioRow(post, tokens)));
     }
-    if (displaySummary.isNotEmpty) {
+    if (texts.summary.isNotEmpty) {
       entries.add((
         _PostBlock.summary,
         _doubleTapToLike(
           post,
           Text(
-            displaySummary,
+            texts.summary,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: tokens.starkWhite,
               fontSize: descriptionTextSize,
@@ -1927,13 +1904,14 @@ class _PostCardState extends State<PostCard>
         ),
       ));
     }
-    if (displayBody.isNotEmpty) {
+    if (texts.body.isNotEmpty) {
       entries.add((
         _PostBlock.body,
         _doubleTapToLike(
           post,
           MentionText(
-            displayBody,
+            texts.body,
+            linkify: true,
             // Content always uses the body/description size regardless of
             // whether the post has a title.
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -1941,6 +1919,23 @@ class _PostCardState extends State<PostCard>
               fontSize: descriptionTextSize,
               height: 1.4,
             ),
+          ),
+        ),
+      ));
+    }
+
+    // No tap of its own: the whole card opens the post, where nothing is
+    // trimmed. Outside the double-tap text, so it answers at once.
+    if (texts.trimmed && widget.interactive) {
+      entries.add((
+        _PostBlock.more,
+        Text(
+          context.l10n.postCardReadMore,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: tokens.starkWhite,
+            fontSize: descriptionTextSize,
+            fontWeight: FontWeight.bold,
+            height: 1.4,
           ),
         ),
       ));
@@ -2323,58 +2318,23 @@ class _PostCardState extends State<PostCard>
   /// `updatedAt - createdAt`: that lies for bridged content.
   bool _wasEdited(Post post) => post.dateModified != null;
 
-  /// Apply the "trim long posts" reading setting. Summary is preferred — if
-  /// it alone exceeds the budget it gets truncated and the body is dropped.
-  /// Otherwise the remaining budget applies to the body. Null/zero budget
-  /// means show the whole thing.
-  (String, String) _trimmedSummaryAndBody({
-    required String summary,
-    required String body,
-    required int? maxChars,
-  }) {
-    if (maxChars == null || maxChars <= 0) return (summary, body);
-    if (summary.length > maxChars) {
-      return ('${summary.substring(0, maxChars).trimRight()}…', '');
-    }
-    final remaining = maxChars - summary.length;
-    if (body.length > remaining) {
-      final cut = _tokenSafeCut(body, remaining);
-      final keep = cut > 0 ? body.substring(0, cut).trimRight() : '';
-      return (summary, keep.isEmpty ? '…' : '$keep…');
-    }
-    return (summary, body);
-  }
-
-  /// Never cut a `@[0xAddr]` mention token in half — a partial token fails
-  /// the render regex and would show raw hex garbage. If [cut] lands inside
-  /// a token, back it up to the token's start.
-  int _tokenSafeCut(String text, int cut) {
-    if (cut <= 0) return cut;
-    for (final m in mentionToken.allMatches(text)) {
-      if (m.start >= cut) break;
-      if (m.end > cut) return m.start;
-    }
-    return cut;
-  }
-
-  /// Pick the (title, summary, body) triple to render. When showing the
-  /// translation, swap to the translated variants AND re-apply
-  /// `_trimmedSummaryAndBody` against the same `bodyMaxChars` budget so the
-  /// user's "trim long posts" setting wins regardless of which language is
-  /// rendered. Title is never trimmed (matches the original `post.title` path).
-  (String, String, String) _displayTexts({
-    required Post post,
-    required String summaryText,
-    required String bodyText,
-  }) {
+  /// The title, summary and body to render, and whether the "trim long posts"
+  /// setting left anything out. When showing the translation, its texts under
+  /// the same budget. The title is never trimmed.
+  ({String title, String summary, String body, bool trimmed}) _displayTexts(
+      Post post) {
     final showT = _showingTranslation && _hasTranslation;
-    if (!showT) return (post.title, summaryText, bodyText);
-    final (s, b) = _trimmedSummaryAndBody(
-      summary: _tSummary ?? '',
-      body: _tBody ?? '',
+    final t = trimPostText(
+      summary: (showT ? _tSummary : post.summary) ?? '',
+      body: (showT ? _tBody : post.contentText) ?? '',
       maxChars: widget.bodyMaxChars,
     );
-    return (_tTitle ?? '', s, b);
+    return (
+      title: showT ? (_tTitle ?? '') : post.title,
+      summary: t.summary,
+      body: t.body,
+      trimmed: t.trimmed,
+    );
   }
 
   /// The hero block: one picture or video is the banner ([_buildBanner]);
@@ -2405,7 +2365,7 @@ class _PostCardState extends State<PostCard>
       media = flush && hero.isVideo
           ? NaturalRatioMedia(
               mediaUrl: hero.url,
-              heroTag: 'post_banner_$_uniquePostId',
+              heroTag: 'post_banner_$_heroId',
               overlayHeader: _overlayHeader(),
               maxHeight: _wideVideoBannerMaxHeight,
               // Full card width, the clip centred on black, like a page of
@@ -2422,7 +2382,7 @@ class _PostCardState extends State<PostCard>
         for (var i = 0; i < list.length; i++)
           MediaGalleryItem(
             url: list[i].url,
-            heroTag: 'post_banner_${_uniquePostId}_$i',
+            heroTag: 'post_banner_${_heroId}_$i',
           ),
       ];
       media = _buildHeroPager(list, gallery, tokens, flush: flush);
@@ -2457,13 +2417,13 @@ class _PostCardState extends State<PostCard>
       final hero = heroes.first;
       onExpand = hero.isVideo
           ? _heroExpand.call
-          : () => _openImageLightbox(hero.url, 'post_banner_$_uniquePostId');
+          : () => _openImageLightbox(hero.url, 'post_banner_$_heroId');
     } else {
       final gallery = [
         for (var i = 0; i < heroes.length; i++)
           MediaGalleryItem(
             url: heroes[i].url,
-            heroTag: 'post_banner_${_uniquePostId}_$i',
+            heroTag: 'post_banner_${_heroId}_$i',
           ),
       ];
       final page = _heroPage.clamp(0, heroes.length - 1);
@@ -2820,7 +2780,7 @@ class _PostCardState extends State<PostCard>
     if (isVideoUrl(url)) {
       return NaturalRatioMedia(
         mediaUrl: url,
-        heroTag: 'post_banner_$_uniquePostId',
+        heroTag: 'post_banner_$_heroId',
         overlayHeader: _overlayHeader(),
         maxHeight: _bannerVideoMaxHeight,
         contain: true,
@@ -2839,7 +2799,7 @@ class _PostCardState extends State<PostCard>
       ),
       child: TappableImage(
         imageUrl: url,
-        heroTag: 'post_banner_$_uniquePostId',
+        heroTag: 'post_banner_$_heroId',
         overlayHeader: _overlayHeader(),
         width: double.infinity,
         fit: BoxFit.contain,
@@ -3462,6 +3422,14 @@ class _PostCardState extends State<PostCard>
   /// post's card in the list and does NOT fly between the two on push/pop
   /// (it felt weird). Each card's own tap-to-fullscreen
   /// still animates, because the card and its overlay share that tag.
+  // Hero tags must be unique within a route: the same post can be drawn twice on
+  // one screen (a post and its repost or quote, a pinned post also in the feed),
+  // and a shared tag stops a debug build on the back gesture. The card's own
+  // identity keeps each tag unique; the photo viewer gets the tag of the card it
+  // was opened from, so the flight still pairs.
+  String get _heroId =>
+      '${_uniquePostId}_${identityHashCode(this).toRadixString(36)}';
+
   String get _uniquePostId =>
       widget.interactive ? _basePostId : 'detail_$_basePostId';
 
@@ -3788,7 +3756,7 @@ class _PostCardState extends State<PostCard>
         if (!items[i].isFile)
           MediaGalleryItem(
             url: items[i].url,
-            heroTag: 'post_media_${_uniquePostId}_$i',
+            heroTag: 'post_media_${_heroId}_$i',
           ),
     ];
 
@@ -3819,7 +3787,7 @@ class _PostCardState extends State<PostCard>
           padding: EdgeInsets.only(left: startInset, right: _widePad),
           child: NaturalRatioMedia(
             mediaUrl: items[0].url,
-            heroTag: 'post_media_${_uniquePostId}_0',
+            heroTag: 'post_media_${_heroId}_0',
             overlayHeader: _overlayHeader(),
             borderRadius: BorderRadius.circular(14),
             maxHeight: _singleMediaMaxHeight,
@@ -3848,7 +3816,7 @@ class _PostCardState extends State<PostCard>
               ),
               child: NaturalRatioMedia(
                 mediaUrl: items[0].url,
-                heroTag: 'post_media_${_uniquePostId}_0',
+                heroTag: 'post_media_${_heroId}_0',
                 overlayHeader: _overlayHeader(),
                 maxHeight: constraints.maxWidth / (9 / 16),
                 fillWidth: true,
@@ -3914,7 +3882,7 @@ class _PostCardState extends State<PostCard>
               ),
               child: TappableMedia(
                 mediaUrl: mediaUrl,
-                heroTag: 'post_media_${_uniquePostId}_$index',
+                heroTag: 'post_media_${_heroId}_$index',
                 overlayHeader: _overlayHeader(),
                 // The overlay pages through the post's media from this
                 // tile, with dots; files stay out.
@@ -4121,11 +4089,10 @@ class _PostCardState extends State<PostCard>
     final isClosed = post.commentPolicy == 'closed';
     final nextPolicy = isClosed ? 'open' : 'closed';
     try {
-      final response = await PublicOSChannels.updatePost(
-        // The post as it is: Core re-sends every field and signs the edit
-        // chain (prev_hashes) from its current object. comment_policy is a
-        // setting outside the signed object, but an edit is the whole post
-        // again, so the chain must continue.
+      final response = await PublicOSChannels.updatePostSettings(
+        // A setting, not an edit: the post's content is not on screen here,
+        // so Core sends the author's own signed object back and never signs
+        // the fields as the server serves them.
         post: post,
         commentPolicy: nextPolicy,
         serverAddress: post.serverAddress,

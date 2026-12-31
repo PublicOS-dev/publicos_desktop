@@ -3,6 +3,7 @@ import 'package:publicos_core/publicos_core.dart';
 
 import 'package:publicos_desktop/widgets/conversation_row.dart';
 import 'package:publicos_desktop/router_helpers.dart';
+import 'package:publicos_desktop/l10n/l10n_ext.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 
 /// Sheet listing conversations in `denied` consent state — the user's
@@ -54,14 +55,15 @@ class _DeniedConversationsSheetState extends State<DeniedConversationsSheet> {
   }
 
   /// Resolve peer contact + last displayable message for one conversation.
-  /// Client's existing fallbacks preserved: DM → `findContactInfoOnly`,
-  /// group → `Contact.stub(displayName: conv.displayName)`, empty history
+  /// Fallbacks: the contact stored under the peer's account address, else
+  /// `Contact.stub(displayName: conv.displayName)`; empty history
   /// → synthetic "No messages yet" placeholder so `ConversationRow` has
   /// something to render.
   Future<_ConversationData> _stitch(XmtpConversation conv) async {
     Contact? contact;
-    if (conv.isDm && conv.peerInboxId != null) {
-      contact = await PublicOSContacts.findContactInfoOnly(conv.peerInboxId!);
+    if (conv.isDm && PublicOSMessages.isAccount(conv.peerInboxId)) {
+      contact = await PublicOSContacts.getContact(
+          EthereumAddress.fromHex(conv.peerInboxId!));
     }
     contact ??= Contact.stub(displayName: conv.displayName);
 
@@ -99,11 +101,13 @@ class _DeniedConversationsSheetState extends State<DeniedConversationsSheet> {
 
   void _handleTap(_ConversationData data) {
     // DELTA(desktop): the client routes into the browser's chat tab
-    // (`AppNav.toContact(…, tab: BrowserTab.chat)`); desktop routes the
-    // conversation topic through the Messages pane's handler — same landing
-    // (the panel on Chat). Pop the dialog first so the panel is visible.
+    // (`AppNav.toContact(…, tab: BrowserTab.chat)`); desktop asks the shell
+    // for the account's chat — same landing (the panel on Chat). Pop the
+    // dialog first so the panel is visible.
+    final peer = data.conversation.peerInboxId;
     Navigator.pop(context);
-    AppNav.toConversation(context, data.conversation.topic);
+    if (!PublicOSMessages.isAccount(peer)) return;
+    AppNav.toChat(context, peer!, peer.toLowerCase());
   }
 
   @override
@@ -191,7 +195,7 @@ class _Header extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Blocked conversations',
+                  context.l10n.messagesSettingsSheetBlockedConvosLabel,
                   style: TextStyle(
                     fontFamily: 'SpaceGrotesk',
                     color: tokens.starkWhite,
@@ -202,7 +206,7 @@ class _Header extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Open a conversation to restore it.',
+                  context.l10n.messagesBlockedHint,
                   style: TextStyle(
                     fontFamily: 'SpaceGrotesk',
                     color: tokens.textDim,
@@ -242,7 +246,8 @@ class _Empty extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              'Nothing is blocked',
+              context.l10n.messagesBlockedEmpty,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'SpaceGrotesk',
                 color: tokens.starkWhite,
@@ -252,7 +257,7 @@ class _Empty extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Conversations you block show up here so you can restore them later.',
+              context.l10n.messagesBlockedEmptyHint,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'SpaceGrotesk',

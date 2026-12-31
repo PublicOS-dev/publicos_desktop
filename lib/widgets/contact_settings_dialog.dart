@@ -259,16 +259,17 @@ class _ContactSettingsDialogState extends State<_ContactSettingsDialog> {
               children: [
                 Icon(Icons.tune_rounded, size: 18, color: tokens.starkWhite),
                 const SizedBox(width: 10),
-                Text(
-                  context.l10n.desktopBrowserSettingsHeader,
-                  style: TextStyle(
-                    color: tokens.starkWhite,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.5,
+                Expanded(
+                  child: Text(
+                    context.l10n.desktopBrowserSettingsHeader,
+                    style: TextStyle(
+                      color: tokens.starkWhite,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.5,
+                    ),
                   ),
                 ),
-                const Spacer(),
                 IconButton(
                   tooltip: context.l10n.createRecordPageClose,
                   icon: Icon(

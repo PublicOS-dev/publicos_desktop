@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.0.3+130
 
 environment:
   sdk: ^3.8.1
@@ -117,7 +117,6 @@ dependencies:
   # the generated AppLocalizations uses intl's number/date formatting.
   intl: ^0.20.2
   # XMTP messaging
-  xmtp_plugin: ^1.1.0
   audioplayers: ^6.0.0
 
   # @-mentions (wire format `@[0xAddr]`, styled controller + parser), same
@@ -173,7 +172,13 @@ flutter:
     - assets/system_apps/
     # Onboarding outro tiles (Manual / Support), same files as publicos_client.
     - assets/onboarding/
+    - assets/onboarding/art/
+    - assets/whats_new/en/
+    - assets/whats_new/es/
     - assets/animated_emoji/
+    # File type icons of the chat's document chip: Material Icon Theme (MIT,
+    # the LICENSE file is in the folder). The list: lib/utils/doc_types.dart.
+    - assets/file_icons/
 
   # Brand font — as in publicos_client, all non-mono text
   # uses bundled SpaceGrotesk. Applied globally via ThemeData.fontFamily.
@@ -221,3 +226,11 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# SQLite3MultipleCiphers in place of plain SQLite: publicos.sqlite is
+# encrypted at rest (PublicOS_Core db_encryption.dart). Without this block the
+# app refuses to open the database instead of leaving it readable.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

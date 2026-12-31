@@ -97,6 +97,11 @@ class _LinkDeviceDialogState extends State<_LinkDeviceDialog> {
   // and the friend may not be looking.
   static const Duration _signValidity = Duration(hours: 3);
 
+  // The same code also recovers an account, and there it must outlive the
+  // contacts' vote: the chain checks it again when the last one agrees. Three
+  // hours to be scanned, plus the 10 the vote stays open.
+  static const Duration _sessionValidity = Duration(hours: 13);
+
   @override
   void initState() {
     super.initState();
@@ -214,7 +219,7 @@ class _LinkDeviceDialogState extends State<_LinkDeviceDialog> {
           : await PublicOSAccounts.signTemporaryLinkClaim(
               kind: ConsentKind.addSession,
               account: EthereumAddress.fromHex(input),
-              validFor: _signValidity,
+              validFor: _sessionValidity,
               ttlSeconds: _ttlSeconds,
             );
       if (!mounted) return;

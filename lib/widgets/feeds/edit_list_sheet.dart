@@ -195,18 +195,19 @@ class _EditListSheetState extends State<_EditListSheet> {
                 padding: const EdgeInsets.fromLTRB(20, 8, 12, 4),
                 child: Row(
                   children: [
-                    Text(
-                      _isEdit
-                          ? context.l10n.editListSheetTitleEdit
-                          : context.l10n.editListSheetTitleNew,
-                      style: TextStyle(
-                        color: tokens.starkWhite,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.4,
+                    Expanded(
+                      child: Text(
+                        _isEdit
+                            ? context.l10n.editListSheetTitleEdit
+                            : context.l10n.editListSheetTitleNew,
+                        style: TextStyle(
+                          color: tokens.starkWhite,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.4,
+                        ),
                       ),
                     ),
-                    const Spacer(),
                     IconButton(
                       icon: Icon(Icons.close_rounded,
                           color: tokens.starkWhite),

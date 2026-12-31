@@ -645,16 +645,18 @@ class _TechnicalDetailsBlockState extends State<_TechnicalDetailsBlock> {
                   color: tokens.textDim,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  context.l10n.postSourceDetailsPageTechnicalDetails,
-                  style: TextStyle(
-                    color: tokens.textDim,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 2,
+                Expanded(
+                  child: Text(
+                    context.l10n.postSourceDetailsPageTechnicalDetails,
+                    style: TextStyle(
+                      color: tokens.textDim,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 2,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 Text(
                   _expanded
                       ? context.l10n.postSourceDetailsPageHide
@@ -1247,13 +1249,15 @@ class _ResultChip extends StatelessWidget {
             children: [
               Icon(icon, size: 14, color: fg),
               const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  color: fg,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.3,
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: fg,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.3,
+                  ),
                 ),
               ),
             ],

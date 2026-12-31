@@ -1,4 +1,5 @@
 import 'package:publicos_desktop/l10n/app_localizations.dart';
+import 'package:publicos_core/publicos_core.dart' show TxUtils;
 
 /// Client-side, localized port of `PublicOS_Core`'s `TxUtils.humanizeRevertReason`.
 ///
@@ -71,6 +72,18 @@ String localizedRevertReason(
       return l10n.revertPublicOrgCreatorCitizen;
     case 'AccountManager: Public org members must be citizens':
       return l10n.revertPublicOrgMembersCitizens;
+    // RecoveryModule.
+    case 'RecoveryModule: Vote already active for this account':
+      return l10n.revertRecoveryVoteOpen;
+    case 'RecoveryModule: Recovery contact has already voted in this vote':
+      return l10n.revertAlreadyVoted;
+    case 'RecoveryModule: No active vote for this account':
+    case 'RecoveryModule: Recovery vote has expired':
+      return l10n.revertRecoveryVoteOver;
+    case 'RecoveryModule: Expiring session cannot act in recovery':
+      return l10n.revertRecoveryNeedsPermanentKey;
+    case 'RecoveryModule: Consent already expired at vote start':
+      return l10n.addSessionDialogClaimExpired;
     // OrgManager — startVote preflight.
     case 'OrgManager: Caller is not a registered session':
       return l10n.revertNotRegisteredSession;
@@ -107,7 +120,69 @@ String localizedRevertReason(
       return l10n.revertNotMember;
     case 'OrgStorage: Invalid member address':
       return l10n.revertInvalidMemberAddress;
+    // OrgManager — withdraw / veto / vetoer (seen in the 12-12 test).
+    case 'OrgManager: Not the proposer':
+      return l10n.revertNotProposer;
+    case "OrgManager: Not the org's vetoer":
+      return l10n.revertNotVetoer;
+    case "OrgManager: A vetoer change can't be vetoed":
+      return l10n.revertVetoerChangeNoVeto;
+    case 'OrgManager: Vetoer must be a member':
+      return l10n.revertVetoerMustBeMember;
+    case "OrgManager: Cancel a descendant's vote with CANCEL_VOTE":
+      return l10n.revertCancelDescendantVote;
+    case 'OrgManager: Cooldown above 30 days':
+      return l10n.revertCooldownTooLong;
+    // Custom errors (Core returns the error's name; the Governor, VoteWeight,
+    // referendum and paid-feed contracts). Admin-only and setup errors fall to
+    // the default, which names the error.
+    case 'Gov_AlreadyVoted':
+    case 'AlreadyVoted':
+      return l10n.revertAlreadyVoted;
+    case 'Gov_NotOpen':
+    case 'VotingClosed':
+      return l10n.revertVoteNotOpen;
+    case 'Gov_NotClosable':
+      return l10n.revertVoteNotClosable;
+    case 'Gov_UnknownProposal':
+    case 'InvalidProposal':
+      return l10n.revertVoteUnknown;
+    case 'Gov_ProposerHasOpenVote':
+      return l10n.revertProposerHasOpenVote;
+    case 'Gov_ProposerInCooldown':
+      return l10n.revertProposerCooldown;
+    case 'Gov_TooManyOpenVotes':
+      return l10n.revertTooManyOpenVotes;
+    case 'Gov_ZeroWeight':
+      return l10n.revertZeroWeight;
+    case 'VW_NotMember':
+      return l10n.revertNotMember;
+    case 'VW_AlreadyMember':
+      return l10n.revertAlreadyMember;
+    case 'VW_DelegateeNotMember':
+      return l10n.revertDelegateeNotMember;
+    case 'VW_TooManyTagDelegations':
+      return l10n.revertTooManyDelegations;
+    case 'VotingOpen':
+      return l10n.revertVotingStillOpen;
+    case 'AlreadyResolved':
+      return l10n.revertAlreadyResolved;
+    case 'NotCitizen':
+      return l10n.revertNotCitizen;
+    case 'TooManyActiveProposals':
+      return l10n.revertTooManyProposals;
+    case 'ElectorateTooSmall':
+      return l10n.revertElectorateTooSmall;
+    case 'NoSuchPlan':
+      return l10n.revertNoSuchPlan;
+    case 'PlanClosed':
+      return l10n.revertPlanClosed;
+    case 'TokenNotAccepted':
+      return l10n.revertTokenNotAccepted;
+    case 'PayoutUnreachable':
+      return l10n.revertPayoutUnreachable;
     default:
+      if (TxUtils.isContractErrorKey(msg)) return l10n.revertContractError(msg);
       // Unknown reason: strip the `ContractName: ` prefix and surface the raw
       // reason — same last-resort as Core, better than an RPC blob.
       return msg.replaceFirst(RegExp(r'^[A-Z][A-Za-z0-9_]+:\s*'), '');

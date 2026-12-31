@@ -2,11 +2,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:publicos_desktop/theme/glass_tokens.dart';
 import 'package:publicos_desktop/widgets/media_aspect_cache.dart';
 import 'package:publicos_desktop/widgets/media_overlay.dart' show VideoHandoff;
+import 'package:publicos_desktop/widgets/tappable_image.dart';
 import 'package:publicos_desktop/widgets/tappable_media.dart';
 import 'package:video_player/video_player.dart';
 
@@ -72,6 +74,10 @@ class NaturalRatioMedia extends StatefulWidget {
   /// of an inline player that starts by itself (a post in a chat). False:
   /// [TappableMedia]'s inline autoplay, as everywhere else.
   final bool videoTapToFullscreen;
+
+  /// Opens the media somewhere else (the chat: its conversation viewer).
+  /// False = it could not, and the tile opens it alone as before.
+  final Future<bool> Function()? onOpen;
   const NaturalRatioMedia({
     super.key,
     this.mediaUrl,
@@ -92,6 +98,7 @@ class NaturalRatioMedia extends StatefulWidget {
     this.errorBuilder,
     this.loadingBuilder,
     this.videoTapToFullscreen = false,
+    this.onOpen,
   }) : assert(
           (mediaUrl != null ? 1 : 0) +
                   (imageBytes != null ? 1 : 0) +
@@ -109,6 +116,11 @@ class _NaturalRatioMediaState extends State<NaturalRatioMedia> {
   double? _aspectRatio;
   double? _naturalWidthPx; // source pixel width, captured at probe time
 
+  /// The picture drawn. A list that is loaded again brings the same picture in
+  /// a new object: this one stays, or it would be decoded and blink.
+  Uint8List? _bytes;
+  ImageStreamCompleterHandle? _kept;
+
   @override
   void initState() {
     super.initState();
@@ -121,6 +133,10 @@ class _NaturalRatioMediaState extends State<NaturalRatioMedia> {
         return;
       }
     }
+    _bytes = widget.imageBytes;
+    final shape = _bytes == null ? null : TilePicture.shapeOf(_bytes!);
+    _aspectRatio = shape?.ratio;
+    _naturalWidthPx = shape?.width;
     _resolveRatio();
   }
 
@@ -133,7 +149,7 @@ class _NaturalRatioMediaState extends State<NaturalRatioMedia> {
       return;
     }
     if (widget.imageBytes != null) {
-      _probeFromImageBytes(widget.imageBytes!);
+      await _probeFromImageBytes(widget.imageBytes!);
       return;
     }
     if (widget.videoBytes != null) {
@@ -142,26 +158,32 @@ class _NaturalRatioMediaState extends State<NaturalRatioMedia> {
     }
   }
 
-  void _probeFromImageBytes(Uint8List bytes) {
-    final provider = MemoryImage(bytes);
-    final stream = provider.resolve(const ImageConfiguration());
-    late ImageStreamListener listener;
-    listener = ImageStreamListener(
-      (info, _) {
-        if (mounted) {
-          final ar = info.image.width / info.image.height;
-          if (ar > 0) {
-            setState(() {
-              _aspectRatio = ar;
-              _naturalWidthPx = info.image.width.toDouble();
-            });
-          }
-        }
-        stream.removeListener(listener);
-      },
-      onError: (_, __) => stream.removeListener(listener),
-    );
-    stream.addListener(listener);
+  Future<void> _probeFromImageBytes(Uint8List bytes) async {
+    final kept = await TilePicture.decode(bytes);
+    if (!mounted || !identical(bytes, _bytes)) return kept?.dispose();
+    _kept?.dispose();
+    _kept = kept;
+    final shape = TilePicture.shapeOf(bytes);
+    if (shape == null || (shape.ratio == _aspectRatio && shape.width == _naturalWidthPx)) return;
+    setState(() {
+      _aspectRatio = shape.ratio;
+      _naturalWidthPx = shape.width;
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant NaturalRatioMedia old) {
+    super.didUpdateWidget(old);
+    final now = widget.imageBytes;
+    if (now == null || identical(now, _bytes) || listEquals(now, _bytes)) return;
+    _bytes = now;
+    _probeFromImageBytes(now);
+  }
+
+  @override
+  void dispose() {
+    _kept?.dispose();
+    super.dispose();
   }
 
   Future<void> _probeFromVideoBytes(Uint8List bytes) async {
@@ -232,7 +254,7 @@ class _NaturalRatioMediaState extends State<NaturalRatioMedia> {
               color: tokens.surfaceDeep,
               borderRadius: widget.borderRadius,
             ),
-            child: Center(
+            child: widget.imageBytes != null ? null : Center(
               child: Icon(
                 Icons.play_circle_outline,
                 color: tokens.starkWhite.withValues(alpha: 0.45),
@@ -270,7 +292,7 @@ class _NaturalRatioMediaState extends State<NaturalRatioMedia> {
             child: TappableMedia(
               key: const ValueKey('media'),
               mediaUrl: widget.mediaUrl,
-              imageData: widget.imageBytes,
+              imageData: _bytes,
               videoBytes: widget.videoBytes,
               filename: widget.filename,
               heroTag: widget.heroTag,
@@ -279,6 +301,7 @@ class _NaturalRatioMediaState extends State<NaturalRatioMedia> {
               fit: letterboxed ? BoxFit.contain : BoxFit.cover,
               expandHandle: widget.expandHandle,
               overlayHeader: widget.overlayHeader,
+              onOpen: widget.onOpen,
               videoHandoff: widget.videoHandoff,
               borderRadius: widget.borderRadius,
               errorBuilder: widget.errorBuilder,

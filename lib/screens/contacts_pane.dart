@@ -152,7 +152,7 @@ class _ContactsPaneState extends State<ContactsPane>
   /// null for an ordinary select. [_landingGen] bumps per app landing so the
   /// keyed Browser remounts even when the same contact is already up — the
   /// landing is a mount-time contract (`Browser.initialApp`), like the
-  /// Messages door's `initialInboxId`.
+  /// Messages door's `initialPeer`.
   AppBookmark? _landingApp;
   String? _landingTabKey;
   int _landingGen = 0;
@@ -1179,7 +1179,7 @@ class _ContactsPaneState extends State<ContactsPane>
     final g = gen ?? _selectGen;
     final addr = _selected?.publicosAddress;
     if (addr == null) {
-      // Nothing to sync (an XMTP-only contact has no chain account). Release the
+      // Nothing to sync (the contact has no chain account). Release the
       // spinner _select optimistically raised — otherwise it hangs forever.
       if (mounted && _syncing && g == _selectGen) {
         setState(() => _syncing = false);

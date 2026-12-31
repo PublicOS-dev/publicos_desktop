@@ -686,12 +686,19 @@ class _SignatureRequestSheetState extends State<SignatureRequestSheet> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    shortenString(address, isAddress: true),
-                                    style: TextStyle(
-                                      fontFamily: 'monospace',
-                                      fontSize: 12,
-                                      color: tokens.textDim,
+                                  // shrinks at a large text size: an
+                                  // address is never cut
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        shortenString(address, isAddress: true),
+                                        style: TextStyle(
+                                          fontFamily: 'monospace',
+                                          fontSize: 12,
+                                          color: tokens.textDim,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(width: 4),
@@ -1056,7 +1063,35 @@ class _SignatureRequestSheetState extends State<SignatureRequestSheet> {
       decoration: const BoxDecoration(),
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // in the pinned footer, so it is read next to the button and
+            // never scrolls away
+            Text(
+              widget.requestingOrigin == null
+                  ? context.l10n.signatureRequestSheetReview
+                  : context.l10n.signatureRequestSheetReviewSite,
+              textAlign: TextAlign.center,
+              // what is being signed needs the room more
+              textScaler:
+                  MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.4),
+              style: TextStyle(
+                  fontFamily: 'SpaceGrotesk',
+                  fontSize: 12,
+                  height: 1.35,
+                  color: tokens.fallbackAccent),
+            ),
+            const SizedBox(height: 12),
+            _buildButtons(tokens, approveDisabled),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildButtons(GlassTokens tokens, bool approveDisabled) {
+    return Row(
           children: [
             Expanded(
               child: OutlinedButton(
@@ -1064,17 +1099,20 @@ class _SignatureRequestSheetState extends State<SignatureRequestSheet> {
                     _isProcessing ? null : () => Navigator.pop(context, false),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: tokens.starkWhite,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                   side: BorderSide.none,
                 ),
-                child: Text(context.l10n.signatureRequestSheetActionReject,
-                    style: const TextStyle(
-                        fontFamily: 'SpaceGrotesk',
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.5,
-                        fontSize: 12)),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(context.l10n.signatureRequestSheetActionReject,
+                      style: const TextStyle(
+                          fontFamily: 'SpaceGrotesk',
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.5,
+                          fontSize: 12)),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -1089,7 +1127,7 @@ class _SignatureRequestSheetState extends State<SignatureRequestSheet> {
                       tokens.glassFill.withValues(alpha: 0.4),
                   disabledForegroundColor:
                       tokens.textDim.withValues(alpha: 0.5),
-                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(10),
                     side: BorderSide.none,
@@ -1112,20 +1150,21 @@ class _SignatureRequestSheetState extends State<SignatureRequestSheet> {
                             : tokens.starkWhite,
                         size: 16,
                       ),
-                label: Text(
-                  _actionButtonText,
-                  style: const TextStyle(
-                    fontFamily: 'SpaceGrotesk',
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.5,
-                    fontSize: 12,
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _actionButtonText,
+                    style: const TextStyle(
+                      fontFamily: 'SpaceGrotesk',
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.5,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ),
             ),
           ],
-        ),
-      ),
     );
   }
 }

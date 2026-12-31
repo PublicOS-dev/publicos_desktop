@@ -918,13 +918,15 @@ class _CreateAndAddButton extends StatelessWidget {
                   color: tokens.starkWhite,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  context.l10n.addToListsSheetCreateNewList,
-                  style: TextStyle(
-                    color: tokens.starkWhite,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.3,
+                Flexible(
+                  child: Text(
+                    context.l10n.addToListsSheetCreateNewList,
+                    style: TextStyle(
+                      color: tokens.starkWhite,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.3,
+                    ),
                   ),
                 ),
               ],

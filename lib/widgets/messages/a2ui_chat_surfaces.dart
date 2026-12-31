@@ -8,6 +8,7 @@ import 'package:a2ui_flutter/basic_catalog.dart';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:publicos_desktop/widgets/messages/a2ui_card_size.dart';
 import 'package:publicos_core/publicos_core.dart' show A2uiContent, PublicOSSettings, Record;
 
 /// One message of a chat, as [A2uiChatSurfaces.sync] needs it.
@@ -719,6 +720,13 @@ class _Bubble {
       } catch (e) {
         debugPrint('[a2ui] could not draw: $e');
       }
+      // Too big to draw: taken out before it reaches the screen, so the chat
+      // shows the message's plain line instead.
+      surfaces.removeWhere((s) {
+        final bool tooBig = drawnPieces(s) > maxDrawnPieces;
+        if (tooBig) debugPrint('[a2ui] card not drawn: more than $maxDrawnPieces pieces');
+        return tooBig;
+      });
     }
     _feeding = false;
   }

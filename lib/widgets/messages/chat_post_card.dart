@@ -1953,6 +1953,7 @@ class _ChatPostCardState extends State<ChatPostCard>
           post,
           MentionText(
             displayBody,
+            linkify: true,
             // Content always uses the body/description size regardless of
             // whether the post has a title.
             style: theme.textTheme.bodyMedium?.copyWith(
@@ -4147,11 +4148,10 @@ class _ChatPostCardState extends State<ChatPostCard>
     final isClosed = post.commentPolicy == 'closed';
     final nextPolicy = isClosed ? 'open' : 'closed';
     try {
-      final response = await PublicOSChannels.updatePost(
-        // The post as it is: Core re-sends every field and signs the edit
-        // chain (prev_hashes) from its current object. comment_policy is a
-        // setting outside the signed object, but an edit is the whole post
-        // again, so the chain must continue.
+      final response = await PublicOSChannels.updatePostSettings(
+        // A setting, not an edit: the post's content is not on screen here,
+        // so Core sends the author's own signed object back and never signs
+        // the fields as the server serves them.
         post: post,
         commentPolicy: nextPolicy,
         serverAddress: post.serverAddress,

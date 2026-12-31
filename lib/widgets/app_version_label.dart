@@ -32,3 +32,25 @@ class AppVersionLabel extends StatelessWidget {
     );
   }
 }
+
+/// The credits third-party assets ask for, under the version label in Settings.
+/// Neither app has a licences screen; this is where they live.
+class AppCreditsLabel extends StatelessWidget {
+  const AppCreditsLabel({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = GlassTokens.of(context);
+    return Text(
+      'Animated emoji: Noto Emoji by Google, CC BY 4.0',
+      textAlign: TextAlign.right,
+      style: TextStyle(
+        fontFamily: 'SpaceGrotesk',
+        fontSize: 10,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.3,
+        color: tokens.textDim,
+      ),
+    );
+  }
+}

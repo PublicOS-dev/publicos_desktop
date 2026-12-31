@@ -1,32 +1,19 @@
 import 'dart:math';
 import 'dart:async';
-import 'dart:convert';
 import 'dart:ui';
-
-import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:flutter/material.dart';
 import 'package:publicos_desktop/widgets/key_lifetime_line.dart';
-import 'package:publicos_desktop/widgets/chat_no_key_state.dart' show xmtpKeyEpoch;
 import 'package:flutter/services.dart';
 import 'package:publicos_core/publicos_core.dart';
 import 'package:zero_cached_image/zero_cached_image.dart';
 
-import 'package:publicos_desktop/router.dart';
 import 'package:publicos_desktop/utils/favicon_utils.dart';
 
 import '../theme/glass_tokens.dart';
 import 'feeds/emoji_picker_dialog.dart';
 import 'glass_contact_icon.dart';
-import 'inbox_tab_dialog.dart';
 import 'import_key_dialog.dart';
-import 'dart:typed_data';
-
-import 'package:file_selector/file_selector.dart';
-import 'package:intl/intl.dart' show DateFormat;
-import 'package:path_provider/path_provider.dart';
-import 'fullscreen_overlay.dart';
-import 'package:web3dart/web3dart.dart' show EthPrivateKey;
 
 import '../l10n/l10n_ext.dart';
 import 'error/error_l10n.dart';
@@ -82,58 +69,24 @@ Future<void> showKeychainDialog(
   BuildContext context, {
   Contact? myContact,
   VoidCallback? onKeysChanged,
-  KeychainOnboardingMode onboardingMode = KeychainOnboardingMode.off,
-  GlobalKey? tourGenerateKey,
-  GlobalKey? tourSimKey,
-  GlobalKey? tourTitleKey,
-  GlobalKey? tourSessionKey,
 }) {
   return showDialog<void>(
     context: context,
     builder: (_) => _KeychainDialog(
       myContact: myContact,
       onKeysChanged: onKeysChanged,
-      onboardingMode: onboardingMode,
-      tourGenerateKey: tourGenerateKey,
-      tourSimKey: tourSimKey,
-      tourTitleKey: tourTitleKey,
-      tourSessionKey: tourSessionKey,
     ),
   );
 }
 
-/// Client parity (`keychain_sheet.dart`). `tour`: the doing-tour's coach
-/// sequence. Generate visible, Import hidden, generate does NOT auto-load, the
-/// SIM stays live, and the publish-inbox offer is a tour step rather than an
-/// offer (no "don't ask again", the standing opt-out is not consulted).
-enum KeychainOnboardingMode { off, tour }
-
 class _KeychainDialog extends StatefulWidget {
   final Contact? myContact;
   final VoidCallback? onKeysChanged;
-  final KeychainOnboardingMode onboardingMode;
-
-  /// Coach anchors: the tour spotlights GENERATE and the first key's SIM.
-  /// Null for every other caller, so nothing changes.
-  final GlobalKey? tourGenerateKey;
-  final GlobalKey? tourSimKey;
-
-  /// The title and the session key row, for the tour's house beat, which
-  /// spotlights both at once before GENERATE.
-  final GlobalKey? tourTitleKey;
-  final GlobalKey? tourSessionKey;
 
   const _KeychainDialog({
     this.myContact,
     this.onKeysChanged,
-    this.onboardingMode = KeychainOnboardingMode.off,
-    this.tourGenerateKey,
-    this.tourSimKey,
-    this.tourTitleKey,
-    this.tourSessionKey,
   });
-
-  bool get inTour => onboardingMode == KeychainOnboardingMode.tour;
 
   @override
   State<_KeychainDialog> createState() => _KeychainDialogState();
@@ -144,68 +97,8 @@ class _KeychainDialogState extends State<_KeychainDialog>
   String? _userAddress;
   List<Map<String, dynamic>> _keys = [];
 
-  /// Each key's published inbox as `name/label`, keyed by key label, for the
-  /// tile subtitle: picking a messaging key
-  /// says which inbox people will reach. Absent = unknown (no XMTP client
-  /// loaded to ask, or the key never made an inbox); '' = the key has an
-  /// inbox that no directory lists.
-  Map<String, String> _inboxAddressByKey = {};
-  static final _kHex64 = RegExp(r'^[0-9a-f]{64}$');
-
-  /// Each key's inbox (from its metadata stamp, else one XMTP lookup), then
-  /// one directory read per owner: mine, plus the
-  /// org of every org key, whose inbox lives in the ORG's directory and is
-  /// named after the org (`publicos/admin`).
-  Future<void> _loadInboxAddresses(
-      String me, List<Map<String, dynamic>> keys) async {
-    final inboxByKey = <String, String>{};
-    final owners = <String>{me};
-    for (final k in keys) {
-      final label = k['label'] as String?;
-      final address = k['address'] as String?;
-      if (label == null || address == null) continue;
-      // Stamped into key metadata at first activation, so no network and no
-      // loaded client needed. Placeholders (`pending_initialization`,
-      // `Error`) fail the hex check and fall back to asking XMTP, which does
-      // need a loaded client.
-      final stamped = (k['inboxId'] as String?)?.toLowerCase();
-      final inboxId = (stamped != null && _kHex64.hasMatch(stamped))
-          ? stamped
-          : Contact.normalizeInboxId(
-              await PublicOSConversations.inboxIdFromAddress(address));
-      if (inboxId == null) continue;
-      inboxByKey[label] = inboxId;
-      final org = k['isGroupKey'] == true ? k['orgAddress'] as String? : null;
-      if (org != null) owners.add(org);
-    }
-    if (inboxByKey.isEmpty) return;
-
-    final named = <String, String>{};
-    for (final owner in owners) {
-      try {
-        final ownerAddress = EthereumAddress.fromHex(owner);
-        final dir = await PublicOSXmtp.getAllAccountInboxIds(ownerAddress);
-        if (dir == null || dir.inboxIds.isEmpty) continue;
-        final name = await PublicOSContacts
-            .getPublicosDisplayNameByAccountAddress(ownerAddress);
-        for (var i = 0; i < dir.inboxIds.length; i++) {
-          final label = i < dir.labels.length ? dir.labels[i] : '';
-          if (label.isEmpty) continue;
-          named[bytes32ToString(dir.inboxIds[i])] =
-              (name == null || name.isEmpty) ? label : '$name/$label';
-        }
-      } catch (_) {
-        // RPC down: those keys stay "unregistered" until the next open.
-      }
-    }
-    if (!mounted) return;
-    setState(() => _inboxAddressByKey = {
-          for (final e in inboxByKey.entries) e.key: named[e.value] ?? '',
-        });
-  }
   bool _loading = true;
   String? _error;
-  String? _currentSelectedKey; // XMTP-selected key
   String? _webSelectedKey; // web/signing-selected key
 
   /// Connect grants held by this session — the rows behind
@@ -245,18 +138,7 @@ class _KeychainDialogState extends State<_KeychainDialog>
     _userAddress = PublicOS.myPublicosAddress;
     // First load reads context.l10n, which is not allowed inside initState.
     WidgetsBinding.instance.addPostFrameCallback((_) => _fetchKeys());
-    _loadCurrentSelectedKey();
     _loadWebSelectedKey();
-    // Re-entering the tour with a key ALREADY loaded: the offer fires on a SIM
-    // tap, and the active key's SIM has no handler, so a user who declined the
-    // register dialog once would have no control left that offers again. The
-    // offer gates itself on an unpublished inbox, so this is a no-op otherwise.
-    // Tour only (client parity).
-    if (widget.inTour) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _maybeOfferInboxRegistration(context, _snack, inTour: true);
-      });
-    }
   }
 
   @override
@@ -293,7 +175,6 @@ class _KeychainDialogState extends State<_KeychainDialog>
       // downstream of the fetch that tells it which keys exist -- see
       // [_keysLoaded].
       await _loadAndPruneGrants();
-      unawaited(_loadInboxAddresses(addr, fetched));
     } catch (e) {
       _setError(localizedError(context.l10n, e));
     }
@@ -305,15 +186,6 @@ class _KeychainDialogState extends State<_KeychainDialog>
       _error = error;
       _loading = false;
     });
-  }
-
-  Future<void> _loadCurrentSelectedKey() async {
-    final addr = _userAddress;
-    if (addr == null) return;
-    try {
-      final selected = await PublicOSKeychain.getXmtpSelectedKey(addr);
-      if (mounted) setState(() => _currentSelectedKey = selected);
-    } catch (_) {}
   }
 
   Future<void> _loadWebSelectedKey() async {
@@ -382,9 +254,6 @@ class _KeychainDialogState extends State<_KeychainDialog>
             context.l10n.keychainRecoveryWarning,
         secret: keyData['mnemonic'] as String,
       );
-      // Generating a key NEVER switches messaging on (client parity). The key
-      // is stored and listed; the user points XMTP at it
-      // with the SIM, which is also where the publish-inbox offer fires.
       if (mounted) _snack(context.l10n.keychainKeyCreated);
       await _fetchKeys();
       widget.onKeysChanged?.call();
@@ -394,62 +263,13 @@ class _KeychainDialogState extends State<_KeychainDialog>
   }
 
   Future<void> _deleteKey(String label) async {
-    // Client parity (keychain_sheet._deleteKey): the key messaging
-    // runs on gets two warnings, then is unloaded before it is deleted.
-    final bool loaded = PublicOS.currentXmtpKeyLabel == label;
-    if (loaded) {
-      final first = await _confirm(
-        title: context.l10n.keychainDeleteLoadedTitle,
-        body: context.l10n.keychainDeleteLoadedBody(label),
-        cta: context.l10n.keychainDeleteContinue,
-      );
-      if (first != true || !mounted) return;
-      final second = await _confirm(
-        title: context.l10n.keychainDeleteLoadedPhraseTitle,
-        body: context.l10n.keychainDeleteLoadedPhraseBody,
-        cta: context.l10n.keychainDelete,
-        destructive: true,
-      );
-      if (second != true) return;
-    } else {
-      final confirmed = await _confirm(
-        title: context.l10n.keychainActionDelete,
-        body: context.l10n.keychainDeleteConfirm(label),
-        cta: context.l10n.keychainDelete,
-        destructive: true,
-      );
-      if (confirmed != true) return;
-    }
-
-    // Second question: the key's chats stay on the
-    // device unless the user says so here. Asked only when this key has chat
-    // data on this device. Dismissing the dialog stops the whole delete.
-    final currentAddr = _userAddress;
-    bool deleteChats = false;
-    String? chatsInbox;
-    if (currentAddr != null) {
-      chatsInbox = await PublicOSKeychain.keyChatsInboxId(currentAddr, label);
-      if (!mounted) return;
-      if (chatsInbox != null) {
-        final short = chatsInbox.length > 12
-            ? '${chatsInbox.substring(0, 6)}...${chatsInbox.substring(chatsInbox.length - 4)}'
-            : chatsInbox;
-        final answer = await _confirm(
-          title: context.l10n.keychainDeleteChatsTitle,
-          body: context.l10n.keychainDeleteChatsBody(short),
-          cta: context.l10n.keychainDeleteChatsDelete,
-          cancel: context.l10n.keychainDeleteChatsKeep,
-          destructive: true,
-        );
-        if (answer == null || !mounted) return;
-        deleteChats = answer;
-      }
-    }
-    // The same inbox may be loaded under another label of this key.
-    final unloadForChats = deleteChats &&
-        !loaded &&
-        chatsInbox != null &&
-        PublicOS.clientXmtpInboxId == chatsInbox;
+    final confirmed = await _confirm(
+      title: context.l10n.keychainActionDelete,
+      body: context.l10n.keychainDeleteConfirm(label),
+      cta: context.l10n.keychainDelete,
+      destructive: true,
+    );
+    if (confirmed != true) return;
     final addr = _userAddress;
     if (addr == null) {
       _setError(context.l10n.bspScreenNoActiveAccount);
@@ -457,113 +277,13 @@ class _KeychainDialogState extends State<_KeychainDialog>
     }
     try {
       setState(() => _loading = true);
-      // Unload first, then delete — never the other way round.
-      if (loaded || unloadForChats) await _unloadXmtp();
-      await PublicOSKeychain.deleteKey(addr, label, deleteChats: deleteChats);
-      if (_currentSelectedKey == label) _currentSelectedKey = null;
+      await PublicOSKeychain.deleteKey(addr, label);
       if (!mounted) return;
-      _snack(loaded
-          ? context.l10n.keychainKeyDeletedUnloaded
-          : context.l10n.keychainKeyDeleted);
+      _snack(context.l10n.keychainKeyDeleted);
       await _fetchKeys();
       widget.onKeysChanged?.call();
     } catch (e) {
       _setError(localizedError(context.l10n, e));
-    }
-  }
-
-  /// Unload the XMTP client WITHOUT loading another key: first unload, then
-  /// delete. Core's deleteKey only clears the loaded-key
-  /// fields, and only when the key is also the saved selection; it never stops
-  /// the stream, closes the native client or flips the connected flag, so the
-  /// UI would keep reporting a client for a key that is gone. Same calls
-  /// Core uses before a re-init: stream off, native client closed, status
-  /// false, loaded-key fields cleared. Messaging stays off until a key is picked.
-  static Future<void> _unloadXmtp() async {
-    try {
-      await PublicOSConversations.disposeMessages();
-    } catch (_) {}
-    try {
-      await PublicOS.xmtpClient?.closeClient();
-    } catch (_) {}
-    PublicOS.setXmtpConnected(false);
-    PublicOS.currentXMTPPrivateKey = null;
-    PublicOS.clientXmtpAddress = null;
-    PublicOS.clientXmtpInboxId = null;
-    PublicOS.currentXmtpDbKey = null;
-    PublicOS.currentXmtpKeyLabel = null;
-  }
-
-  /// The loaded key's green sim, pressed: unload and turn the client off.
-  /// Client parity (keychain_sheet._unloadKey): the delete path's
-  /// unload with no delete, the saved selection cleared so the next start
-  /// does not load it back, then the dialog closes like after a load.
-  Future<void> _unloadKey() async {
-    try {
-      setState(() => _loading = true);
-      await _unloadXmtp();
-      final addr = _userAddress;
-      if (addr != null) await PublicOSKeychain.clearXmtpSelectedKey(addr);
-      if (mounted) {
-        setState(() {
-          _currentSelectedKey = null;
-          _loading = false;
-        });
-        _snack(context.l10n.keychainKeyUnloaded);
-      }
-      // An open chat tab swaps to its "load a key" tile on this.
-      xmtpKeyEpoch.value++;
-      widget.onKeysChanged?.call();
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      if (mounted) {
-        _snack(localizedError(context.l10n, e));
-        setState(() => _loading = false);
-      }
-    }
-  }
-
-  Future<void> _selectKey(String label) async {
-    final addr = _userAddress;
-    if (addr == null) {
-      _snack(context.l10n.bspScreenNoActiveAccount);
-      return;
-    }
-    try {
-      setState(() => _loading = true);
-      // Client parity (keychain_sheet._selectKey): activation funnels through
-      // the orchestrator — loads silently when the key is set up on this
-      // device, otherwise asks create-fresh vs restore-backup. Bare
-      // `selectKey` throws XmtpNotSetUpException on a never-activated key.
-      final loaded = await _activateKeyForXmtp(context, addr, label);
-      if (!loaded) {
-        if (mounted) setState(() => _loading = false);
-        return;
-      }
-      if (mounted) {
-        setState(() {
-          _currentSelectedKey = label;
-          _loading = false;
-        });
-      }
-      _snack(context.l10n.keychainClientReloaded(label));
-      // The offer runs BEFORE the pop: once this dialog closes there is no
-      // context left to show it in (client parity, keychain_sheet._selectKey).
-      if (mounted) {
-        await _maybeOfferInboxRegistration(context, _snack,
-            inTour: widget.inTour);
-      }
-      // An open chat tab mounts (or remounts on the new inbox) on this,
-      // whichever door opened the keychain.
-      xmtpKeyEpoch.value++;
-      widget.onKeysChanged?.call();
-      // Picking a key is the errand - close the keychain once it is loaded,
-      // as mobile does. The snack rides the app-level
-      // ScaffoldMessenger, so it survives the pop.
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      _snack(localizedError(context.l10n, e));
-      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -697,7 +417,6 @@ class _KeychainDialogState extends State<_KeychainDialog>
     try {
       setState(() => _loading = true);
       await PublicOSKeychain.updateKeyLabel(addr, currentLabel, newLabel);
-      if (_currentSelectedKey == currentLabel) _currentSelectedKey = newLabel;
       if (_webSelectedKey == currentLabel) _webSelectedKey = newLabel;
       _snack(context.l10n.inboxIdsLabelUpdated);
       await _fetchKeys();
@@ -761,68 +480,6 @@ class _KeychainDialogState extends State<_KeychainDialog>
     }
   }
 
-  /// "Add to another inbox": the key as a `publicos://link_key/` QR for a
-  /// phone to scan (the client's `keychain_sheet._showKeyQr` +
-  /// `secret_dialogs.showKeyQrDialog`, re-shelled as ONE dialog: the warning
-  /// first, the QR only after "I understand"). No screenshot block here:
-  /// Windows has no equivalent of the phones' FLAG_SECURE, so the warnings
-  /// carry it. The bytes are zeroed when the dialog closes.
-  Future<void> _showKeyQr(String label) async {
-    final addr = _userAddress;
-    if (addr == null) {
-      _snack(context.l10n.bspScreenNoActiveAccount);
-      return;
-    }
-    try {
-      final hex = await PublicOSKeychain.exportPrivateKey(addr, label);
-      if (hex == null) {
-        _snack(context.l10n.keychainPrivKeyNotFound);
-        return;
-      }
-      if (!mounted) return;
-      final bytes = PublicOSKeychain.hexToBytes(hex);
-      final link =
-          'publicos://link_key/${base64Url.encode(bytes).replaceAll('=', '')}';
-      try {
-        await showDialog<void>(
-          context: context,
-          builder: (_) => _KeyQrDialog(link: link, keyLabel: label),
-        );
-      } finally {
-        bytes.fillRange(0, bytes.length, 0);
-      }
-    } catch (e) {
-      _snack(localizedError(context.l10n, e));
-    }
-  }
-
-  bool _refreshingKeys = false;
-
-  Future<void> _refreshKeys() async {
-    final addr = _userAddress;
-    if (_refreshingKeys || addr == null) return;
-    setState(() => _refreshingKeys = true);
-    try {
-      final moved = await PublicOSKeychain.refreshInboxStamps(addr);
-      final active = PublicOS.currentXmtpKeyLabel;
-      if (active != null && moved.contains(active) && mounted) {
-        // The running client still talks to the key's OLD inbox: reload it
-        // through the activation gate.
-        await _activateKeyForXmtp(context, addr, active);
-      }
-      await _fetchKeys();
-      widget.onKeysChanged?.call();
-      if (!mounted) return;
-      _snack(moved.isEmpty
-          ? context.l10n.keychainRefreshDone
-          : context.l10n.keychainRefreshMoved(moved.join(', ')));
-    } catch (e) {
-      if (mounted) _snack(localizedError(context.l10n, e));
-    } finally {
-      if (mounted) setState(() => _refreshingKeys = false);
-    }
-  }
-
   void _exportSessionKey() {
     final pk = PublicOS.currentBlockchainPrivateKey;
     if (pk == null) {
@@ -851,22 +508,8 @@ class _KeychainDialogState extends State<_KeychainDialog>
         final named = await _askNewKey(forImport: true);
         if (named == null) return false;
         final label = named.label;
-        try {
-          await PublicOSKeychain.importFromMnemonic(addr, mnemonic, label,
-              emoji: named.emoji);
-        } on XmtpDbKeyMismatchException catch (e) {
-          if (!mounted) return false;
-          final wipe = await _confirmDbWipe(e.walletAddress);
-          if (wipe != true) return false;
-          await PublicOSKeychain.retryImportAfterDbWipe(
-            addr,
-            e.walletAddress,
-            '',
-            label,
-            mnemonic: mnemonic,
-            emoji: named.emoji,
-          );
-        }
+        await PublicOSKeychain.importFromMnemonic(addr, mnemonic, label,
+            emoji: named.emoji);
         return true;
       },
       onImportPrivateKey: (privateKey) async {
@@ -875,21 +518,8 @@ class _KeychainDialogState extends State<_KeychainDialog>
         final named = await _askNewKey(forImport: true);
         if (named == null) return false;
         final label = named.label;
-        try {
-          await PublicOSKeychain.importFromPrivateKey(addr, privateKey, label,
-              emoji: named.emoji);
-        } on XmtpDbKeyMismatchException catch (e) {
-          if (!mounted) return false;
-          final wipe = await _confirmDbWipe(e.walletAddress);
-          if (wipe != true) return false;
-          await PublicOSKeychain.retryImportAfterDbWipe(
-            addr,
-            e.walletAddress,
-            privateKey,
-            label,
-            emoji: named.emoji,
-          );
-        }
+        await PublicOSKeychain.importFromPrivateKey(addr, privateKey, label,
+            emoji: named.emoji);
         return true;
       },
     );
@@ -1184,16 +814,6 @@ class _KeychainDialogState extends State<_KeychainDialog>
     );
   }
 
-  Future<bool?> _confirmDbWipe(String walletAddress) {
-    return _confirm(
-      title: context.l10n.keychainDbMismatchTitle,
-      body: context.l10n.keychainDbMismatchBody(
-          shortenString(walletAddress, isAddress: true)),
-      cta: context.l10n.keychainEraseContinue,
-      destructive: true,
-    );
-  }
-
   Future<void> _showSecretReveal({
     required String title,
     String? subtitle,
@@ -1396,31 +1016,16 @@ class _KeychainDialogState extends State<_KeychainDialog>
           // (styling_guide grey-palette rule) — the header is not a state.
           Icon(Icons.vpn_key_rounded, color: tokens.starkWhite, size: 20),
           const SizedBox(width: 10),
-          Text(
-            context.l10n.keychainTitle.toUpperCase(),
-            key: widget.tourTitleKey,
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 2,
-              color: tokens.starkWhite,
+          Expanded(
+            child: Text(
+              context.l10n.keychainTitle.toUpperCase(),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 2,
+                color: tokens.starkWhite,
+              ),
             ),
-          ),
-          const Spacer(),
-          // Refresh: re-reads every key's inbox from
-          // the network so a key moved to another inbox (the QR handoff)
-          // stops naming its old one; reloads the active key if it moved.
-          IconButton(
-            tooltip: context.l10n.keychainRefresh,
-            onPressed: _refreshingKeys ? null : _refreshKeys,
-            icon: _refreshingKeys
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: PixelRainLoadingWidget(size: 18),
-                  )
-                : Icon(Icons.refresh_rounded,
-                    size: 19, color: tokens.starkWhite),
           ),
           IconButton(
             tooltip: context.l10n.createRecordPageClose,
@@ -1466,10 +1071,7 @@ class _KeychainDialogState extends State<_KeychainDialog>
       shrinkWrap: true,
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
       children: [
-        KeyedSubtree(
-          key: widget.tourSessionKey,
-          child: _buildSessionKeyTile(tokens),
-        ),
+        _buildSessionKeyTile(tokens),
         const SizedBox(height: 14),
         if (_keys.isEmpty && !_loading)
           Padding(
@@ -1490,15 +1092,11 @@ class _KeychainDialogState extends State<_KeychainDialog>
         else
           ...List.generate(_keys.length, (index) {
             final key = _keys[index];
-            final isActive = key['label'] == _currentSelectedKey;
             return Padding(
               padding: EdgeInsets.only(
                 bottom: index < _keys.length - 1 ? 12 : 0,
               ),
-              // The tour spotlights the SIM on the FIRST row; during the
-              // coach sequence there is exactly one, the key just generated.
-              child: _buildKeyTile(tokens, key,
-                  isCurrentKey: isActive, isSimTarget: index == 0),
+              child: _buildKeyTile(tokens, key),
             );
           }),
       ],
@@ -1663,22 +1261,18 @@ class _KeychainDialogState extends State<_KeychainDialog>
       decoration: const BoxDecoration(),
       child: Row(
         children: [
-          // Import is hidden in the tour: a brand-new user generates.
-          if (!widget.inTour) ...[
-            Expanded(
-              child: _footerButton(
-                tokens,
-                icon: Icons.download_rounded,
-                label: context.l10n.keychainImport.toUpperCase(),
-                onTap: _showImportDialog,
-              ),
-            ),
-            const SizedBox(width: 12),
-          ],
           Expanded(
             child: _footerButton(
               tokens,
-              key: widget.tourGenerateKey,
+              icon: Icons.download_rounded,
+              label: context.l10n.keychainImport.toUpperCase(),
+              onTap: _showImportDialog,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: _footerButton(
+              tokens,
               icon: Icons.add_circle_outline,
               label: context.l10n.keychainGenerate.toUpperCase(),
               onTap: _generateNewKey,
@@ -1810,12 +1404,19 @@ class _KeychainDialogState extends State<_KeychainDialog>
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            shortenString(address, isAddress: true),
-                            style: TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 11,
-                              color: tokens.textDim,
+                          // Shrinks before it reaches the buttons (large text).
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                shortenString(address, isAddress: true),
+                                style: TextStyle(
+                                  fontFamily: 'monospace',
+                                  fontSize: 11,
+                                  color: tokens.textDim,
+                                ),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -1908,10 +1509,8 @@ class _KeychainDialogState extends State<_KeychainDialog>
 
   Widget _buildKeyTile(
     GlassTokens tokens,
-    Map<String, dynamic> key, {
-    bool isCurrentKey = false,
-    bool isSimTarget = false,
-  }) {
+    Map<String, dynamic> key,
+  ) {
     final label = (key['label'] ?? context.l10n.keychainUnnamedKey) as String;
     final address = (key['address'] ?? context.l10n.keychainUnknownAddr) as String;
     final emoji = (key['emoji'] ?? '🔑') as String;
@@ -1972,30 +1571,19 @@ class _KeychainDialogState extends State<_KeychainDialog>
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (_inboxAddressByKey[label] != null) ...[
-                                Flexible(
+                              // Shrinks before it reaches the buttons (large text).
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
                                   child: Text(
-                                    _inboxAddressByKey[label]!.isEmpty
-                                        ? context.l10n.statusBarInboxUnregistered
-                                        : _inboxAddressByKey[label]!,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
+                                    shortenString(address, isAddress: true),
                                     style: TextStyle(
                                       fontFamily: 'monospace',
                                       fontSize: 10,
                                       color: tokens.textDim,
                                     ),
                                   ),
-                                ),
-                                Text('  ·  ',
-                                    style: TextStyle(fontSize: 10, color: tokens.textDim)),
-                              ],
-                              Text(
-                                shortenString(address, isAddress: true),
-                                style: TextStyle(
-                                  fontFamily: 'monospace',
-                                  fontSize: 10,
-                                  color: tokens.textDim,
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -2015,18 +1603,6 @@ class _KeychainDialogState extends State<_KeychainDialog>
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        _RowIconButton(
-                          key: isSimTarget ? widget.tourSimKey : null,
-                          icon: isCurrentKey
-                              ? Icons.sim_card_rounded
-                              : Icons.sim_card_outlined,
-                          primary: isCurrentKey,
-                          onTap: isCurrentKey
-                              ? (widget.inTour ? null : _unloadKey)
-                              : () => _selectKey(label),
-                          tokens: tokens,
-                        ),
-                        const SizedBox(width: 4),
                         AnimatedBuilder(
                           animation: controller,
                           builder: (context, _) => Transform.rotate(
@@ -2118,14 +1694,6 @@ class _KeychainDialogState extends State<_KeychainDialog>
             onTap: () => _exportKey(label),
             tokens: tokens,
           ),
-          // The QR key handoff, SHOWING side only; the phone scans it.
-          _KeychainActionRow(
-            icon: Icons.qr_code_2_rounded,
-            label: context.l10n.keychainActionAddToInbox,
-            subtitle: context.l10n.keychainActionAddToInboxSub,
-            onTap: () => _showKeyQr(label),
-            tokens: tokens,
-          ),
           _KeychainActionRow(
             icon: Icons.delete_outline_rounded,
             label: context.l10n.keychainActionDelete,
@@ -2136,143 +1704,6 @@ class _KeychainDialogState extends State<_KeychainDialog>
             tokens: tokens,
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// The key QR for "Add to another inbox": warning step, then the QR.
-class _KeyQrDialog extends StatefulWidget {
-  final String link;
-  final String keyLabel;
-  const _KeyQrDialog({required this.link, required this.keyLabel});
-
-  @override
-  State<_KeyQrDialog> createState() => _KeyQrDialogState();
-}
-
-class _KeyQrDialogState extends State<_KeyQrDialog> {
-  bool _revealed = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = GlassTokens.of(context);
-    final l10n = context.l10n;
-    final title = _revealed
-        ? l10n.keyQrTitle(widget.keyLabel.toUpperCase())
-        : l10n.keyQrWarningTitle;
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(18),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 30, sigmaY: 30),
-          child: Container(
-            width: DialogWidth.s,
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-            decoration: GlassTheme.glassBox(context).copyWith(
-              color: tokens.surfaceDeep.withValues(alpha: 0.92),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.warning_amber_rounded,
-                        color: tokens.fallbackAccent, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2,
-                          color: tokens.fallbackAccent,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                if (!_revealed) ...[
-                  Text(
-                    l10n.keyQrWarningBody,
-                    style: TextStyle(
-                        color: tokens.textDim, fontSize: 13, height: 1.5),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: Text(l10n.actionCancel,
-                            style: TextStyle(color: tokens.textDim)),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: tokens.fallbackAccent,
-                          foregroundColor: tokens.background,
-                        ),
-                        onPressed: () => setState(() => _revealed = true),
-                        child: Text(l10n.secretDialogsIUnderstand,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w800)),
-                      ),
-                    ],
-                  ),
-                ] else ...[
-                  Text(
-                    l10n.keyQrNeverShare,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: tokens.fallbackAccent,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Center(
-                    child: QrImageView(
-                      data: widget.link,
-                      version: QrVersions.auto,
-                      size: 240,
-                      backgroundColor: Colors.transparent,
-                      eyeStyle: QrEyeStyle(
-                        eyeShape: QrEyeShape.circle,
-                        color: tokens.starkWhite,
-                      ),
-                      dataModuleStyle: QrDataModuleStyle(
-                        dataModuleShape: QrDataModuleShape.circle,
-                        color: tokens.starkWhite,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.keyQrInstructions,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        color: tokens.textDim, fontSize: 12, height: 1.5),
-                  ),
-                  const SizedBox(height: 20),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: tokens.starkWhite,
-                      foregroundColor: tokens.background,
-                    ),
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(l10n.secretDialogsDone,
-                        style: const TextStyle(fontWeight: FontWeight.w800)),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -2319,7 +1750,6 @@ class _RowIconButton extends StatelessWidget {
   final GlassTokens tokens;
 
   const _RowIconButton({
-    super.key,
     required this.icon,
     required this.onTap,
     required this.tokens,
@@ -2491,610 +1921,4 @@ class _KeychainActionRow extends StatelessWidget {
       ),
     );
   }
-}
-
-// ── XMTP key activation (ported verbatim from keychain_sheet.dart) ──────────
-//
-// Key tiles never call bare `PublicOSKeychain.selectKey`:
-// selection funnels through `activateKeyForXmtp`, the single gate every
-// activation entry point uses (chip tap, onboarding, Messages view). If the
-// key isn't set up for messaging on THIS device, Core throws
-// XmtpNotSetUpException and the orchestrator asks the user — create a fresh
-// installation or restore a database backup — activation never assumes.
-// Calling selectKey directly would make picking such a key error instead of
-// setting up XMTP.
-// Bodies below are the client's, verbatim (statics on KeychainSheet there,
-// file-level privates here).
-
-// ══════════════════════════════════════════════════════════════════════════
-//  Publish-this-inbox offer
-//  Client parity: bodies mirror `keychain_sheet.dart` (statics on the state
-//  there, file-level privates here — the same split the activation
-//  orchestrator above already uses).
-//
-//  Fires ONCE the XMTP client is loaded with a key, never at create or import
-//  time: activation is the first moment an inbox ID exists at all, so there is
-//  no "does this key have an inbox?" question and no network lookup to invent.
-//
-//  Three gates, cheapest first: the local setting, then already-published,
-//  then domain compliance — registering is an on-chain write and compliance is
-//  the consensus gate, so offering it to a non-compliant account promises
-//  something that would revert.
-// ══════════════════════════════════════════════════════════════════════════
-
-/// Setting key for the offer. `'true'` = the user asked us to stop.
-/// Shared with the Settings pane's XMTP section; must stay identical to
-/// `KeychainSheet.kInboxPromptOffKey` in publicos_client.
-const String kInboxPromptOffKey = 'xmtp_inbox_register_never_ask';
-
-/// Per-key "Keep private" (client parity): the offer's left
-/// button. `<prefix><inboxId>` = 'true', local, so that key's inbox is not
-/// offered again. The manual publish row is untouched by it.
-const String kInboxKeepPrivatePrefix = 'xmtp_inbox_keep_private:';
-
-Future<void> _maybeOfferInboxRegistration(
-    BuildContext context, void Function(String) snack,
-    {bool inTour = false}) async {
-  // During the tour this dialog is a step, the write the sequence exists to
-  // reach: the standing "don't ask again" is not consulted and not offered.
-  if (!inTour) {
-    try {
-      final off = await PublicOSSettings.getSetting(kInboxPromptOffKey);
-      if (off?.value == 'true') return;
-    } catch (_) {
-      // Unreadable — fall through and ask.
-    }
-  }
-
-  final inboxId = PublicOS.clientXmtpInboxId;
-  if (inboxId == null || inboxId.isEmpty) return;
-
-  // The user already answered "Keep private" for this key.
-  final keepPrivateKey = kInboxKeepPrivatePrefix + inboxId;
-  if (!inTour) {
-    try {
-      final kept = await PublicOSSettings.getSetting(keepPrivateKey);
-      if (kept?.value == 'true') return;
-    } catch (_) {
-      // Unreadable: ask.
-    }
-  }
-
-  try {
-    if (await PublicOSXmtp.accountInboxIdExists(StringToBytes(inboxId))) return;
-  } catch (_) {
-    return; // Cannot tell — say nothing rather than offer a duplicate.
-  }
-
-  // Throws on a failed read (unlike the check above, which returns false), so
-  // this catch is load-bearing: an unverifiable domain means we stay quiet.
-  final myAddress = AppStateNotifier.currentMyContact?.publicosAddress;
-  if (myAddress == null) return;
-  try {
-    if (!await PublicOSTreasury.isDomainCompliant(myAddress)) return;
-  } catch (_) {
-    return;
-  }
-
-  // Asked before the dialog is built so the field can open already filled.
-  // One extra view call on a path that has just done three.
-  final defaultLabel = await _defaultInboxLabel(myAddress);
-
-  if (!context.mounted) return;
-  // THE shared inbox-tab dialog (client twin) — same surface the
-  // Inbox IDs page opens for register/rename. It owns the duplicate check, the
-  // ownership pre-check and the write, and only returns `saved` once the chain
-  // confirmed; a failure keeps the dialog open with the reason.
-  final result = await showInboxTabDialog(
-    context,
-    account: myAddress,
-    accountName: AppStateNotifier.currentMyContact?.publicosDisplayName,
-    inboxIdBytes: StringToBytes(inboxId),
-    mode: InboxTabMode.register,
-    title: context.l10n.keychainOfferRegTitle,
-    subtitle: context.l10n.keychainOfferRegBody(shortenString(inboxId)),
-    cta: context.l10n.keychainOfferRegPublish,
-    initialLabel: defaultLabel,
-    offerDontAsk: !inTour,
-    cancelLabel: context.l10n.keychainOfferRegKeepPrivate,
-  );
-  if (result == null) return;
-
-  // "Keep private" pressed: remember the no for this key.
-  if (!result.saved && !inTour) {
-    try {
-      await PublicOSSettings.setSetting(
-        keepPrivateKey,
-        Record.asSettings(
-          key: keepPrivateKey,
-          value: 'true',
-          isSystem: true,
-          isExpired: false,
-        ),
-      );
-    } catch (_) {}
-  }
-
-  if (result.dontAskAgain) {
-    try {
-      await PublicOSSettings.setSetting(
-        kInboxPromptOffKey,
-        Record.asSettings(
-          key: kInboxPromptOffKey,
-          value: 'true',
-          isSystem: true,
-          isExpired: false,
-        ),
-      );
-    } catch (_) {}
-  }
-
-  // Failures do not reach here: the dialog explains them in place.
-  if (!result.saved) return;
-  snack(context.l10n.keychainInboxRegOk);
-}
-
-/// The name a first inbox gets when nothing else claims it.
-const String _kDefaultInboxLabel = 'personal';
-
-/// The default tab name to offer, or `null` for an empty field.
-///
-/// `personal` is pre-filled when it is free and the field is left **empty with
-/// its hint** when it is not: a second key on an account that already has
-/// `personal` would otherwise arrive at a prefilled name guaranteed to revert
-/// on `labelExists(account, label)`.
-///
-/// Read through `getAllAccountInboxIds`, which returns **null on failure** — so
-/// an unreadable account is treated the same as a taken name and gets an empty
-/// field. Guessing a default we cannot verify is the one outcome that spends
-/// gas to find out.
-Future<String?> _defaultInboxLabel(EthereumAddress account) async {
-  try {
-    final all = await PublicOSXmtp.getAllAccountInboxIds(account);
-    if (all == null) return null;
-    final taken = all.labels.map((l) => l.toLowerCase()).toSet();
-    // Client twin: the KEY's own name first, sanitised to
-    // the contract charset; `personal` only as the fallback.
-    final keyLabel = _sanitiseInboxLabel(PublicOS.currentXmtpKeyLabel);
-    if (keyLabel != null && !taken.contains(keyLabel)) return keyLabel;
-    return taken.contains(_kDefaultInboxLabel) ? null : _kDefaultInboxLabel;
-  } catch (_) {
-    return null;
-  }
-}
-
-/// A keychain key label squeezed into `XmtpManager._validateLabel`'s charset:
-/// lowercase, `[a-z0-9._-]`, 1..31 bytes, first char `[a-z0-9_]`. Null when
-/// nothing usable survives.
-String? _sanitiseInboxLabel(String? raw) {
-  if (raw == null) return null;
-  var out = raw.toLowerCase().replaceAll(RegExp(r'[^a-z0-9._-]'), '');
-  out = out.replaceAll(RegExp(r'^[.-]+'), '');
-  if (out.length > 31) out = out.substring(0, 31);
-  return out.isEmpty ? null : out;
-}
-
-enum _XmtpSetupChoice { createFresh, restore, restoreSsp }
-
-/// Orchestrates loading a key into XMTP (the single gate every activation
-/// entry point funnels through).
-///
-/// If the key is already set up on this device it loads silently. If not,
-/// the gate first asks the NETWORK whether this key has an inbox at all
-/// (`PublicOSKeychain.isKeyOnXmtpNetwork`, no client needed, nothing
-/// registered):
-///
-///  * **no inbox** -> there is nothing to restore, so it sets up fresh
-///    without asking. This is the just-generated key, and the question
-///    ("create fresh or restore a backup?") is unanswerable for it.
-///  * **has an inbox**, or the probe could not tell (offline / web) -> ask.
-///    Never assume "no inbox" from a failed lookup: that
-///    would spend an installation and strand the user's history.
-///
-/// [freshKey] still short-circuits straight to "create" for a caller that
-/// already knows the key is brand new. Returns true when the client ends up
-/// loaded.
-Future<bool> _activateKeyForXmtp(
-  BuildContext context,
-  String userAddress,
-  String label, {
-  bool freshKey = false,
-}) async {
-  debugPrint('KeychainDialog: [ACTIVATE] label="$label" freshKey=$freshKey');
-  try {
-    await PublicOSKeychain.selectKey(userAddress, label);
-    debugPrint(
-        'KeychainDialog: [ACTIVATE] key was already set up — loaded directly');
-    return true;
-  } on XmtpNotSetUpException catch (e) {
-    debugPrint(
-        'KeychainDialog: [ACTIVATE] not set up here (status=${e.status.name}) — asking');
-    if (freshKey) {
-      return _setupFreshWithCapRecovery(context, userAddress, label);
-    }
-    // Client twin: only offer "restore a backup" when the key actually has an
-    // inbox on the network.
-    final onNetwork =
-        await PublicOSKeychain.isKeyOnXmtpNetwork(userAddress, label);
-    debugPrint(
-        'KeychainDialog: [ACTIVATE] on network = ${onNetwork ?? "unknown"}');
-    if (onNetwork == false) {
-      if (!context.mounted) return false;
-      return _setupFreshWithCapRecovery(context, userAddress, label);
-    }
-    // Does the account's SSP hold a chat backup made with this key (the
-    // "Backup to SSP" row on the other device, kept 24 hours)? Then the
-    // dialog offers it. Any failure reads as "none": the other two options
-    // are still there. Twin of the client's.
-    PediaFile? sspBackup;
-    try {
-      sspBackup = await PublicOSKeychain.findChatBackup(userAddress, label)
-          .timeout(const Duration(seconds: 8));
-    } catch (e) {
-      debugPrint('KeychainDialog: [ACTIVATE] SSP backup lookup failed: $e');
-    }
-    debugPrint(
-        'KeychainDialog: [ACTIVATE] SSP backup = ${sspBackup?.id ?? "none"}');
-    if (!context.mounted) return false;
-    final choice = await _showSetupChoiceDialog(context, sspBackup: sspBackup);
-    debugPrint(
-        'KeychainDialog: [ACTIVATE] user chose: ${choice?.name ?? "cancel"}');
-    switch (choice) {
-      case _XmtpSetupChoice.createFresh:
-        return _setupFreshWithCapRecovery(context, userAddress, label);
-      case _XmtpSetupChoice.restore:
-        return _runRestoreBackup(context, userAddress, label);
-      case _XmtpSetupChoice.restoreSsp:
-        return _runRestoreFromSsp(context, userAddress, label, sspBackup!);
-      case null:
-        return false;
-    }
-  }
-}
-
-/// Set up a fresh installation, recovering from the 10/10 cap if hit.
-Future<bool> _setupFreshWithCapRecovery(
-    BuildContext context, String userAddress, String label) async {
-  try {
-    debugPrint('KeychainDialog: [SETUP-FRESH] calling setupFreshXmtp…');
-    await PublicOSKeychain.setupFreshXmtp(userAddress, label);
-    debugPrint('KeychainDialog: [SETUP-FRESH] SUCCESS');
-    return true;
-  } on XmtpInstallationCapException catch (e) {
-    debugPrint(
-        'KeychainDialog: [SETUP-FRESH] installation cap hit for ${e.walletAddress}');
-    if (!context.mounted) return false;
-    final proceed =
-        await _runInstallCapRecovery(context, e.walletAddress, () async {
-      final hex = await PublicOSKeychain.exportPrivateKey(userAddress, label);
-      if (hex == null) throw Exception(context.l10n.keychainPrivKeyNotFound);
-      return EthPrivateKey.fromHex(hex).privateKey;
-    });
-    if (!proceed) return false;
-    await PublicOSKeychain.setupFreshXmtp(userAddress, label);
-    return true;
-  } catch (e, st) {
-    debugPrint('KeychainDialog: [SETUP-FRESH] FAILED: $e\n$st');
-    if (context.mounted) {
-      await _showSimpleDialog(
-          context, context.l10n.keychainSetupTitle, e.toString());
-    }
-    return false;
-  }
-}
-
-/// Installation-cap recovery: informed-choice dialog → two-step
-/// confirm → revoke ALL of the key's installations signed by the imported
-/// key itself. Returns true when the revoke succeeded and the import should
-/// be retried; false on cancel or failure (failure is shown in a dialog —
-/// never silently, and never the cache-wipe dialog).
-Future<bool> _runInstallCapRecovery(
-  BuildContext context,
-  String walletAddress,
-  Future<Uint8List> Function() getKeyBytes,
-) async {
-  final choseRevokeAll = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      constraints: const BoxConstraints(minWidth: DialogWidth.min, maxWidth: DialogWidth.m),
-      title: Text(ctx.l10n.keychainInstallCapTitle),
-      content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(ctx.l10n
-                .keychainInstallCapBody(walletAddress.substring(0, 10))),
-            const SizedBox(height: 16),
-            Text(ctx.l10n.keychainInstallCapRevokeAll,
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(ctx.l10n.keychainInstallCapRevokeAllDetail),
-            const SizedBox(height: 12),
-            Text(ctx.l10n.keychainInstallCapSelective,
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(ctx.l10n.keychainInstallCapSelectiveDetail),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: Text(ctx.l10n.dlgCancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(ctx.l10n.keychainInstallCapRevokeAll),
-        ),
-      ],
-    ),
-  );
-  if (choseRevokeAll != true || !context.mounted) return false;
-
-  final confirmed = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      constraints: const BoxConstraints(minWidth: DialogWidth.min, maxWidth: DialogWidth.s),
-      title: Text(ctx.l10n.keychainInstallCapConfirmTitle),
-      content: Text(ctx.l10n.keychainInstallCapConfirmBody),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: Text(ctx.l10n.dlgCancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(ctx.l10n.keychainInstallCapRevokeAll),
-        ),
-      ],
-    ),
-  );
-  if (confirmed != true || !context.mounted) return false;
-
-  try {
-    final keyBytes = await getKeyBytes();
-    await PublicOSKeychain.revokeAllInstallationsForCap(
-        keyBytes, walletAddress);
-    return true;
-  } catch (e) {
-    if (context.mounted) {
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          constraints: const BoxConstraints(minWidth: DialogWidth.min, maxWidth: DialogWidth.s),
-          title: Text(ctx.l10n.keychainInstallCapTitle),
-          content: Text(ctx.l10n.keychainInstallCapRevokeFailed(e.toString())),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(ctx.l10n.dlgOk),
-            ),
-          ],
-        ),
-      );
-    }
-    return false;
-  }
-}
-
-/// Restore a raw database backup (file + encryption key) for a key that is
-/// not set up on this device — the SAME installation, no slot burned.
-Future<bool> _runRestoreBackup(
-    BuildContext context, String userAddress, String label) async {
-  final l10n = context.l10n;
-  // 1. Pick the backup file. NO extension filter — backups can be typed as
-  // anything by the OS document provider, so we accept any file and validate
-  // on open. Path-based (XFile.path) avoids the Windows file_picker
-  // null-bytes gotcha.
-  final XFile? picked;
-  try {
-    picked = await openFile();
-  } catch (e, st) {
-    debugPrint('KeychainDialog: [RESTORE] file pick failed: $e\n$st');
-    if (context.mounted) {
-      await _showSimpleDialog(context, l10n.keychainRestoreTitle, e.toString());
-    }
-    return false;
-  }
-  if (picked == null) {
-    debugPrint('KeychainDialog: [RESTORE] no file picked (cancelled)');
-    return false;
-  }
-  debugPrint(
-      'KeychainDialog: [RESTORE] picked name=${picked.name} path=${picked.path}');
-  if (!context.mounted) return false;
-
-  // 2. Paste the database encryption key.
-  final key = await _promptSecretText(
-    context,
-    title: l10n.keychainRestoreTitle,
-    message: l10n.keychainRestoreKeyPrompt,
-    hint: l10n.keychainRestoreKeyHint,
-  );
-  if (key == null || key.trim().isEmpty || !context.mounted) {
-    debugPrint('KeychainDialog: [RESTORE] no encryption key entered');
-    return false;
-  }
-  debugPrint(
-      'KeychainDialog: [RESTORE] key entered (len=${key.trim().length}), calling restoreXmtpBackup…');
-
-  // 3. Restore.
-  try {
-    await PublicOSKeychain.restoreXmtpBackup(
-        userAddress, label, picked.path, key.trim());
-    debugPrint('KeychainDialog: [RESTORE] SUCCESS');
-    return true;
-  } catch (e, st) {
-    debugPrint('KeychainDialog: [RESTORE] FAILED: $e\n$st');
-    if (context.mounted) {
-      // Show the RAW error text while we're debugging this flow.
-      await _showSimpleDialog(
-          context, l10n.keychainRestoreFailedTitle, e.toString());
-    }
-    return false;
-  }
-}
-
-/// Restore the chat backup the account's SSP holds for this key: the SAME
-/// installation as the device that made it, no slot burned, nothing to pick
-/// or paste. The server copy is left for its 24 hour timer.
-Future<bool> _runRestoreFromSsp(BuildContext context, String userAddress,
-    String label, PediaFile backup) async {
-  final l10n = context.l10n;
-  final overlay =
-      FullscreenOverlay.showBlocking(context, l10n.keychainRestoreSspWorking);
-  try {
-    final tmpDir = await getTemporaryDirectory();
-    await PublicOSKeychain.restoreChatBackup(
-        userAddress, label, backup, tmpDir.path);
-    debugPrint('KeychainDialog: [RESTORE-SSP] SUCCESS');
-    overlay.dismiss();
-    return true;
-  } catch (e, st) {
-    debugPrint('KeychainDialog: [RESTORE-SSP] FAILED: $e\n$st');
-    overlay.dismiss();
-    if (context.mounted) {
-      await _showSimpleDialog(
-          context,
-          l10n.keychainRestoreFailedTitle,
-          e is ChatBackupKeyException
-              ? l10n.keychainRestoreSspWrongKey
-              : e.toString());
-    }
-    return false;
-  }
-}
-
-/// When a chat backup was made, in the user's own time and language.
-String _backupWhen(BuildContext context, PediaFile backup) {
-  final made = DateTime.tryParse(backup.createdAt)?.toLocal();
-  if (made == null) return backup.createdAt;
-  final locale = Localizations.localeOf(context).toLanguageTag();
-  return DateFormat.MMMd(locale).add_Hm().format(made);
-}
-
-/// The create-vs-restore choice shown when a key is not set up here.
-/// [sspBackup] adds the third option, restore from the user's SSP.
-Future<_XmtpSetupChoice?> _showSetupChoiceDialog(BuildContext context,
-    {PediaFile? sspBackup}) {
-  return showDialog<_XmtpSetupChoice>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      constraints: const BoxConstraints(minWidth: DialogWidth.min, maxWidth: DialogWidth.m),
-      title: Text(ctx.l10n.keychainSetupTitle),
-      content: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(ctx.l10n.keychainSetupBody),
-            const SizedBox(height: 16),
-            Text(ctx.l10n.keychainSetupCreateFresh,
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(ctx.l10n.keychainSetupCreateFreshDetail),
-            const SizedBox(height: 12),
-            Text(ctx.l10n.keychainSetupRestore,
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 4),
-            Text(ctx.l10n.keychainSetupRestoreDetail),
-            if (sspBackup != null) ...[
-              const SizedBox(height: 12),
-              Text(ctx.l10n.keychainSetupRestoreSsp,
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
-              Text(ctx.l10n.keychainSetupRestoreSspDetail(
-                  _backupWhen(ctx, sspBackup))),
-            ],
-            const SizedBox(height: 16),
-            // Guidance, not a third option. A key created moments ago still
-            // lands here (create does not auto-activate in the onboarding
-            // path), and the user is asked about a backup they cannot have.
-            Text(
-              ctx.l10n.keychainSetupHint,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.4,
-                fontStyle: FontStyle.italic,
-                color:
-                    Theme.of(ctx).colorScheme.onSurface.withValues(alpha: 0.65),
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: Text(ctx.l10n.dlgCancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, _XmtpSetupChoice.restore),
-          child: Text(ctx.l10n.keychainSetupRestore),
-        ),
-        if (sspBackup != null)
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, _XmtpSetupChoice.restoreSsp),
-            child: Text(ctx.l10n.keychainSetupRestoreSsp),
-          ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, _XmtpSetupChoice.createFresh),
-          child: Text(ctx.l10n.keychainSetupCreateFresh),
-        ),
-      ],
-    ),
-  );
-}
-
-Future<String?> _promptSecretText(BuildContext context,
-    {required String title, required String message, required String hint}) {
-  final controller = TextEditingController();
-  return showDialog<String>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      constraints: const BoxConstraints(minWidth: DialogWidth.min, maxWidth: DialogWidth.m),
-      title: Text(title),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(message),
-          const SizedBox(height: 12),
-          TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: InputDecoration(hintText: hint),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: Text(ctx.l10n.dlgCancel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, controller.text),
-          child: Text(ctx.l10n.keychainImport),
-        ),
-      ],
-    ),
-  );
-}
-
-Future<void> _showSimpleDialog(
-    BuildContext context, String title, String body) {
-  return showDialog<void>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      constraints: const BoxConstraints(minWidth: DialogWidth.min, maxWidth: DialogWidth.s),
-      title: Text(title),
-      content: Text(body),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx),
-          child: Text(ctx.l10n.dlgOk),
-        ),
-      ],
-    ),
-  );
 }
